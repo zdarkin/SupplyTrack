@@ -2,6 +2,7 @@ import React from "react";
 import { eq, lte, sql } from "drizzle-orm";
 import { db, academicTerms, inventoryItems } from "@/db";
 import { requirePageRole } from "@/lib/auth/server";
+import { getOverdueAndHoldCount } from "@/lib/borrowings";
 import { getPendingCsrReservationsCount } from "@/lib/reservations";
 import { AdminShell } from "@/components/admin/admin-shell";
 
@@ -33,7 +34,10 @@ export default async function ProtectedAdminLayout({
       lte(inventoryItems.available_quantity, inventoryItems.min_stock_threshold)
     );
 
-  const pendingReservationsCount = await getPendingCsrReservationsCount();
+  const [pendingReservationsCount, pendingReturnsCount] = await Promise.all([
+    getPendingCsrReservationsCount(),
+    getOverdueAndHoldCount(),
+  ]);
 
   return (
     <AdminShell
@@ -41,6 +45,7 @@ export default async function ProtectedAdminLayout({
       activeTerm={activeTermRow ?? null}
       lowStockCount={Number(lowStockRow?.count ?? 0)}
       pendingReservationsCount={pendingReservationsCount}
+      pendingReturnsCount={pendingReturnsCount}
     >
       {children}
     </AdminShell>

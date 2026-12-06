@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
+import type { BorrowingTransactionRecord } from "@/lib/borrowings";
 import type {
   BorrowerCatalogResponse,
   ReservationRecord,
@@ -29,8 +30,8 @@ import {
   NotificationBell,
   dispatchNotificationRefresh,
 } from "@/components/notifications/notification-bell";
+import { BorrowerQrPass } from "@/components/qr/borrower-qr-pass";
 import {
-  BorrowerQrMatrix,
   ReservationStatusBadge,
   formatDateTimeLabel,
   formatShortDate,
@@ -64,6 +65,7 @@ interface CiShellProps {
   user: AuthenticatedUser;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
+  initialBorrowings: BorrowingTransactionRecord[];
   defaultTodayIso: string;
   defaultTomorrowIso: string;
 }
@@ -72,12 +74,18 @@ export function CiShell({
   user,
   initialCatalog,
   initialReservations,
+  initialBorrowings,
   defaultTodayIso,
   defaultTomorrowIso,
 }: CiShellProps) {
   const [activeTab, setActiveTab] = useState<CiTab>("home");
   const [reservations, setReservations] =
     useState<ReservationRecord[]>(initialReservations);
+  const [borrowings, setBorrowings] =
+    useState<BorrowingTransactionRecord[]>(initialBorrowings);
+  const [userStatus, setUserStatus] = useState<AuthenticatedUser["status"]>(
+    user.status
+  );
   const [loadingList, setLoadingList] = useState(false);
 
   // Queue & Endorsement Sheet
@@ -109,16 +117,32 @@ export function CiShell({
 
   const activeTerm = initialCatalog.activeTerm;
   const intakeOpen = Boolean(activeTerm?.reservation_intake_open);
+  const isFrozen = userStatus === "Clearance Freeze";
 
   const refreshReservations = useCallback(async () => {
     setLoadingList(true);
     try {
-      const response = await fetch("/api/reservations", { cache: "no-store" });
-      const data = (await response.json()) as {
+      const [resResponse, borResponse] = await Promise.all([
+        fetch("/api/reservations", { cache: "no-store" }),
+        fetch("/api/borrowings/my", { cache: "no-store" }),
+      ]);
+      const resData = (await resResponse.json()) as {
         reservations?: ReservationRecord[];
       };
-      if (response.ok && data.reservations) {
-        setReservations(data.reservations);
+      if (resResponse.ok && resData.reservations) {
+        setReservations(resData.reservations);
+      }
+      if (borResponse.ok) {
+        const borData = (await borResponse.json()) as {
+          borrowings?: BorrowingTransactionRecord[];
+          userStatus?: AuthenticatedUser["status"];
+        };
+        if (borData.borrowings) {
+          setBorrowings(borData.borrowings);
+        }
+        if (borData.userStatus) {
+          setUserStatus(borData.userStatus);
+        }
       }
     } finally {
       setLoadingList(false);
@@ -184,6 +208,16 @@ export function CiShell({
         r.request_type === "Clinical Instructor" && r.requester.id === user.id
     );
   }, [reservations, user.id]);
+
+  const approvedClassPickups = useMemo(
+    () => classRequests.filter((r) => r.status === "Approved"),
+    [classRequests]
+  );
+
+  const activeBorrowings = useMemo(
+    () => borrowings.filter((b) => b.status !== "Returned"),
+    [borrowings]
+  );
 
   const selectedProcedure = useMemo(() => {
     const idNum = Number(selectedProcedureId);
@@ -396,9 +430,15 @@ export function CiShell({
           </div>
 
           <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-            <Badge className="bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]">
+            <Badge
+              className={
+                isFrozen
+                  ? "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]"
+                  : "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]"
+              }
+            >
               <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-              <span>Verified Faculty</span>
+              <span>{isFrozen ? "Clearance Freeze" : "Verified Faculty"}</span>
             </Badge>
             {activeTerm ? (
               <span className="text-[11px] font-medium text-[#E0F2FE] tabular-nums">
@@ -410,6 +450,19 @@ export function CiShell({
 
         {/* Cool-Gray Content Sheet */}
         <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-[#DCDFE4] px-4 pt-5 pb-24">
+          {isFrozen ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-[#FEE2E2] p-3.5 text-xs text-[#991B1B]"
+            >
+              <p className="font-semibold">Account Clearance Freeze Active</p>
+              <p className="mt-0.5">
+                You may endorse student requests and present your QR pass, but
+                new class equipment reservations are paused until cleared by the
+                CSR Custodian.
+              </p>
+            </div>
+          ) : null}
           {activeTab === "home" ? (
             <div className="space-y-4">
               {/* Segmented Quick Metrics matching CI 1 */}
@@ -466,6 +519,67 @@ export function CiShell({
                   </CardDescription>
                 </CardHeader>
               </Card>
+
+              {/* Active Class Borrowings Preview */}
+              {activeBorrowings.length > 0 ? (
+                <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                  <CardHeader className="pb-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                        <BookOpenCheck
+                          className="h-4 w-4 text-[#006CA7]"
+                          aria-hidden="true"
+                        />
+                        <span>Active Class Borrowings</span>
+                      </CardTitle>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("qr")}
+                        className="text-xs font-semibold text-[#005C8A] hover:underline"
+                      >
+                        View QR &amp; Details
+                      </button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 pt-0">
+                    {activeBorrowings.slice(0, 2).map((tx) => (
+                      <div
+                        key={tx.id}
+                        className={`rounded-lg border p-3 ${
+                          tx.status === "Overdue" ||
+                          tx.status === "Damaged Hold"
+                            ? "border-red-200 bg-[#FEF2F2]"
+                            : "border-[#E2E8F0] bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#005C8A] tabular-nums">
+                            {tx.code}
+                          </span>
+                          <Badge
+                            className={
+                              tx.status === "Overdue" ||
+                              tx.status === "Damaged Hold"
+                                ? "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]"
+                                : "bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]"
+                            }
+                          >
+                            {tx.status}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 truncate text-xs font-semibold text-[#18181B]">
+                          {tx.procedure_name ??
+                            `Class Kit (${tx.items.length} apparatus)`}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
+                          Due: {formatDateTimeLabel(tx.due_at)} &bull;{" "}
+                          {tx.total_quantity} unit(s)
+                        </p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              ) : null}
 
               {/* Pending Student Endorsements Preview */}
               <div className="space-y-2.5">
@@ -684,35 +798,18 @@ export function CiShell({
           ) : null}
 
           {activeTab === "qr" ? (
-            <Card className="border-[#CBD5E1] bg-white shadow-sm">
-              <CardHeader className="text-center">
-                <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
-                  CI Counter Identity QR
-                </CardTitle>
-                <CardDescription className="text-xs text-[#52525B]">
-                  Present this QR code at the CSR desk webcam to claim approved
-                  class-section equipment sets.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center space-y-4 pb-6">
-                <BorrowerQrMatrix
-                  value={`SUPPLYTRACK:USER:${user.id_number}`}
-                  label={`Counter identity QR code for ${user.full_name} (${user.id_number})`}
-                />
-                <div className="w-full space-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center">
-                  <p className="text-sm font-bold text-[#18181B]">
-                    {user.full_name}
-                  </p>
-                  <p className="text-xs font-semibold text-[#005C8A] tabular-nums">
-                    ID: {user.id_number} &bull; Verified Faculty
-                  </p>
-                  <p className="text-[11px] text-[#52525B]">
-                    Individual equipment items are not QR-tagged. The CSR
-                    custodian scans your faculty pass only.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <BorrowerQrPass
+              user={{
+                id_number: user.id_number,
+                full_name: user.full_name,
+                role: "Clinical Instructor",
+                year_level: null,
+                department: user.department,
+                status: userStatus,
+              }}
+              approvedReservations={approvedClassPickups}
+              borrowings={borrowings}
+            />
           ) : null}
 
           {activeTab === "classes" ? (

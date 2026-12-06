@@ -58,10 +58,13 @@ export const BORROWING_STATUSES = [
 ] as const;
 
 export const RETURN_CONDITIONS = [
+  "Good",
+  "Minor Wear",
+  "Damaged",
+  "Lost",
+  "Consumed",
   "Available",
   "Under Calibration",
-  "Damaged",
-  "Consumed",
 ] as const;
 
 export const SYNC_STATUSES = [

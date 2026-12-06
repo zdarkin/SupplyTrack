@@ -47,6 +47,7 @@ interface AdminShellProps {
   activeTerm: AdminShellTermSummary | null;
   lowStockCount: number;
   pendingReservationsCount: number;
+  pendingReturnsCount: number;
   children: React.ReactNode;
 }
 
@@ -85,6 +86,7 @@ export function AdminShell({
   activeTerm,
   lowStockCount,
   pendingReservationsCount,
+  pendingReturnsCount,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -98,6 +100,7 @@ export function AdminShell({
       title: "Return Inspection",
       href: "/admin/returns",
       icon: ClipboardCheck,
+      badge: pendingReturnsCount > 0 ? pendingReturnsCount : undefined,
     },
     {
       title: "Reservations",

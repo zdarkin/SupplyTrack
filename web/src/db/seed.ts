@@ -734,6 +734,40 @@ async function seed() {
       }
     }
 
+    // 6. Seed realistic HTU Walk-In Borrowers (non-nursing / guest faculty)
+    const walkInSeed = [
+      {
+        id_number: "FAC-CAS-011",
+        full_name: "Prof. Danilo R. Mercado",
+        borrower_type: "Faculty" as const,
+        department: "College of Arts and Sciences",
+        contact_number: "09175550112",
+        status: "Active" as const,
+      },
+      {
+        id_number: "EXT-BIO-004",
+        full_name: "Ma. Lourdes T. Santos, RMT",
+        borrower_type: "External Staff" as const,
+        department: "HTU University Clinic",
+        contact_number: "09185550148",
+        status: "Active" as const,
+      },
+    ];
+
+    for (const walkIn of walkInSeed) {
+      await db
+        .insert(schema.walkInBorrowers)
+        .values(walkIn)
+        .onDuplicateKeyUpdate({
+          set: {
+            full_name: walkIn.full_name,
+            borrower_type: walkIn.borrower_type,
+            department: walkIn.department,
+            contact_number: walkIn.contact_number,
+          },
+        });
+    }
+
     // Verification summary
     const [activeTerm] = await db
       .select()

@@ -1,0 +1,1 @@
+ALTER TABLE `borrowing_items` MODIFY COLUMN `return_condition` enum('Good','Minor Wear','Damaged','Lost','Consumed','Available','Under Calibration');

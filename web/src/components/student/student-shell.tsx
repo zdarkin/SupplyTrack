@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
+import type { BorrowingTransactionRecord } from "@/lib/borrowings";
 import type {
   BorrowerCatalogResponse,
   CatalogProcedureBundle,
@@ -36,8 +37,8 @@ import {
   NotificationBell,
   dispatchNotificationRefresh,
 } from "@/components/notifications/notification-bell";
+import { BorrowerQrPass } from "@/components/qr/borrower-qr-pass";
 import {
-  BorrowerQrMatrix,
   ReservationStatusBadge,
   formatDateTimeLabel,
   formatShortDate,
@@ -85,6 +86,7 @@ interface StudentShellProps {
   user: AuthenticatedUser;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
+  initialBorrowings: BorrowingTransactionRecord[];
   defaultTodayIso: string;
   defaultTomorrowIso: string;
 }
@@ -93,6 +95,7 @@ export function StudentShell({
   user,
   initialCatalog,
   initialReservations,
+  initialBorrowings,
   defaultTodayIso,
   defaultTomorrowIso,
 }: StudentShellProps) {
@@ -122,9 +125,14 @@ export function StudentShell({
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
-  // Reservations list state
+  // Reservations & Borrowings list state
   const [reservations, setReservations] =
     useState<ReservationRecord[]>(initialReservations);
+  const [borrowings, setBorrowings] =
+    useState<BorrowingTransactionRecord[]>(initialBorrowings);
+  const [userStatus, setUserStatus] = useState<AuthenticatedUser["status"]>(
+    user.status
+  );
   const [loadingReservations, setLoadingReservations] = useState(false);
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
@@ -133,17 +141,32 @@ export function StudentShell({
   const studentLevel = user.year_level ?? 1;
   const activeTerm = catalog.activeTerm;
   const intakeOpen = Boolean(activeTerm?.reservation_intake_open);
-  const isFrozen = user.status === "Clearance Freeze";
+  const isFrozen = userStatus === "Clearance Freeze";
 
   const refreshReservations = useCallback(async () => {
     setLoadingReservations(true);
     try {
-      const response = await fetch("/api/reservations", { cache: "no-store" });
-      const data = (await response.json()) as {
+      const [resResponse, borResponse] = await Promise.all([
+        fetch("/api/reservations", { cache: "no-store" }),
+        fetch("/api/borrowings/my", { cache: "no-store" }),
+      ]);
+      const resData = (await resResponse.json()) as {
         reservations?: ReservationRecord[];
       };
-      if (response.ok && data.reservations) {
-        setReservations(data.reservations);
+      if (resResponse.ok && resData.reservations) {
+        setReservations(resData.reservations);
+      }
+      if (borResponse.ok) {
+        const borData = (await borResponse.json()) as {
+          borrowings?: BorrowingTransactionRecord[];
+          userStatus?: AuthenticatedUser["status"];
+        };
+        if (borData.borrowings) {
+          setBorrowings(borData.borrowings);
+        }
+        if (borData.userStatus) {
+          setUserStatus(borData.userStatus);
+        }
       }
     } finally {
       setLoadingReservations(false);
@@ -248,6 +271,16 @@ export function StudentShell({
     }
     return { pendingCi, pendingCsr, approved };
   }, [reservations]);
+
+  const approvedPickups = useMemo(
+    () => reservations.filter((r) => r.status === "Approved"),
+    [reservations]
+  );
+
+  const activeBorrowings = useMemo(
+    () => borrowings.filter((b) => b.status !== "Returned"),
+    [borrowings]
+  );
 
   const filteredReservations = useMemo(() => {
     if (requestFilter === "all") return reservations;
@@ -656,6 +689,67 @@ export function StudentShell({
                 </CardContent>
               </Card>
 
+              {/* Active Borrowed Equipment Summary */}
+              {activeBorrowings.length > 0 ? (
+                <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                  <CardHeader className="pb-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                        <Package
+                          className="h-4 w-4 text-[#006CA7]"
+                          aria-hidden="true"
+                        />
+                        <span>Active Borrowed Equipment</span>
+                      </CardTitle>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("qr")}
+                        className="text-xs font-semibold text-[#005C8A] hover:underline"
+                      >
+                        View QR &amp; Details
+                      </button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-2 pt-0">
+                    {activeBorrowings.slice(0, 2).map((tx) => (
+                      <div
+                        key={tx.id}
+                        className={`rounded-lg border p-3 ${
+                          tx.status === "Overdue" ||
+                          tx.status === "Damaged Hold"
+                            ? "border-red-200 bg-[#FEF2F2]"
+                            : "border-[#E2E8F0] bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#005C8A] tabular-nums">
+                            {tx.code}
+                          </span>
+                          <Badge
+                            className={
+                              tx.status === "Overdue" ||
+                              tx.status === "Damaged Hold"
+                                ? "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]"
+                                : "bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]"
+                            }
+                          >
+                            {tx.status}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 truncate text-xs font-semibold text-[#18181B]">
+                          {tx.procedure_name ??
+                            `Counter Kit (${tx.items.length} apparatus)`}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
+                          Due: {formatDateTimeLabel(tx.due_at)} &bull;{" "}
+                          {tx.total_quantity} unit(s)
+                        </p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              ) : null}
+
               {/* Recent Reservations */}
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="pb-2.5">
@@ -1032,35 +1126,18 @@ export function StudentShell({
           ) : null}
 
           {activeTab === "qr" ? (
-            <Card className="border-[#CBD5E1] bg-white shadow-sm">
-              <CardHeader className="text-center">
-                <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
-                  Student Counter Identity QR
-                </CardTitle>
-                <CardDescription className="text-xs text-[#52525B]">
-                  Present this on-screen QR code at the CSR desk webcam to
-                  claim approved reservations or walk-in borrowings.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center space-y-4 pb-6">
-                <BorrowerQrMatrix
-                  value={`SUPPLYTRACK:USER:${user.id_number}`}
-                  label={`Counter identity QR code for ${user.full_name} (${user.id_number})`}
-                />
-                <div className="w-full space-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center">
-                  <p className="text-sm font-bold text-[#18181B]">
-                    {user.full_name}
-                  </p>
-                  <p className="text-xs font-semibold text-[#005C8A] tabular-nums">
-                    ID: {user.id_number} &bull; Level {studentLevel}
-                  </p>
-                  <p className="text-[11px] text-[#52525B]">
-                    Note: Apparatus items are not tagged with QR stickers.
-                    Counter verification uses your personal borrower QR only.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <BorrowerQrPass
+              user={{
+                id_number: user.id_number,
+                full_name: user.full_name,
+                role: "Nursing Student",
+                year_level: studentLevel,
+                department: user.department,
+                status: userStatus,
+              }}
+              approvedReservations={approvedPickups}
+              borrowings={borrowings}
+            />
           ) : null}
 
           {activeTab === "requests" ? (
@@ -1321,7 +1398,7 @@ export function StudentShell({
                   <div className="flex justify-between gap-2">
                     <span className="text-[#52525B]">Clearance Standing</span>
                     <span className="font-semibold text-[#18181B]">
-                      {user.status}
+                      {userStatus}
                     </span>
                   </div>
                 </div>

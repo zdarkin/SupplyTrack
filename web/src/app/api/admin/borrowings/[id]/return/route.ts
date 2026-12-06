@@ -1,0 +1,268 @@
+import { NextResponse } from "next/server";
+import { eq, sql } from "drizzle-orm";
+import {
+  borrowingItems,
+  borrowingTransactions,
+  db,
+  inventoryItems,
+  users,
+  walkInBorrowers,
+} from "@/db";
+import { requireRole } from "@/lib/auth/server";
+import { formatBorrowingCode, listHydratedBorrowings } from "@/lib/borrowings";
+import { createNotification } from "@/lib/notifications";
+import { inspectReturnSchema } from "@/lib/validations";
+
+class ReturnInspectionError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+interface RouteContext {
+  params: { id: string };
+}
+
+export async function POST(request: Request, context: RouteContext) {
+  const auth = await requireRole(["CSR Custodian"]);
+  if (auth.errorResponse) {
+    return auth.errorResponse;
+  }
+
+  const borrowingId = Number(context.params.id);
+  if (!Number.isInteger(borrowingId) || borrowingId <= 0) {
+    return NextResponse.json(
+      { error: "Invalid borrowing transaction ID." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const body = await request.json().catch(() => null);
+    const parsed = inspectReturnSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ??
+            "Please complete the condition inspection for all borrowed items.",
+          fieldErrors: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const input = parsed.data;
+    const inspectionMap = new Map(
+      input.items.map((item) => [item.borrowing_item_id, item])
+    );
+
+    const txResult = await db.transaction(async (tx) => {
+      const [txRow] = await tx
+        .select()
+        .from(borrowingTransactions)
+        .where(eq(borrowingTransactions.id, borrowingId))
+        .limit(1);
+
+      if (!txRow) {
+        throw new ReturnInspectionError(
+          "Borrowing transaction not found.",
+          404
+        );
+      }
+
+      if (txRow.status === "Returned" || txRow.status === "Damaged Hold") {
+        throw new ReturnInspectionError(
+          `Transaction ${formatBorrowingCode(borrowingId)} has already been processed (${txRow.status}).`,
+          409
+        );
+      }
+
+      const dbItems = await tx
+        .select({
+          id: borrowingItems.id,
+          item_id: borrowingItems.item_id,
+          quantity: borrowingItems.quantity,
+          item_name: inventoryItems.item_name,
+          is_disposable: inventoryItems.is_disposable,
+        })
+        .from(borrowingItems)
+        .innerJoin(
+          inventoryItems,
+          eq(borrowingItems.item_id, inventoryItems.id)
+        )
+        .where(eq(borrowingItems.borrowing_id, borrowingId));
+
+      if (dbItems.length === 0) {
+        throw new ReturnInspectionError(
+          "No borrowed items found on this transaction.",
+          400
+        );
+      }
+
+      for (const dbItem of dbItems) {
+        if (!inspectionMap.has(dbItem.id)) {
+          throw new ReturnInspectionError(
+            `Inspection record is missing for ${dbItem.item_name}.`,
+            400
+          );
+        }
+      }
+
+      let hasDamageOrLoss = false;
+      let restockedTotal = 0;
+      const issueDescriptions: string[] = [];
+
+      for (const dbItem of dbItems) {
+        const grade = inspectionMap.get(dbItem.id)!;
+        const damagedQty =
+          grade.return_condition === "Damaged" ||
+          grade.return_condition === "Lost"
+            ? grade.damaged_quantity
+            : 0;
+
+        if (damagedQty > dbItem.quantity) {
+          throw new ReturnInspectionError(
+            `Damaged/lost quantity (${damagedQty}) cannot exceed borrowed quantity (${dbItem.quantity}) for ${dbItem.item_name}.`,
+            400
+          );
+        }
+
+        const cleanNotes = grade.condition_notes?.trim()
+          ? grade.condition_notes.trim()
+          : null;
+
+        await tx
+          .update(borrowingItems)
+          .set({
+            return_condition: grade.return_condition,
+            damaged_quantity: damagedQty,
+            condition_notes: cleanNotes,
+          })
+          .where(eq(borrowingItems.id, dbItem.id));
+
+        let restockQty = 0;
+        if (dbItem.is_disposable) {
+          // Only unopened disposables returned in Good condition restock
+          restockQty =
+            grade.return_condition === "Good" ? dbItem.quantity : 0;
+        } else {
+          if (
+            grade.return_condition === "Good" ||
+            grade.return_condition === "Minor Wear"
+          ) {
+            restockQty = dbItem.quantity;
+          } else {
+            restockQty = Math.max(0, dbItem.quantity - damagedQty);
+          }
+        }
+
+        if (restockQty > 0) {
+          await tx
+            .update(inventoryItems)
+            .set({
+              available_quantity: sql`LEAST(${inventoryItems.total_quantity}, ${inventoryItems.available_quantity} + ${restockQty})`,
+            })
+            .where(eq(inventoryItems.id, dbItem.item_id));
+          restockedTotal += restockQty;
+        }
+
+        if (
+          grade.return_condition === "Damaged" ||
+          grade.return_condition === "Lost"
+        ) {
+          hasDamageOrLoss = true;
+          issueDescriptions.push(
+            `${dbItem.item_name} (${grade.return_condition} x${damagedQty})`
+          );
+        }
+      }
+
+      const now = new Date();
+      const isOverdue = txRow.status === "Overdue" || now > txRow.due_at;
+      const finalStatus = hasDamageOrLoss ? "Damaged Hold" : "Returned";
+      const applyFreeze =
+        hasDamageOrLoss || (isOverdue && input.flag_overdue_freeze);
+
+      await tx
+        .update(borrowingTransactions)
+        .set({
+          status: finalStatus,
+          returned_at: now,
+        })
+        .where(eq(borrowingTransactions.id, borrowingId));
+
+      if (applyFreeze) {
+        if (txRow.borrower_id) {
+          await tx
+            .update(users)
+            .set({ status: "Clearance Freeze" })
+            .where(eq(users.id, txRow.borrower_id));
+        } else if (txRow.walk_in_borrower_id) {
+          await tx
+            .update(walkInBorrowers)
+            .set({ status: "Clearance Freeze" })
+            .where(eq(walkInBorrowers.id, txRow.walk_in_borrower_id));
+        }
+      }
+
+      return {
+        borrowerUserId: txRow.borrower_id,
+        reservationId: txRow.reservation_id,
+        finalStatus,
+        applyFreeze,
+        isOverdue,
+        restockedTotal,
+        issueDescriptions,
+      };
+    });
+
+    if (txResult.borrowerUserId) {
+      const code = formatBorrowingCode(borrowingId);
+      if (txResult.applyFreeze) {
+        const reasonText =
+          txResult.issueDescriptions.length > 0
+            ? `Flagged items: ${txResult.issueDescriptions.join(", ")}.`
+            : "Returned past the scheduled due time.";
+        await createNotification({
+          user_id: txResult.borrowerUserId,
+          reservation_id: txResult.reservationId,
+          notification_type: "CLEARANCE_FREEZE_APPLIED",
+          channel: "Both",
+          emailSubject: `SupplyTrack: Clearance Freeze Placed (${code})`,
+          message: `Borrowing ${code} has been inspected with a Clearance Freeze placed on your account. ${reasonText} Coordinate with the CSR Custodian to settle your clearance hold.`,
+        });
+      } else {
+        await createNotification({
+          user_id: txResult.borrowerUserId,
+          reservation_id: txResult.reservationId,
+          notification_type: "BORROWING_RETURNED",
+          channel: "In-App",
+          message: `Borrowing ${code} has been returned and cleared by ${auth.user.full_name} (${txResult.restockedTotal} usable unit(s) restocked).`,
+        });
+      }
+    }
+
+    const [hydrated] = await listHydratedBorrowings({ borrowingId });
+
+    return NextResponse.json({
+      borrowing: hydrated,
+      freezeApplied: txResult.applyFreeze,
+      restockedTotal: txResult.restockedTotal,
+    });
+  } catch (error) {
+    if (error instanceof ReturnInspectionError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status }
+      );
+    }
+    console.error("POST /api/admin/borrowings/[id]/return error:", error);
+    return NextResponse.json(
+      { error: "Unable to record return inspection." },
+      { status: 500 }
+    );
+  }
+}

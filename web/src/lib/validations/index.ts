@@ -401,6 +401,94 @@ export const returnBorrowingItemSchema = z
     }
   });
 
+export const counterCheckoutSchema = z
+  .object({
+    reservation_id: positiveIntId.nullable().optional(),
+    borrower_id: positiveIntId.nullable().optional(),
+    walk_in_borrower_id: positiveIntId.nullable().optional(),
+    procedure_id: positiveIntId.nullable().optional(),
+    due_at: z.coerce.date(),
+    items: z
+      .array(borrowingItemInputSchema)
+      .min(1, "Include at least one apparatus or supply item."),
+  })
+  .superRefine((data, ctx) => {
+    const hasRegistered = Boolean(data.borrower_id);
+    const hasWalkIn = Boolean(data.walk_in_borrower_id);
+    if (hasRegistered === hasWalkIn) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          "Select either a registered Nursing Student / Clinical Instructor or a Walk-In borrower.",
+        path: ["borrower_id"],
+      });
+    }
+    if (data.walk_in_borrower_id && data.reservation_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Walk-in releases cannot link to an online reservation.",
+        path: ["reservation_id"],
+      });
+    }
+    if (Number.isNaN(data.due_at.getTime())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Select a valid due date and time.",
+        path: ["due_at"],
+      });
+    } else if (data.due_at.getTime() <= Date.now() - 60_000) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Due date and time must be later than the current time.",
+        path: ["due_at"],
+      });
+    }
+  });
+
+export const INSPECT_RETURN_GRADES = [
+  "Good",
+  "Minor Wear",
+  "Damaged",
+  "Lost",
+  "Consumed",
+] as const;
+
+export const inspectReturnItemSchema = z
+  .object({
+    borrowing_item_id: positiveIntId,
+    return_condition: z.enum(INSPECT_RETURN_GRADES),
+    damaged_quantity: z.coerce.number().int().min(0).default(0),
+    condition_notes: z.string().trim().max(1000).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      (data.return_condition === "Damaged" ||
+        data.return_condition === "Lost") &&
+      data.damaged_quantity < 1
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Specify damaged_quantity (>= 1) when marking an item as ${data.return_condition}.`,
+        path: ["damaged_quantity"],
+      });
+    }
+  });
+
+export const inspectReturnSchema = z.object({
+  items: z
+    .array(inspectReturnItemSchema)
+    .min(1, "Inspect at least one borrowed item."),
+  flag_overdue_freeze: z.boolean().default(true),
+});
+
+export const updateClearanceSchema = z.object({
+  target_type: z.enum(["user", "walk_in"]),
+  target_id: positiveIntId,
+  status: z.enum(["Active", "Clearance Freeze"]),
+  settle_holds: z.boolean().default(true),
+  remarks: z.string().trim().max(500).nullable().optional(),
+});
+
 // 12. Sync Audit Logs (strictly 6-column canonical shape)
 export const syncAuditLogSchema = z.object({
   admin_id: positiveIntId,
