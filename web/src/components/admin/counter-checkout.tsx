@@ -845,9 +845,13 @@ export function CounterCheckout({
                   {showNewWalkInForm ? (
                     <form
                       onSubmit={handleCreateWalkIn}
+                      aria-labelledby="walkin-register-heading"
                       className="space-y-3 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5"
                     >
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#3F4756]">
+                      <p
+                        id="walkin-register-heading"
+                        className="text-xs font-bold uppercase tracking-wide text-[#3F4756]"
+                      >
                         Register Walk-In Borrower
                       </p>
                       {walkInError ? (
@@ -873,6 +877,9 @@ export function CounterCheckout({
                             required
                             minLength={3}
                             maxLength={32}
+                            autoCorrect="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
                             value={walkInIdNumber}
                             onChange={(e) => setWalkInIdNumber(e.target.value)}
                             placeholder="e.g., FAC-CAS-025"
@@ -893,6 +900,7 @@ export function CounterCheckout({
                             required
                             minLength={2}
                             maxLength={120}
+                            autoComplete="name"
                             value={walkInFullName}
                             onChange={(e) => setWalkInFullName(e.target.value)}
                             placeholder="Full name"
@@ -945,6 +953,7 @@ export function CounterCheckout({
                             required
                             minLength={2}
                             maxLength={100}
+                            autoComplete="organization"
                             value={walkInDept}
                             onChange={(e) => setWalkInDept(e.target.value)}
                             placeholder="e.g., College of Arts & Sciences"
@@ -963,6 +972,8 @@ export function CounterCheckout({
                             id="walkin-contact"
                             name="contact_number"
                             type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
                             required
                             minLength={7}
                             maxLength={32}

@@ -234,6 +234,7 @@ export function QrScannerPanel({
             ref={videoRef}
             muted
             playsInline
+            aria-label="Live webcam scanner preview for borrower QR pass"
             className={`h-full w-full object-cover ${
               cameraActive ? "block" : "hidden"
             }`}
@@ -338,6 +339,7 @@ export function QrScannerPanel({
               id="counter-borrower-lookup"
               name="q"
               type="search"
+              enterKeyHint="search"
               value={manualQuery}
               onChange={(e) => setManualQuery(e.target.value)}
               placeholder="Enter Student/Faculty ID (e.g., BSN-25-0201), #RES-, or name..."

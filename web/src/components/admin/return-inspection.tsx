@@ -41,6 +41,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -736,24 +737,45 @@ export function ReturnInspection({
             className="max-h-[580px] overflow-auto"
           >
             <Table>
+              <TableCaption className="sr-only">
+                Return and Condition Inspection Queue
+              </TableCaption>
               <TableHeader className="sticky top-0 z-10 bg-[#F8FAFC]">
                 <TableRow className="border-b border-[#E2E8F0]">
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Borrowing ID
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Borrower
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Borrowed Items
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Due / Returned
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Status
                   </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead
+                    scope="col"
+                    className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  >
                     Action
                   </TableHead>
                 </TableRow>
@@ -1027,8 +1049,10 @@ export function ReturnInspection({
                               <Input
                                 id={`damaged-qty-${item.id}`}
                                 type="number"
+                                inputMode="numeric"
                                 min={1}
                                 max={item.quantity}
+                                aria-describedby={`damaged-qty-hint-${item.id}`}
                                 disabled={!canSubmitInspection}
                                 value={draft.damaged_quantity}
                                 onChange={(e) =>
@@ -1040,7 +1064,10 @@ export function ReturnInspection({
                                 }
                                 className="h-9 border-red-300 bg-white text-sm font-bold text-[#991B1B] tabular-nums"
                               />
-                              <p className="text-[10px] text-[#991B1B] tabular-nums">
+                              <p
+                                id={`damaged-qty-hint-${item.id}`}
+                                className="text-[10px] text-[#991B1B] tabular-nums"
+                              >
                                 Max {item.quantity} unit(s)
                               </p>
                             </div>

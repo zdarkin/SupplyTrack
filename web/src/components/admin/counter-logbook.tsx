@@ -44,6 +44,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -395,6 +396,7 @@ export function CounterLogbook({
               <button
                 key={pill.key}
                 type="button"
+                aria-pressed={statusFilter === pill.key}
                 onClick={() => setStatusFilter(pill.key)}
                 className={`h-8 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors ${
                   statusFilter === pill.key
@@ -440,24 +442,45 @@ export function CounterLogbook({
           className="max-h-[600px] overflow-auto"
         >
           <Table>
+            <TableCaption className="sr-only">
+              CSR Counter Digital Borrowing Logbook
+            </TableCaption>
             <TableHeader className="sticky top-0 z-10 bg-[#F8FAFC]">
               <TableRow className="border-b border-[#E2E8F0]">
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Borrowing ID
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Borrower
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Procedure / Apparatus Kit
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Schedule
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Status
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <TableHead
+                  scope="col"
+                  className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                >
                   Actions
                 </TableHead>
               </TableRow>

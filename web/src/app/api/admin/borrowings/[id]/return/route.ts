@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 import {
   borrowingItems,
   borrowingTransactions,
@@ -205,6 +205,65 @@ export async function POST(request: Request, context: RouteContext) {
             .update(walkInBorrowers)
             .set({ status: "Clearance Freeze" })
             .where(eq(walkInBorrowers.id, txRow.walk_in_borrower_id));
+        }
+      } else if (isOverdue && !hasDamageOrLoss && !input.flag_overdue_freeze) {
+        if (txRow.borrower_id) {
+          const [otherHold] = await tx
+            .select({ id: borrowingTransactions.id })
+            .from(borrowingTransactions)
+            .where(
+              and(
+                eq(borrowingTransactions.borrower_id, txRow.borrower_id),
+                ne(borrowingTransactions.id, borrowingId),
+                or(
+                  eq(borrowingTransactions.status, "Overdue"),
+                  eq(borrowingTransactions.status, "Damaged Hold")
+                )
+              )
+            )
+            .limit(1);
+
+          if (!otherHold) {
+            await tx
+              .update(users)
+              .set({ status: "Active" })
+              .where(
+                and(
+                  eq(users.id, txRow.borrower_id),
+                  eq(users.status, "Clearance Freeze")
+                )
+              );
+          }
+        } else if (txRow.walk_in_borrower_id) {
+          const [otherHold] = await tx
+            .select({ id: borrowingTransactions.id })
+            .from(borrowingTransactions)
+            .where(
+              and(
+                eq(
+                  borrowingTransactions.walk_in_borrower_id,
+                  txRow.walk_in_borrower_id
+                ),
+                ne(borrowingTransactions.id, borrowingId),
+                or(
+                  eq(borrowingTransactions.status, "Overdue"),
+                  eq(borrowingTransactions.status, "Damaged Hold")
+                )
+              )
+            )
+            .limit(1);
+
+          if (!otherHold) {
+            await tx
+              .update(walkInBorrowers)
+              .set({ status: "Active" })
+              .where(
+                and(
+                  eq(walkInBorrowers.id, txRow.walk_in_borrower_id),
+                  eq(walkInBorrowers.status, "Clearance Freeze")
+                )
+              );
+          }
         }
       }
 
