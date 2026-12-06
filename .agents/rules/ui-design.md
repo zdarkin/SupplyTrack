@@ -43,3 +43,7 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 - **Domain Fidelity:**
   - Never use "loan", "loaned", or "loaning". Always use "borrow", "borrowed", and "borrowing" (e.g., `#BR-0418`, `Active Borrowings`, `Borrowing ID`).
   - Always use real HTU CNHS procedures and apparatus names (never generic lorem ipsum or SaaS demo labels).
+
+## 4. Required UI Skill Workflow
+- **Before writing React/Tailwind UI:** Load `modern-web-guidance` first to follow current HTML/CSS, accessibility, and DOM best practices.
+- **After completing a UI slice:** Verify the running app on `localhost` using `chrome-devtools` (layout, console errors, contrast, and responsive/IndexedDB behavior).
