@@ -94,4 +94,31 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Modern Web Guidance: Post-interaction validation styling */
+.st-field :is(input, select, textarea):user-invalid {
+  border-color: #b91c1c;
+  background-color: #fef2f2;
+}
+
+.st-field .st-error-msg {
+  display: none;
+}
+
+.st-field :is(input, select, textarea):user-invalid ~ .st-error-msg,
+.st-field:has(:is(input, select, textarea):user-invalid) .st-error-msg {
+  display: flex;
 }

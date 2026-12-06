@@ -74,6 +74,77 @@ export const updateUserStatusSchema = z.object({
   year_level: z.coerce.number().int().min(1).max(4).nullable().optional(),
 });
 
+export const studentSignupSchema = z.object({
+  id_number: z
+    .string()
+    .trim()
+    .min(3, "Enter your institutional Student ID (at least 3 characters).")
+    .max(32, "Student ID must be 32 characters or fewer."),
+  full_name: z
+    .string()
+    .trim()
+    .min(2, "Enter your full name.")
+    .max(120, "Full name must be 120 characters or fewer."),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid HTU email address.")
+    .max(160),
+  year_level: z.coerce
+    .number()
+    .int()
+    .min(1, "Select a year level from 1 to 4.")
+    .max(4, "Select a year level from 1 to 4."),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters.")
+    .max(128, "Password must be 128 characters or fewer."),
+  privacy_consent: z.boolean().refine((val) => val === true, {
+    message: "You must agree to the RA 10173 Data Privacy notice.",
+  }),
+});
+
+export const createInstructorSchema = z.object({
+  id_number: z
+    .string()
+    .trim()
+    .min(3, "Enter a Faculty ID (at least 3 characters).")
+    .max(32),
+  full_name: z.string().trim().min(2, "Enter the instructor's full name.").max(120),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Enter a valid institutional email address.")
+    .max(160),
+  department: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .default("College of Nursing and Health Sciences"),
+  password: z
+    .string()
+    .min(8, "Temporary password must be at least 8 characters.")
+    .max(128),
+  status: userStatusSchema.default("Active"),
+});
+
+export const updateInstructorSchema = z.object({
+  id_number: z.string().trim().min(3).max(32).optional(),
+  full_name: z.string().trim().min(2).max(120).optional(),
+  email: z.string().trim().toLowerCase().email().max(160).optional(),
+  department: z.string().trim().min(2).max(100).nullable().optional(),
+  password: z
+    .string()
+    .min(8, "New password must be at least 8 characters.")
+    .max(128)
+    .optional()
+    .or(z.literal("")),
+  status: userStatusSchema.optional(),
+});
+
 // 3. Academic Terms
 export const academicTermSchema = z
   .object({
@@ -98,6 +169,42 @@ export const academicTermSchema = z
       });
     }
     if (data.operating_hours_end <= data.operating_hours_start) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "operating_hours_end must be after operating_hours_start.",
+        path: ["operating_hours_end"],
+      });
+    }
+  });
+
+export const updateAcademicTermSchema = z
+  .object({
+    school_year: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{4}$/, "Use YYYY-YYYY format (e.g., 2026-2027).")
+      .optional(),
+    trimester: z.coerce.number().int().min(1).max(3).optional(),
+    start_date: dateStringSchema.optional(),
+    end_date: dateStringSchema.optional(),
+    is_active: z.boolean().optional(),
+    reservation_intake_open: z.boolean().optional(),
+    operating_hours_start: timeStringSchema.optional(),
+    operating_hours_end: timeStringSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.start_date && data.end_date && data.end_date <= data.start_date) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "end_date must be after start_date.",
+        path: ["end_date"],
+      });
+    }
+    if (
+      data.operating_hours_start &&
+      data.operating_hours_end &&
+      data.operating_hours_end <= data.operating_hours_start
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "operating_hours_end must be after operating_hours_start.",
@@ -145,6 +252,8 @@ export const inventoryItemSchema = z
       });
     }
   });
+
+export const updateInventoryItemSchema = inventoryItemSchema;
 
 // 7 & 8. Reservations & Reservation Items
 export const reservationItemInputSchema = z.object({

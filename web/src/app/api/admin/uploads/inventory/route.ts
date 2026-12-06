@@ -1,0 +1,103 @@
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { NextResponse } from "next/server";
+import { requireRole } from "@/lib/auth/server";
+
+const MAX_UPLOAD_BYTES = 150 * 1024; // 150 KB hard cap for ~100 KB compressed images
+
+function detectImageType(buffer: Buffer): "webp" | "jpg" | null {
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+    buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "webp";
+  }
+
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  ) {
+    return "jpg";
+  }
+
+  return null;
+}
+
+export async function POST(request: Request) {
+  const auth = await requireRole(["CSR Custodian"]);
+  if (auth.errorResponse) {
+    return auth.errorResponse;
+  }
+
+  try {
+    const formData = await request.formData();
+    const fileEntry = formData.get("file");
+
+    if (!(fileEntry instanceof File)) {
+      return NextResponse.json(
+        { error: "Upload a compressed WebP or JPEG image file." },
+        { status: 400 }
+      );
+    }
+
+    if (fileEntry.size === 0 || fileEntry.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        {
+          error:
+            "Compressed image must be larger than 0 bytes and at most 150 KB.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      fileEntry.type !== "image/webp" &&
+      fileEntry.type !== "image/jpeg"
+    ) {
+      return NextResponse.json(
+        { error: "Only WebP and JPEG images are accepted." },
+        { status: 400 }
+      );
+    }
+
+    const arrayBuffer = await fileEntry.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const detectedExt = detectImageType(buffer);
+
+    if (!detectedExt) {
+      return NextResponse.json(
+        { error: "File signature does not match a valid WebP or JPEG image." },
+        { status: 400 }
+      );
+    }
+
+    const filename = `${randomUUID()}.${detectedExt}`;
+    const uploadDir = path.join(
+      process.cwd(),
+      "public",
+      "uploads",
+      "inventory"
+    );
+    await mkdir(uploadDir, { recursive: true });
+    await writeFile(path.join(uploadDir, filename), buffer);
+
+    return NextResponse.json(
+      {
+        image_url: `/api/uploads/inventory/${filename}`,
+        sizeBytes: buffer.length,
+        mimeType: detectedExt === "webp" ? "image/webp" : "image/jpeg",
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("Inventory image upload error:", error);
+    return NextResponse.json(
+      { error: "Unable to save inventory image right now." },
+      { status: 500 }
+    );
+  }
+}

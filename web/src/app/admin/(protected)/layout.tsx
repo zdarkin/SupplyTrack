@@ -1,0 +1,44 @@
+import React from "react";
+import { eq, lte, sql } from "drizzle-orm";
+import { db, academicTerms, inventoryItems } from "@/db";
+import { requirePageRole } from "@/lib/auth/server";
+import { AdminShell } from "@/components/admin/admin-shell";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProtectedAdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const user = await requirePageRole(["CSR Custodian"]);
+
+  const [activeTermRow] = await db
+    .select({
+      school_year: academicTerms.school_year,
+      trimester: academicTerms.trimester,
+      reservation_intake_open: academicTerms.reservation_intake_open,
+    })
+    .from(academicTerms)
+    .where(eq(academicTerms.is_active, true))
+    .limit(1);
+
+  const [lowStockRow] = await db
+    .select({
+      count: sql<number>`COUNT(*)`,
+    })
+    .from(inventoryItems)
+    .where(
+      lte(inventoryItems.available_quantity, inventoryItems.min_stock_threshold)
+    );
+
+  return (
+    <AdminShell
+      user={user}
+      activeTerm={activeTermRow ?? null}
+      lowStockCount={Number(lowStockRow?.count ?? 0)}
+    >
+      {children}
+    </AdminShell>
+  );
+}
