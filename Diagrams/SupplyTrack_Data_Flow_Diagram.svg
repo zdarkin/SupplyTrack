@@ -1,0 +1,253 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1240" width="960" height="1240" style="background:#ffffff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#09090b"/>
+    </marker>
+    <marker id="arrow-subtle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#52525b"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1240" fill="#ffffff"/>
+  <path d="M 378 72 L 266 72" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 266 114 L 378 114" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 72 L 694 72" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 694 114 L 582 114" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 164 286 L 164 144" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 62 310 L 32 310 L 32 22 L 796 22 L 796 48" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 314 L 326 314 L 326 132 L 266 132" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 244 144 L 244 196 L 352 196 L 352 298 L 378 298" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 314 L 632 314 L 632 132 L 694 132" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 716 144 L 716 196 L 608 196 L 608 298 L 582 298" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 762 144 L 762 286" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 836 286 L 836 144" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 562 L 296 562 L 296 140 L 266 140" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 218 144 L 218 242 L 318 242 L 318 548 L 378 548" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 568 L 664 568 L 664 140 L 694 140" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 738 144 L 738 242 L 642 242 L 642 550 L 582 550" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 604 L 266 604" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 164 542 L 164 370" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 266 626 L 340 626 L 340 678 L 736 678 L 736 628" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 898 586 L 924 586 L 924 96 L 898 96" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 898 328 L 944 328 L 944 906 L 898 906" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 204 858 L 204 720 L 768 720 L 768 628" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 800 628 L 800 762 L 234 762 L 234 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 838 628 L 838 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 694 344 L 680 344 L 680 802 L 254 802 L 254 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 266 874 L 326 874 L 326 838 L 686 838 L 686 358 L 694 358" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 62 906 L 32 906 L 32 344 L 62 344" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 266 906 L 378 906" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 582 906 L 694 906" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 1178 L 164 1178 L 164 954" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 582 1158 L 762 1158 L 762 954" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 840 954 L 840 1200 L 582 1200" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <g transform="translate(62, 48)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">1.0</text>
+      <text x="102" y="56" text-anchor="middle" font-size="16" font-weight="800" fill="#09090b">Authenticate User</text><text x="102" y="78" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Credential &amp; Role Check</text>
+    </g>
+<g transform="translate(378, 53)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">Nursing Student</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Levels I to IV</text>
+    </g>
+<g transform="translate(694, 48)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">2.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Manage Procedures</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">&amp; Reservations</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Two-Tier &amp; Alerts</text>
+    </g>
+<g transform="translate(62, 286)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D1</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Users &amp; Roles</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Student, CI, Custodian</text>
+    </g>
+<g transform="translate(378, 288)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">Clinical Instructor</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Class &amp; CI Review</text>
+    </g>
+<g transform="translate(694, 286)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D3</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Reservations</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Status &amp; Alerts</text>
+    </g>
+<g transform="translate(62, 542)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">5.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Manage Accounts,</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Terms &amp; Inventory</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Holds, Terms &amp; SKUs</text>
+    </g>
+<g transform="translate(378, 546)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">CSR Custodian</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Counter Desk &amp; Admin</text>
+    </g>
+<g transform="translate(694, 544)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D2</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Inventory &amp; Terms</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">SKUs, Term &amp; Bundles</text>
+    </g>
+<g transform="translate(62, 858)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">3.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Log QR Borrow</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">&amp; Return</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">QR, Walk-Ins &amp; Sync</text>
+    </g>
+<g transform="translate(378, 864)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D4</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Borrowing Logs</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Borrowings &amp; Sync</text>
+    </g>
+<g transform="translate(694, 858)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">4.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Stock Data Analysis</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">(SES + SQL)</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">SES Forecasts &amp; SQL</text>
+    </g>
+<g transform="translate(378, 1136)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      <line x1="0" y1="24" x2="24" y2="0" stroke="#d4d4d8" stroke-width="3.2"/>
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">CSR Custodian</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Counter Desk &amp; Admin</text>
+    </g>
+  <g transform="translate(322, 72)">
+      <rect x="-46.6" y="-12" width="93.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Credentials</text>
+    </g>
+<g transform="translate(322, 114)">
+      <rect x="-32.2" y="-12" width="64.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Session</text>
+    </g>
+<g transform="translate(638, 72)">
+      <rect x="-64.6" y="-12" width="129.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Request &amp; CI</text>
+    </g>
+<g transform="translate(638, 114)">
+      <rect x="-50.2" y="-12" width="100.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Status Alert</text>
+    </g>
+<g transform="translate(164, 214)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Account &amp; Role</text>
+    </g>
+<g transform="translate(480, 22)">
+      <rect x="-97.0" y="-12" width="194.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Clearance &amp; CI Lookup</text>
+    </g>
+<g transform="translate(326, 266)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CI Credentials</text>
+    </g>
+<g transform="translate(310, 196)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Session &amp; Role</text>
+    </g>
+<g transform="translate(632, 266)">
+      <rect x="-61.0" y="-12" width="122.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CI Review / Req</text>
+    </g>
+<g transform="translate(668, 196)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Student Request Alert</text>
+    </g>
+<g transform="translate(762, 218)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Booking Record</text>
+    </g>
+<g transform="translate(836, 250)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Conflict Query</text>
+    </g>
+<g transform="translate(316, 422)">
+      <rect x="-68.2" y="-12" width="136.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Credentials</text>
+    </g>
+<g transform="translate(326, 492)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Session</text>
+    </g>
+<g transform="translate(664, 464)">
+      <rect x="-100.60000000000001" y="-12" width="201.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CSR Approval &amp; Remarks</text>
+    </g>
+<g transform="translate(632, 412)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Pending Queue</text>
+    </g>
+<g transform="translate(322, 604)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Updates</text>
+    </g>
+<g transform="translate(164, 476)">
+      <rect x="-79.0" y="-12" width="158.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Accounts &amp; Holds</text>
+    </g>
+<g transform="translate(480, 678)">
+      <rect x="-118.60000000000001" y="-12" width="237.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Terms, Intake Toggle &amp; SKUs</text>
+    </g>
+<g transform="translate(882, 444)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Term &amp; Bundles</text>
+    </g>
+<g transform="translate(904, 700)">
+      <rect x="-32.0" y="-12" width="64" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Demand</text>
+    </g>
+<g transform="translate(480, 720)">
+      <rect x="-107.8" y="-12" width="215.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Stock &amp; Condition Update</text>
+    </g>
+<g transform="translate(480, 762)">
+      <rect x="-79.0" y="-12" width="158.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Procedure Checklists</text>
+    </g>
+<g transform="translate(838, 742)">
+      <rect x="-50.2" y="-12" width="100.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Master Stock</text>
+    </g>
+<g transform="translate(480, 802)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Approved Reservations</text>
+    </g>
+<g transform="translate(480, 838)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Reservation Fulfilled</text>
+    </g>
+<g transform="translate(66, 668)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Clearance Hold</text>
+    </g>
+<g transform="translate(322, 906)">
+      <rect x="-43.0" y="-12" width="86.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrow Log</text>
+    </g>
+<g transform="translate(638, 906)">
+      <rect x="-46.6" y="-12" width="93.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrow Logs</text>
+    </g>
+<g transform="translate(256, 1178)">
+      <rect x="-89.8" y="-12" width="179.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrower QR &amp; Items</text>
+    </g>
+<g transform="translate(680, 1158)">
+      <rect x="-61.0" y="-12" width="122.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Analytics Query</text>
+    </g>
+<g transform="translate(715, 1200)">
+      <rect x="-100.60000000000001" y="-12" width="201.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">SES Forecast &amp; Reports</text>
+    </g>
+</svg>

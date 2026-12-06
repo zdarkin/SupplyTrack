@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Figure 3.1 Agile Scrum Methodology Life Cycle</title>
+<style>html,body{margin:0;padding:0;background:#ffffff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;}</style>
+</head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1175" viewBox="0 0 900 1175" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#18181b"/>
+    </marker>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#52525b"/>
+    </marker>
+  </defs>
+
+<rect width="900" height="1175" fill="#ffffff"/>
+
+  <!-- Top Input Chain: Scope -> Design -> Product Backlog -->
+  <g>
+    <rect x="36" y="34" width="236" height="92" rx="10" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+    <rect x="36" y="34" width="236" height="28" rx="8" fill="#18181b"/>
+    <rect x="36" y="54" width="236" height="8" fill="#18181b"/>
+    <text x="154" y="53" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">1. SCOPE</text>
+    <text x="154" y="85" text-anchor="middle" font-size="15" font-weight="700" fill="#18181b">Scope &amp; Elicitation</text>
+    <text x="154" y="108" text-anchor="middle" font-size="12" fill="#52525b">CSR Interviews &amp; Boundaries</text>
+
+    <rect x="332" y="34" width="236" height="92" rx="10" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+    <rect x="332" y="34" width="236" height="28" rx="8" fill="#27272a"/>
+    <rect x="332" y="54" width="236" height="8" fill="#27272a"/>
+    <text x="450" y="53" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">2. DESIGN</text>
+    <text x="450" y="85" text-anchor="middle" font-size="15" font-weight="700" fill="#18181b">System Design</text>
+    <text x="450" y="108" text-anchor="middle" font-size="12" fill="#52525b">3NF MySQL, RBAC &amp; Wireframes</text>
+
+    <rect x="628" y="34" width="236" height="92" rx="10" fill="#f4f4f5" stroke="#18181b" stroke-width="2.2"/>
+    <rect x="628" y="34" width="236" height="28" rx="8" fill="#18181b"/>
+    <rect x="628" y="54" width="236" height="8" fill="#18181b"/>
+    <text x="746" y="53" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">3. PRODUCT BACKLOG</text>
+    <text x="746" y="85" text-anchor="middle" font-size="15" font-weight="700" fill="#18181b">Product Backlog</text>
+    <text x="746" y="108" text-anchor="middle" font-size="12" fill="#52525b">Prioritized User Stories &amp; Epics</text>
+  </g>
+
+  <path d="M 272 80 L 328 80" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M 568 80 L 624 80" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+  <!-- Backlog -> Sprint Planning -->
+  <path d="M 746 126 L 746 174 L 450 174 L 450 212" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- Center Iterative Sprint Cycle Ring -->
+  <circle cx="450" cy="560" r="245" fill="none" stroke="#d4d4d8" stroke-width="2" stroke-dasharray="7,5"/>
+  <circle cx="450" cy="560" r="96" fill="#18181b" stroke="#09090b" stroke-width="2.5"/>
+  <text x="450" y="546" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff" letter-spacing="0.5">AGILE SCRUM</text>
+  <text x="450" y="570" text-anchor="middle" font-size="14.5" font-weight="700" fill="#e4e4e7">SPRINT CYCLE</text>
+  <text x="450" y="592" text-anchor="middle" font-size="12" font-weight="600" fill="#a1a1aa">1&#8211;2 Week Sprints</text>
+
+  <!-- 1. Sprint Planning (Top of loop) -->
+  <g transform="translate(330, 216)">
+    <rect width="240" height="82" rx="9" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+    <rect width="240" height="26" rx="7" fill="#27272a"/>
+    <text x="120" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">SPRINT PLANNING</text>
+    <text x="120" y="48" text-anchor="middle" font-size="14.5" font-weight="700" fill="#18181b">Sprint Planning</text>
+    <text x="120" y="68" text-anchor="middle" font-size="12" fill="#52525b">Sprint Goals &amp; Story Selection</text>
+  </g>
+
+  <!-- 2. Sprint Backlog (Right-Upper) -->
+  <g transform="translate(612, 360)">
+    <rect width="244" height="82" rx="9" fill="#f4f4f5" stroke="#27272a" stroke-width="1.8"/>
+    <rect width="244" height="26" rx="7" fill="#52525b"/>
+    <text x="122" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">SPRINT BACKLOG</text>
+    <text x="122" y="48" text-anchor="middle" font-size="14.5" font-weight="700" fill="#18181b">Sprint Backlog</text>
+    <text x="122" y="68" text-anchor="middle" font-size="12" fill="#52525b">DB, API &amp; UI Task Breakdown</text>
+  </g>
+
+  <!-- 3. Sprint Execution & Automation (Right-Lower) -->
+  <g transform="translate(612, 620)">
+    <rect width="244" height="86" rx="9" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+    <rect width="244" height="26" rx="7" fill="#18181b"/>
+    <text x="122" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">EXECUTION &amp; AUTOMATION</text>
+    <text x="122" y="50" text-anchor="middle" font-size="14.5" font-weight="700" fill="#18181b">Sprint Execution</text>
+    <text x="122" y="70" text-anchor="middle" font-size="12" fill="#52525b">Build &amp; Sprint Automation</text>
+  </g>
+
+  <!-- Daily Standups Mini-Loop on Right/Top of Execution -->
+  <path d="M 760 618 A 34 34 0 1 1 820 618" fill="none" stroke="#27272a" stroke-width="2.2" marker-end="url(#arr)"/>
+  <g transform="translate(658, 520)">
+    <rect width="198" height="50" rx="8" fill="#ffffff" stroke="#18181b" stroke-width="1.8"/>
+    <text x="99" y="21" text-anchor="middle" font-size="13.5" font-weight="700" fill="#18181b">Daily Standups</text>
+    <text x="99" y="39" text-anchor="middle" font-size="11" fill="#52525b">24h Sync &amp; Blockers</text>
+  </g>
+
+  <!-- 4. Sprint Review & Testing (Bottom of loop) -->
+  <g transform="translate(330, 804)">
+    <rect width="240" height="82" rx="9" fill="#f4f4f5" stroke="#27272a" stroke-width="1.8"/>
+    <rect width="240" height="26" rx="7" fill="#52525b"/>
+    <text x="120" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">REVIEW &amp; TESTING</text>
+    <text x="120" y="48" text-anchor="middle" font-size="14.5" font-weight="700" fill="#18181b">Sprint Review</text>
+    <text x="120" y="68" text-anchor="middle" font-size="12" fill="#52525b">Stakeholder Demo &amp; QA</text>
+  </g>
+
+  <!-- 5. Sprint Retrospective (Left of loop) -->
+  <g transform="translate(44, 504)">
+    <rect width="244" height="82" rx="9" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+    <rect width="244" height="26" rx="7" fill="#27272a"/>
+    <text x="122" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">RETROSPECTIVE</text>
+    <text x="122" y="48" text-anchor="middle" font-size="14.5" font-weight="700" fill="#18181b">Sprint Retrospective</text>
+    <text x="122" y="68" text-anchor="middle" font-size="12" fill="#52525b">Workflow &amp; Practice Review</text>
+  </g>
+
+  <!-- Loop Arrows -->
+  <path d="M 570 257 L 734 257 L 734 356" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M 650 442 L 650 616" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M 734 706 L 734 845 L 574 845" fill="none" stroke="#18181b" stroke-width="2.2" marker-end="url(#arr)"/>
+  <path d="M 330 845 L 166 845 L 166 590" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-muted)"/>
+  <path d="M 166 504 L 166 257 L 326 257" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr-muted)"/>
+  <rect x="86" y="346" width="160" height="24" rx="5" fill="#ffffff" stroke="#d4d4d8" stroke-width="1"/>
+  <text x="166" y="362" text-anchor="middle" font-size="11.5" font-weight="700" fill="#52525b">Next Iterative Sprint</text>
+
+  <!-- Sprint Review -> Final Delivery -->
+  <path d="M 450 886 L 450 960" fill="none" stroke="#18181b" stroke-width="2.4" marker-end="url(#arr)"/>
+
+  <!-- Final Output: Usable Software -->
+  <g transform="translate(210, 964)">
+    <rect width="480" height="172" rx="10" fill="#ffffff" stroke="#18181b" stroke-width="2.2"/>
+    <rect width="480" height="32" rx="8" fill="#18181b"/>
+    <rect y="24" width="480" height="8" fill="#18181b"/>
+    <text x="240" y="21.5" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">PRODUCT INCREMENT</text>
+    <text x="240" y="66" text-anchor="middle" font-size="18" font-weight="800" fill="#18181b">Usable Software</text>
+    <line x1="48" y1="84" x2="432" y2="84" stroke="#e4e4e7" stroke-width="1.4"/>
+    <text x="240" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#27272a">ISO/IEC 25010:2023 Evaluation &amp; Deployment</text>
+    <text x="240" y="136" text-anchor="middle" font-size="12" fill="#52525b">End-to-End Integration, Black-Box Functional &amp; Security Verification</text>
+  </g>
+
+</svg></body></html>

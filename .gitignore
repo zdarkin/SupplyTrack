@@ -1,0 +1,33 @@
+# Temporary Word / Office lock files
+~$*.docx
+~$*.xlsx
+~$*.pptx
+
+# Private / institutional / NDA / survey files (keep private on Google Drive, never on public GitHub)
+*NDA*
+Surveys/
+Defense/
+Manuscript/
+Prompt/
+Prototype & Design/
+Invitation to Sit In on the Pre-Oral Defense.pdf
+Part-I-of-System-Req.-Specification.pdf
+Readiness-Form.docx
+System-Dev.-Meth.Software-Eng.-Req.-Sample-Output.pdf
+
+# Large local manuscript caches (live source of truth is Google Drive native Google Doc)
+SupplyTrack - Paper.docx
+SupplyTrack - FINAL.docx
+
+# Node / Next.js / Vercel (for when the web app is initialized)
+node_modules/
+.next/
+out/
+.vercel/
+.env
+.env*.local
+*.log
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db

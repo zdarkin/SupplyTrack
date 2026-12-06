@@ -1,0 +1,400 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SupplyTrack Minimalist Monochrome Use Case Diagram</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .conn-line {
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+    .actor-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .actor-node:hover {
+      transform: scale(1.03);
+    }
+    .pill-node {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .pill-node:hover rect {
+      fill: #18181b;
+    }
+    .pill-node:hover text {
+      fill: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 antialiased p-4 min-h-screen">
+  <div class="max-w-6xl mx-auto bg-white border border-zinc-300 rounded-2xl shadow-lg p-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-zinc-200 pb-5 mb-5 gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-300 text-zinc-800 text-[11px] font-semibold uppercase tracking-wider mb-2">
+          Holy Trinity University &#8226; CNHS Central Supply Room
+        </div>
+        <h1 class="text-2xl font-bold text-zinc-950 tracking-tight">SupplyTrack Use Case Diagram</h1>
+        <p class="text-xs text-zinc-500">Minimalist Monochrome Specification &#8226; 3 Authenticated Roles (CSR Custodian, Clinical Instructor, Nursing Student)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnReset" class="px-3 py-1.5 text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-zinc-800 rounded-lg border border-zinc-300 transition">
+          Show All
+        </button>
+        <button id="btnExportSvg" class="px-3 py-1.5 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Export SVG
+        </button>
+        <button id="btnExportPng" class="px-3 py-1.5 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Export High-Res PNG
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Notification -->
+    <div class="flex flex-wrap items-center justify-between text-xs text-zinc-600 bg-zinc-50 px-4 py-2.5 rounded-xl border border-zinc-200 mb-4 gap-2">
+      <div class="flex items-center gap-2">
+        <span class="font-medium text-zinc-500">Interactive Filter:</span>
+        <span id="activeFilterBadge" class="font-semibold text-zinc-900">Click any actor to isolate their privileges</span>
+      </div>
+      <div class="text-[11px] text-zinc-500 italic">Borrower-only on-screen identity QR codes (medical equipment has no physical QR tags)</div>
+    </div>
+
+    <!-- Diagram SVG Container -->
+    <div class="bg-white rounded-xl border border-zinc-200 p-2 overflow-x-auto flex justify-center shadow-inner">
+      <svg id="useCaseSvg" viewBox="0 0 900 1225" class="w-full max-w-[900px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Canvas Background (Pure Monochrome White) -->
+        <rect width="900" height="1225" fill="#ffffff" />
+
+        <!-- System Boundary Box -->
+        <rect x="236" y="28" width="428" height="1169" rx="16" fill="#fafafa" stroke="#d4d4d8" stroke-width="1.8" stroke-dasharray="6,5" />
+        <text x="450" y="54" text-anchor="middle" font-size="12.5" font-weight="700" fill="#52525b" letter-spacing="1.1">SUPPLYTRACK WEB &amp; PWA SYSTEM</text>
+
+        <!-- Connection Lines Group -->
+        <g id="linesGroup"></g>
+
+        <!-- Use Case Pills Group -->
+        <g id="pillsGroup"></g>
+
+        <!-- Actors Group -->
+        <g id="actorsGroup">
+          <g id="actor-custodian" class="actor-node" onclick="selectActor('custodian')">
+            <circle cx="102" cy="612" r="42" fill="#18181b" stroke="#09090b" stroke-width="2" />
+            <path d="M102 595 a8.5 8.5 0 1 0 0 -17 a8.5 8.5 0 0 0 0 17 zm0 6 c-10.5 0 -19 5.5 -19 13 v4 h38 v-4 c0 -7.5 -8.5 -13 -19 -13 z" fill="#ffffff" />
+            <text x="102" y="676" text-anchor="middle" font-size="14" font-weight="700" fill="#09090b">CSR Custodian</text>
+            <text x="102" y="694" text-anchor="middle" font-size="12" font-weight="600" fill="#3f3f46">(Administrator)</text>
+          </g>
+
+          <g id="actor-student" class="actor-node" onclick="selectActor('student')">
+            <circle cx="798" cy="285" r="42" fill="#27272a" stroke="#09090b" stroke-width="2" />
+            <path d="M798 268 a8.5 8.5 0 1 0 0 -17 a8.5 8.5 0 0 0 0 17 zm0 6 c-10.5 0 -19 5.5 -19 13 v4 h38 v-4 c0 -7.5 -8.5 -13 -19 -13 z" fill="#ffffff" />
+            <text x="798" y="349" text-anchor="middle" font-size="14" font-weight="700" fill="#09090b">Nursing Student</text>
+          </g>
+
+          <g id="actor-instructor" class="actor-node" onclick="selectActor('instructor')">
+            <circle cx="798" cy="725" r="42" fill="#27272a" stroke="#09090b" stroke-width="2" />
+            <path d="M798 708 a8.5 8.5 0 1 0 0 -17 a8.5 8.5 0 0 0 0 17 zm0 6 c-10.5 0 -19 5.5 -19 13 v4 h38 v-4 c0 -7.5 -8.5 -13 -19 -13 z" fill="#ffffff" />
+            <text x="798" y="789" text-anchor="middle" font-size="14" font-weight="700" fill="#09090b">Clinical Instructor</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Minimalist Role Privileges Matrix -->
+    <div class="mt-6 border border-zinc-200 rounded-xl overflow-hidden">
+      <div class="bg-zinc-50 px-4 py-3 border-b border-zinc-200 flex justify-between items-center">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900">Privileges &amp; Operational Boundaries (3-Role RBAC)</h3>
+        <span class="text-[11px] text-zinc-500">Minimalist Monochrome Specification</span>
+      </div>
+      <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <!-- Custodian Column -->
+        <div class="border border-zinc-200 rounded-lg p-3.5 bg-white">
+          <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-100">
+            <span class="w-3 h-3 rounded-full bg-zinc-900"></span>
+            <span class="font-bold text-zinc-900 text-sm">CSR Custodian (Administrator)</span>
+          </div>
+          <ul class="space-y-1.5 text-zinc-600 list-disc list-inside leading-relaxed text-[11.5px]">
+            <li><strong class="text-zinc-800">Borrower-Only QR Checkouts:</strong> Scans student or CI on-screen identity QR codes with desk webcam; selects equipment via procedure checklist or lookup (no equipment QR tags).</li>
+            <li><strong class="text-zinc-800">Final Review &amp; Intake Toggle:</strong> Performs Tier-2 approval/decline with optional remarks and toggles the cloud reservation intake switch.</li>
+            <li><strong class="text-zinc-800">Offline PWA Queue:</strong> Logs checkouts and returns locally in IndexedDB (<code class="text-[10.5px]">SupplyTrack_Offline_DB</code>) with chronological FIFO sync upon reconnection.</li>
+            <li><strong class="text-zinc-800">Terms, Accounts &amp; Stock Analytics:</strong> Configures Active Academic Terms, manages CI/student accounts and clearance holds, and reviews SES shortage forecasts and SQL reports.</li>
+          </ul>
+        </div>
+
+        <!-- Clinical Instructor Column -->
+        <div class="border border-zinc-200 rounded-lg p-3.5 bg-white">
+          <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-100">
+            <span class="w-3 h-3 rounded-full bg-zinc-700"></span>
+            <span class="font-bold text-zinc-900 text-sm">Clinical Instructor (Faculty)</span>
+          </div>
+          <ul class="space-y-1.5 text-zinc-600 list-disc list-inside leading-relaxed text-[11.5px]">
+            <li><strong class="text-zinc-800">Tier-1 Student Review:</strong> Receives in-app and email notifications when selected by a student; approves or declines with optional remarks before CSR review.</li>
+            <li><strong class="text-zinc-800">Class Equipment Requests:</strong> Submits laboratory section requests online directly to the CSR Custodian queue using procedure bundles or individual items.</li>
+            <li><strong class="text-zinc-800">Personal Identity QR:</strong> Displays personal on-screen QR code when claiming approved class apparatus at the CSR desk.</li>
+            <li><strong class="text-zinc-800">Monitoring &amp; Boundaries:</strong> Tracks class and student borrowing statuses; strictly online-only with no inventory mutation privileges.</li>
+          </ul>
+        </div>
+
+        <!-- Student Column -->
+        <div class="border border-zinc-200 rounded-lg p-3.5 bg-white">
+          <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-100">
+            <span class="w-3 h-3 rounded-full bg-zinc-500"></span>
+            <span class="font-bold text-zinc-900 text-sm">Nursing Student (Levels I&#8211;IV)</span>
+          </div>
+          <ul class="space-y-1.5 text-zinc-600 list-disc list-inside leading-relaxed text-[11.5px]">
+            <li><strong class="text-zinc-800">Term-Aware Procedure Browsing:</strong> Views procedures filtered by default to current year level and active trimester, with a cross-level filter for irregular students.</li>
+            <li><strong class="text-zinc-800">Two-Tier Reservations:</strong> Selects Clinical Instructor when submitting bundle or ad-hoc requests and tracks CI/CSR approval remarks.</li>
+            <li><strong class="text-zinc-800">Personal Identity QR:</strong> Displays personal on-screen identity QR code on smartphone for contactless desk verification.</li>
+            <li><strong class="text-zinc-800">Clearance Monitoring:</strong> Tracks active borrowings, return due dates, and clearance holds; strictly online-only.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const useCases = [
+      { id: 'uc01', name: 'Sign In to Account', roles: ['custodian', 'student', 'instructor'] },
+      { id: 'uc02', name: 'View Role-Based Dashboard', roles: ['custodian', 'student', 'instructor'] },
+      { id: 'uc03', name: 'Browse Catalog & Term-Filtered Procedures', roles: ['custodian', 'student', 'instructor'] },
+      { id: 'uc04', name: 'Sign Out of Account', roles: ['custodian', 'student', 'instructor'] },
+      { id: 'uc05', name: 'Submit Equipment Reservation', roles: ['student'] },
+      { id: 'uc06', name: 'Show Personal Identity QR Code', roles: ['student', 'instructor'] },
+      { id: 'uc07', name: 'Track Requests, Borrowings & Clearance', roles: ['student', 'instructor'] },
+      { id: 'uc08', name: 'Review & Endorse Student Requests', roles: ['instructor'] },
+      { id: 'uc09', name: 'Submit Class Equipment Requests', roles: ['instructor'] },
+      { id: 'uc10', name: 'Review & Finalize Reservations', roles: ['custodian'] },
+      { id: 'uc11', name: 'Scan Borrower QR for Checkout & Return', roles: ['custodian'] },
+      { id: 'uc12', name: 'Record Offline Checkouts & Returns (PWA Sync)', roles: ['custodian'] },
+      { id: 'uc13', name: 'Toggle Cloud Reservation Intake', roles: ['custodian'] },
+      { id: 'uc14', name: 'Manage Academic Term & Procedures', roles: ['custodian'] },
+      { id: 'uc15', name: 'Manage Inventory & Item Condition', roles: ['custodian'] },
+      { id: 'uc16', name: 'Manage User Accounts & Clearance Holds', roles: ['custodian'] },
+      { id: 'uc17', name: 'View Stock Analytics & SES Forecasts', roles: ['custodian'] }
+    ];
+
+    const actorCoords = {
+      custodian: { x: 144, y: 612 },
+      student: { x: 756, y: 285 },
+      instructor: { x: 756, y: 725 }
+    };
+
+    const pillConfig = {
+      x: 258,
+      width: 384,
+      height: 44,
+      startY: 72,
+      gap: 64.5
+    };
+
+    let selectedActor = null;
+
+    function renderDiagram() {
+      const pillsGroup = document.getElementById('pillsGroup');
+      const linesGroup = document.getElementById('linesGroup');
+      pillsGroup.innerHTML = '';
+      linesGroup.innerHTML = '';
+
+      useCases.forEach((uc, index) => {
+        const py = pillConfig.startY + index * pillConfig.gap;
+        uc.centerY = py + pillConfig.height / 2;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('id', `pill-${uc.id}`);
+        g.setAttribute('class', 'pill-node');
+        g.onclick = () => highlightPill(uc.id);
+
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', pillConfig.x);
+        rect.setAttribute('y', py);
+        rect.setAttribute('width', pillConfig.width);
+        rect.setAttribute('height', pillConfig.height);
+        rect.setAttribute('rx', '22');
+        rect.setAttribute('fill', '#ffffff');
+        rect.setAttribute('stroke', '#3f3f46');
+        rect.setAttribute('stroke-width', '1.8');
+        rect.setAttribute('id', `rect-${uc.id}`);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', pillConfig.x + pillConfig.width / 2);
+        text.setAttribute('y', uc.centerY + 5);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('font-size', '13.5');
+        text.setAttribute('font-weight', '600');
+        text.setAttribute('fill', '#18181b');
+        text.setAttribute('id', `text-${uc.id}`);
+        text.textContent = uc.name;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+        pillsGroup.appendChild(g);
+      });
+
+      useCases.forEach((uc) => {
+        uc.roles.forEach((role) => {
+          const actor = actorCoords[role];
+          const isLeft = (role === 'custodian');
+          const targetX = isLeft ? pillConfig.x : (pillConfig.x + pillConfig.width);
+          const targetY = uc.centerY;
+
+          const lineG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          lineG.setAttribute('class', `line-conn role-${role} pill-conn-${uc.id}`);
+
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', actor.x);
+          line.setAttribute('y1', actor.y);
+          line.setAttribute('x2', targetX);
+          line.setAttribute('y2', targetY);
+          line.setAttribute('stroke', '#71717a');
+          line.setAttribute('stroke-width', '1.25');
+          line.setAttribute('class', 'conn-line');
+
+          const dotActor = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dotActor.setAttribute('cx', actor.x);
+          dotActor.setAttribute('cy', actor.y);
+          dotActor.setAttribute('r', '2.5');
+          dotActor.setAttribute('fill', '#18181b');
+
+          const dotPill = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dotPill.setAttribute('cx', targetX);
+          dotPill.setAttribute('cy', targetY);
+          dotPill.setAttribute('r', '2.5');
+          dotPill.setAttribute('fill', '#18181b');
+
+          lineG.appendChild(line);
+          lineG.appendChild(dotActor);
+          lineG.appendChild(dotPill);
+          linesGroup.appendChild(lineG);
+        });
+      });
+    }
+
+    function selectActor(role) {
+      if (selectedActor === role) {
+        resetFilter();
+        return;
+      }
+      selectedActor = role;
+      const roleNames = {
+        custodian: 'CSR Custodian (Administrator)',
+        student: 'Nursing Student (Levels I to IV)',
+        instructor: 'Clinical Instructor (Faculty End-User)'
+      };
+
+      document.getElementById('activeFilterBadge').textContent = `Filtering by: ${roleNames[role]}`;
+
+      document.querySelectorAll('.line-conn').forEach(el => {
+        const line = el.querySelector('line');
+        if (el.classList.contains(`role-${role}`)) {
+          line.setAttribute('stroke', '#09090b');
+          line.setAttribute('stroke-width', '2');
+          el.style.opacity = '1';
+        } else {
+          line.setAttribute('stroke', '#e4e4e7');
+          line.setAttribute('stroke-width', '0.8');
+          el.style.opacity = '0.15';
+        }
+      });
+
+      useCases.forEach(uc => {
+        const rect = document.getElementById(`rect-${uc.id}`);
+        const text = document.getElementById(`text-${uc.id}`);
+        if (uc.roles.includes(role)) {
+          rect.setAttribute('fill', '#18181b');
+          rect.setAttribute('stroke', '#09090b');
+          text.setAttribute('fill', '#ffffff');
+        } else {
+          rect.setAttribute('fill', '#fafafa');
+          rect.setAttribute('stroke', '#e4e4e7');
+          text.setAttribute('fill', '#a1a1aa');
+        }
+      });
+    }
+
+    function highlightPill(ucId) {
+      const uc = useCases.find(u => u.id === ucId);
+      if (!uc) return;
+      document.getElementById('activeFilterBadge').textContent = `Use Case: ${uc.name}`;
+      document.querySelectorAll('.line-conn').forEach(el => {
+        const line = el.querySelector('line');
+        if (el.classList.contains(`pill-conn-${ucId}`)) {
+          line.setAttribute('stroke', '#09090b');
+          line.setAttribute('stroke-width', '2.2');
+          el.style.opacity = '1';
+        } else {
+          line.setAttribute('stroke', '#e4e4e7');
+          line.setAttribute('stroke-width', '0.8');
+          el.style.opacity = '0.15';
+        }
+      });
+    }
+
+    function resetFilter() {
+      selectedActor = null;
+      document.getElementById('activeFilterBadge').textContent = 'Click any actor to isolate their privileges';
+      document.querySelectorAll('.line-conn').forEach(el => {
+        const line = el.querySelector('line');
+        line.setAttribute('stroke', '#71717a');
+        line.setAttribute('stroke-width', '1.25');
+        el.style.opacity = '1';
+      });
+      useCases.forEach(uc => {
+        const rect = document.getElementById(`rect-${uc.id}`);
+        const text = document.getElementById(`text-${uc.id}`);
+        rect.setAttribute('fill', '#ffffff');
+        rect.setAttribute('stroke', '#3f3f46');
+        text.setAttribute('fill', '#18181b');
+      });
+    }
+
+    document.getElementById('btnReset').onclick = resetFilter;
+
+    document.getElementById('btnExportSvg').onclick = () => {
+      const svgEl = document.getElementById('useCaseSvg');
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(svgEl);
+      if (!source.match(/^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SupplyTrack_Monochrome_Use_Case_Diagram.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById('btnExportPng').onclick = () => {
+      const svgEl = document.getElementById('useCaseSvg');
+      const serializer = new XMLSerializer();
+      const source = serializer.serializeToString(svgEl);
+      const img = new Image();
+      const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1800;
+        canvas.height = 2450;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, 1800, 2450);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'SupplyTrack_Monochrome_Use_Case_Diagram.png';
+        a.click();
+      };
+      img.src = url;
+    };
+
+    renderDiagram();
+  </script>
+</body>
+</html>

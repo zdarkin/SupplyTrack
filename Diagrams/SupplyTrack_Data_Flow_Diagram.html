@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SupplyTrack - Data Flow Diagram (Figure 3.7)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral' });</script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-zinc-100 text-zinc-900 antialiased p-6 min-h-screen">
+  <div class="max-w-6xl mx-auto bg-white border border-zinc-300 rounded-2xl shadow-xl p-8 space-y-8">
+    <div class="border-b border-zinc-200 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-zinc-100 border border-zinc-300 text-zinc-800 text-[11px] font-semibold uppercase tracking-wider mb-2">
+          Holy Trinity University &#8226; College of Nursing and Health Sciences
+        </div>
+        <h1 class="text-2xl font-bold text-zinc-950 tracking-tight">Figure 3.7: Data Flow Diagram (DFD) of SupplyTrack</h1>
+        <p class="text-xs text-zinc-500 mt-1">Level-1 Gane &amp; Sarson Architectural Data Pipeline &#8226; 3 Roles, 5 Processes, 4 Data Stores</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="./SupplyTrack_Data_Flow_Diagram.svg" download="SupplyTrack_Data_Flow_Diagram.svg" class="px-3 py-1.5 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          Download SVG
+        </a>
+        <a href="./SupplyTrack_Data_Flow_Diagram.png" download="SupplyTrack_Data_Flow_Diagram.png" class="px-3 py-1.5 text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg transition flex items-center gap-1.5 shadow-sm">
+          Download PNG
+        </a>
+      </div>
+    </div>
+
+    <div class="border border-zinc-200 rounded-xl overflow-hidden bg-white shadow-inner flex justify-center p-4">
+      <div class="w-full max-w-[1060px] overflow-x-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1240" width="960" height="1240" style="background:#ffffff; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#09090b"/>
+    </marker>
+    <marker id="arrow-subtle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#52525b"/>
+    </marker>
+  </defs>
+  <rect width="960" height="1240" fill="#ffffff"/>
+  <path d="M 378 72 L 266 72" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 266 114 L 378 114" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 72 L 694 72" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 694 114 L 582 114" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 164 286 L 164 144" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 62 310 L 32 310 L 32 22 L 796 22 L 796 48" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 314 L 326 314 L 326 132 L 266 132" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 244 144 L 244 196 L 352 196 L 352 298 L 378 298" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 314 L 632 314 L 632 132 L 694 132" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 716 144 L 716 196 L 608 196 L 608 298 L 582 298" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 762 144 L 762 286" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 836 286 L 836 144" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 562 L 296 562 L 296 140 L 266 140" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 218 144 L 218 242 L 318 242 L 318 548 L 378 548" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 582 568 L 664 568 L 664 140 L 694 140" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 738 144 L 738 242 L 642 242 L 642 550 L 582 550" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 604 L 266 604" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 164 542 L 164 370" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 266 626 L 340 626 L 340 678 L 736 678 L 736 628" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 898 586 L 924 586 L 924 96 L 898 96" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 898 328 L 944 328 L 944 906 L 898 906" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 204 858 L 204 720 L 768 720 L 768 628" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 800 628 L 800 762 L 234 762 L 234 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 838 628 L 838 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 694 344 L 680 344 L 680 802 L 254 802 L 254 858" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 266 874 L 326 874 L 326 838 L 686 838 L 686 358 L 694 358" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 62 906 L 32 906 L 32 344 L 62 344" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 266 906 L 378 906" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 582 906 L 694 906" fill="none" stroke="#52525b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-subtle)"/>
+<path d="M 378 1178 L 164 1178 L 164 954" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 582 1158 L 762 1158 L 762 954" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+<path d="M 840 954 L 840 1200 L 582 1200" fill="none" stroke="#09090b" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <g transform="translate(62, 48)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">1.0</text>
+      <text x="102" y="56" text-anchor="middle" font-size="16" font-weight="800" fill="#09090b">Authenticate User</text><text x="102" y="78" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Credential &amp; Role Check</text>
+    </g>
+<g transform="translate(378, 53)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">Nursing Student</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Levels I to IV</text>
+    </g>
+<g transform="translate(694, 48)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">2.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Manage Procedures</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">&amp; Reservations</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Two-Tier &amp; Alerts</text>
+    </g>
+<g transform="translate(62, 286)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D1</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Users &amp; Roles</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Student, CI, Custodian</text>
+    </g>
+<g transform="translate(378, 288)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">Clinical Instructor</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Class &amp; CI Review</text>
+    </g>
+<g transform="translate(694, 286)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D3</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Reservations</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Status &amp; Alerts</text>
+    </g>
+<g transform="translate(62, 542)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">5.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Manage Accounts,</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Terms &amp; Inventory</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Holds, Terms &amp; SKUs</text>
+    </g>
+<g transform="translate(378, 546)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">CSR Custodian</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Counter Desk &amp; Admin</text>
+    </g>
+<g transform="translate(694, 544)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D2</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Inventory &amp; Terms</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">SKUs, Term &amp; Bundles</text>
+    </g>
+<g transform="translate(62, 858)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">3.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Log QR Borrow</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">&amp; Return</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">QR, Walk-Ins &amp; Sync</text>
+    </g>
+<g transform="translate(378, 864)">
+      <rect width="204" height="84" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 6 Q 0 0 6 0 L 38 0 L 38 84 L 6 84 Q 0 84 0 78 Z" fill="#18181b"/>
+      <text x="19" y="47" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">D4</text>
+      <text x="121" y="38" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Borrowing Logs</text>
+      <text x="121" y="60" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">Borrowings &amp; Sync</text>
+    </g>
+<g transform="translate(694, 858)">
+      <rect width="204" height="96" rx="8" fill="#f4f4f5" stroke="#18181b" stroke-width="2"/>
+      <path d="M 0 8 Q 0 0 8 0 L 196 0 Q 204 0 204 8 L 204 25 L 0 25 Z" fill="#18181b"/>
+      <text x="102" y="17.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff" letter-spacing="0.8">4.0</text>
+      <text x="102" y="46" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">Stock Data Analysis</text><text x="102" y="65" text-anchor="middle" font-size="15.5" font-weight="800" fill="#09090b">(SES + SQL)</text><text x="102" y="84" text-anchor="middle" font-size="11.5" font-weight="500" fill="#52525b">SES Forecasts &amp; SQL</text>
+    </g>
+<g transform="translate(378, 1136)">
+      <rect width="204" height="86" rx="8" fill="#18181b" stroke="#09090b" stroke-width="2.2"/>
+      <line x1="0" y1="24" x2="24" y2="0" stroke="#d4d4d8" stroke-width="3.2"/>
+      <text x="102" y="40" text-anchor="middle" font-size="17" font-weight="800" fill="#ffffff">CSR Custodian</text>
+      <text x="102" y="63" text-anchor="middle" font-size="12" font-weight="500" fill="#d4d4d8">Counter Desk &amp; Admin</text>
+    </g>
+  <g transform="translate(322, 72)">
+      <rect x="-46.6" y="-12" width="93.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Credentials</text>
+    </g>
+<g transform="translate(322, 114)">
+      <rect x="-32.2" y="-12" width="64.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Session</text>
+    </g>
+<g transform="translate(638, 72)">
+      <rect x="-64.6" y="-12" width="129.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Request &amp; CI</text>
+    </g>
+<g transform="translate(638, 114)">
+      <rect x="-50.2" y="-12" width="100.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Status Alert</text>
+    </g>
+<g transform="translate(164, 214)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Account &amp; Role</text>
+    </g>
+<g transform="translate(480, 22)">
+      <rect x="-97.0" y="-12" width="194.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Clearance &amp; CI Lookup</text>
+    </g>
+<g transform="translate(326, 266)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CI Credentials</text>
+    </g>
+<g transform="translate(310, 196)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Session &amp; Role</text>
+    </g>
+<g transform="translate(632, 266)">
+      <rect x="-61.0" y="-12" width="122.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CI Review / Req</text>
+    </g>
+<g transform="translate(668, 196)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Student Request Alert</text>
+    </g>
+<g transform="translate(762, 218)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Booking Record</text>
+    </g>
+<g transform="translate(836, 250)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Conflict Query</text>
+    </g>
+<g transform="translate(316, 422)">
+      <rect x="-68.2" y="-12" width="136.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Credentials</text>
+    </g>
+<g transform="translate(326, 492)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Session</text>
+    </g>
+<g transform="translate(664, 464)">
+      <rect x="-100.60000000000001" y="-12" width="201.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">CSR Approval &amp; Remarks</text>
+    </g>
+<g transform="translate(632, 412)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Pending Queue</text>
+    </g>
+<g transform="translate(322, 604)">
+      <rect x="-53.800000000000004" y="-12" width="107.60000000000001" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Admin Updates</text>
+    </g>
+<g transform="translate(164, 476)">
+      <rect x="-79.0" y="-12" width="158.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Accounts &amp; Holds</text>
+    </g>
+<g transform="translate(480, 678)">
+      <rect x="-118.60000000000001" y="-12" width="237.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Terms, Intake Toggle &amp; SKUs</text>
+    </g>
+<g transform="translate(882, 444)">
+      <rect x="-71.8" y="-12" width="143.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Term &amp; Bundles</text>
+    </g>
+<g transform="translate(904, 700)">
+      <rect x="-32.0" y="-12" width="64" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Demand</text>
+    </g>
+<g transform="translate(480, 720)">
+      <rect x="-107.8" y="-12" width="215.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Stock &amp; Condition Update</text>
+    </g>
+<g transform="translate(480, 762)">
+      <rect x="-79.0" y="-12" width="158.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Procedure Checklists</text>
+    </g>
+<g transform="translate(838, 742)">
+      <rect x="-50.2" y="-12" width="100.4" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Master Stock</text>
+    </g>
+<g transform="translate(480, 802)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Approved Reservations</text>
+    </g>
+<g transform="translate(480, 838)">
+      <rect x="-82.60000000000001" y="-12" width="165.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Reservation Fulfilled</text>
+    </g>
+<g transform="translate(66, 668)">
+      <rect x="-57.4" y="-12" width="114.8" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Clearance Hold</text>
+    </g>
+<g transform="translate(322, 906)">
+      <rect x="-43.0" y="-12" width="86.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrow Log</text>
+    </g>
+<g transform="translate(638, 906)">
+      <rect x="-46.6" y="-12" width="93.2" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrow Logs</text>
+    </g>
+<g transform="translate(256, 1178)">
+      <rect x="-89.8" y="-12" width="179.6" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Borrower QR &amp; Items</text>
+    </g>
+<g transform="translate(680, 1158)">
+      <rect x="-61.0" y="-12" width="122.0" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">Analytics Query</text>
+    </g>
+<g transform="translate(715, 1200)">
+      <rect x="-100.60000000000001" y="-12" width="201.20000000000002" height="24" rx="5" fill="#ffffff" stroke="#a1a1aa" stroke-width="1.2"/>
+      <text text-anchor="middle" y="4.2" font-size="11.8" font-weight="700" fill="#09090b">SES Forecast &amp; Reports</text>
+    </g>
+</svg>
+      </div>
+    </div>
+
+    <div class="p-5 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-900">Manuscript Narrative (Chapter 3 &#8226; Figure 3.7)</h3>
+      <p class="text-xs text-zinc-700 leading-relaxed font-serif">
+        Figure 3.7 presents the Data Flow Diagram (DFD) of SupplyTrack and shows how data moves between external entities, core software processes, and database stores. It traces incoming student, Clinical Instructor, and CSR Custodian credentials, term-filtered procedure reservation requests, CI class requests, two-tier approval decisions with optional remarks, notifications, administrative account and inventory updates, and borrower identity QR scan payloads into database records. As transactions occur, the system updates inventory condition ledgers and borrowing logs so the CSR Custodian receives current usage figures and Simple Exponential Smoothing (SES) demand forecast reports.
+      </p>
+    </div>
+
+    <div class="border border-zinc-200 rounded-xl overflow-hidden">
+      <div class="bg-zinc-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">
+        Formal Data Flow Dictionary (Level-1 Pipeline Objects)
+      </div>
+      <div class="p-4 overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-zinc-200 font-bold text-zinc-900">
+              <th class="py-2.5 pr-4">Data Flow Identifier</th>
+              <th class="py-2.5 pr-4">Source</th>
+              <th class="py-2.5 pr-4">Destination</th>
+              <th class="py-2.5 pr-4">Flow Type</th>
+              <th class="py-2.5">Payload Description</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-100 text-zinc-700">
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Student / Instructor / Custodian Credentials</td><td class="py-2 pr-4">All 3 Roles</td><td class="py-2 pr-4">Process 1.0</td><td class="py-2 pr-4">Transactional</td><td class="py-2">Institutional ID, email, and password payload verified against bcrypt hashes.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Account Data &amp; Role</td><td class="py-2 pr-4">D1: Users &amp; Roles</td><td class="py-2 pr-4">Process 1.0</td><td class="py-2 pr-4">Database Read</td><td class="py-2">Stored password hash, role tier (Student, CI, Custodian), and clearance status.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Session &amp; Clearance / Session &amp; Role</td><td class="py-2 pr-4">Process 1.0</td><td class="py-2 pr-4">All 3 Roles</td><td class="py-2 pr-4">Session Return</td><td class="py-2">Authenticated session token, role permissions, identity QR token, and clearance status.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Request &amp; Selected CI / CI Review &amp; Class Request</td><td class="py-2 pr-4">Student / CI</td><td class="py-2 pr-4">Process 2.0</td><td class="py-2 pr-4">Transactional</td><td class="py-2">Term-filtered procedure bundle or item request, selected CI, or Tier-1 endorsement/decline with remarks.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">CSR Final Approval &amp; Remarks</td><td class="py-2 pr-4">CSR Custodian</td><td class="py-2 pr-4">Process 2.0</td><td class="py-2 pr-4">Transactional</td><td class="py-2">Tier-2 approval or decline decision with optional explanatory remarks.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Status &amp; Remarks Alert / Student Request Alert</td><td class="py-2 pr-4">Process 2.0</td><td class="py-2 pr-4">Student / CI / Custodian</td><td class="py-2 pr-4">Notification</td><td class="py-2">In-app and email alerts for pending CI requests, pending CSR queues, and approval outcomes.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Clearance &amp; CI Lookup / Term, Stock &amp; Bundles / Slot Conflict Query</td><td class="py-2 pr-4">D1, D2, D3</td><td class="py-2 pr-4">Process 2.0</td><td class="py-2 pr-4">Database Read</td><td class="py-2">Clearance check, CI directory, active term, intake toggle status, checklists, and slot conflicts.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Account, Term &amp; SKU Updates</td><td class="py-2 pr-4">CSR Custodian</td><td class="py-2 pr-4">Process 5.0</td><td class="py-2 pr-4">Transactional</td><td class="py-2">CI/student account edits, clearance holds, active term, reservation intake toggle, and SKU edits.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Manage Accounts &amp; Holds / Terms, Intake Toggle &amp; SKUs</td><td class="py-2 pr-4">Process 5.0</td><td class="py-2 pr-4">D1, D2</td><td class="py-2 pr-4">Database Write</td><td class="py-2">Normalized updates to user accounts, clearance logs, academic terms, and equipment inventory.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Borrower QR &amp; Apparatus</td><td class="py-2 pr-4">CSR Custodian [Dup]</td><td class="py-2 pr-4">Process 3.0</td><td class="py-2 pr-4">Counter Scan</td><td class="py-2">Student or CI on-screen QR token plus selected clinical procedure checklist or individual items.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Approved Reservations / Procedure Checklists</td><td class="py-2 pr-4">D3, D2</td><td class="py-2 pr-4">Process 3.0</td><td class="py-2 pr-4">Database Read</td><td class="py-2">Approved reservation payloads to claim and curriculum-prescribed procedure apparatus lists.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Borrow &amp; Sync Log / Stock Update / Reservation Fulfilled / Clearance Freeze</td><td class="py-2 pr-4">Process 3.0</td><td class="py-2 pr-4">D4, D2, D3, D1</td><td class="py-2 pr-4">Database Write</td><td class="py-2">Borrowing transactions, FIFO offline sync audit records, stock/condition updates, fulfilled flags, and holds.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">Historical Borrow Logs / Master Stock / Scheduled Demand</td><td class="py-2 pr-4">D4, D2, D3</td><td class="py-2 pr-4">Process 4.0</td><td class="py-2 pr-4">Database Read</td><td class="py-2">Unscheduled walk-in history, serviceable stock counts, and upcoming scheduled reservation quantities.</td></tr>
+            <tr><td class="py-2 pr-4 font-semibold text-zinc-900">SES Forecast &amp; Usage Report</td><td class="py-2 pr-4">Process 4.0</td><td class="py-2 pr-4">CSR Custodian [Dup]</td><td class="py-2 pr-4">Analytical Output</td><td class="py-2">SES shortage deficits, peak operational hours, demand rankings, damage rates, and daily reports.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="border border-zinc-200 rounded-xl overflow-hidden">
+      <div class="bg-zinc-900 text-white px-4 py-2.5 text-xs font-bold uppercase tracking-wider">
+        Mermaid Architecture Code (Compliant with AGENTS.md Rule 4)
+      </div>
+      <div class="p-4 bg-zinc-50 overflow-x-auto">
+        <pre class="mermaid">
+flowchart TD
+    Student["Nursing Student
+(Levels I to IV)"]
+    CI["Clinical Instructor
+(Class Requests &amp; CI Review)"]
+    Custodian1["CSR Custodian
+(Counter Desk &amp; Admin)"]
+    Custodian2["CSR Custodian
+(Counter Desk &amp; Admin) [Duplicate]"]
+
+    P1["1.0 Authenticate User Account"]
+    P2["2.0 Manage Term-Aware Procedures &amp; Reservations"]
+    P3["3.0 Log QR Borrow &amp; Return"]
+    P4["4.0 Generate Stock Data Analysis (SES + SQL)"]
+    P5["5.0 Manage Accounts, Terms &amp; Inventory"]
+
+    D1[("D1 Users &amp; Roles")]
+    D2[("D2 Inventory, Procedures &amp; Terms")]
+    D3[("D3 Reservations &amp; Alerts")]
+    D4[("D4 Borrowing &amp; Sync Logs")]
+
+    Student -->|"Student Credentials"| P1
+    CI -->|"Instructor Credentials"| P1
+    Custodian1 -->|"Custodian Credentials"| P1
+    D1 -.->|"Account Data &amp; Role"| P1
+    P1 -.->|"Session &amp; Clearance"| Student
+    P1 -.->|"Session &amp; Role"| CI
+    P1 -.->|"Admin Session &amp; Role"| Custodian1
+
+    Student -->|"Request &amp; Selected CI"| P2
+    CI -->|"CI Review &amp; Class Request"| P2
+    Custodian1 -->|"CSR Final Approval &amp; Remarks"| P2
+    D1 -.->|"Clearance &amp; CI Lookup"| P2
+    D2 -.->|"Term, Stock &amp; Bundles"| P2
+    D3 -.->|"Slot Conflict Query"| P2
+    P2 -->|"Booking &amp; Alert Record"| D3
+    P2 -.->|"Status &amp; Remarks Alert"| Student
+    P2 -.->|"Student Request Alert"| CI
+    P2 -.->|"Pending Queue &amp; Alerts"| Custodian1
+
+    Custodian1 -->|"Account, Term &amp; SKU Updates"| P5
+    P5 -->|"Manage Accounts &amp; Holds"| D1
+    P5 -->|"Terms, Intake Toggle &amp; SKUs"| D2
+
+    Custodian2 -->|"Borrower QR &amp; Apparatus"| P3
+    D2 -.->|"Procedure Checklists"| P3
+    D3 -.->|"Approved Reservations"| P3
+    P3 -->|"Reservation Fulfilled"| D3
+    P3 -->|"Stock &amp; Condition Update"| D2
+    P3 -.->|"Clearance Freeze / Flag"| D1
+    P3 -->|"Borrow &amp; Sync Log"| D4
+
+    D4 -.->|"Historical Borrow Logs"| P4
+    D2 -.->|"Master Stock &amp; Condition"| P4
+    D3 -.->|"Scheduled Demand"| P4
+    Custodian2 -->|"Analytics Query"| P4
+    P4 -->|"SES Forecast &amp; Usage Report"| Custodian2
+        </pre>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
