@@ -14,10 +14,10 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 | `--primary-deep` | `#005C8A` | Active tab labels, timestamps, high-contrast link text |
 | `--primary-tint` | `#E7F2F8` / `#EDF4F8` | Active nav pill fill, icon container tint, soft info banner |
 | `--primary-muted-text` | `#8EC5EA` | Subtitle text inside `#006CA7` mobile headers |
-| `--surface-canvas` | `#F8FAFC` / `#F4F4F5` | Desktop main workspace background; mobile sheet background (`#DCDFE4` or `#F4F4F5`) |
-| `--surface-sidebar` | `#FAFAFA` | Light collapsible CSR desktop sidebar |
-| `--surface-card` | `#FFFFFF` | Cards, tables, sheets, bottom navigation |
-| `--border` | `#E4E4E7` / `#E5E7EB` | 1px subtle hairlines on cards, tables, and sidebars (prefer 1px borders over heavy drop shadows) |
+| `--surface-canvas` | `#DCDFE4` | Desktop main workspace background and mobile content sheet (matching `Admin 0` and Student Home) |
+| `--surface-sidebar` | `#006CA7` | HTU Clinical Blue CSR desktop sidebar (`#FFFFFF` active nav pill, `#E0F2FE` / `#8EC5EA` labels, `#005A8C` footer card) |
+| `--surface-card` | `#FFFFFF` | Cards, tables, sheets, topbar, bottom navigation |
+| `--border` | `#CBD5E1` / `#E2E8F0` | 1px subtle hairlines on cards, tables, and topbars |
 | `--text-primary` | `#18181B` | Primary headings, table cell text, equipment names |
 | `--text-muted` | `#3F4756` / `#52525B` | Secondary descriptions, column headers, counts |
 | Status: Warning / Pending CI | `#FEF3C7` bg / `#92400E` text | `Pending CI Review`, `Due soon`, `Offline / Queued` |
@@ -32,7 +32,7 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 ## 3. Anti-Slop Rules & `shadcn/ui` Architecture
 - **Figma as Inspiration, Not a 100% Pixel Lock:** Use the Figma `v2` frames as structural inspiration and adapt cleanly to real `shadcn/ui` primitives (`Sidebar`, `Table`, `Sheet`, `Tabs`, `Badge`, `Command`, `Dialog`) when coding.
 - **CSR Custodian Desktop Layout:**
-  - Use a light collapsible `shadcn/ui` `sidebar-07` shell (`#FAFAFA`, 1px `#E4E4E7` border) instead of heavy dark-navy sidebars or competing bright-blue banners.
+  - Use a collapsible `shadcn/ui` `sidebar-07` shell styled in **HTU Clinical Blue (`#006CA7`)** matching `Admin 0` Login/Sign Up (`#FFFFFF` active nav pill, `#E0F2FE` / `#8EC5EA` nav text, `#005A8C` bottom user card) paired with a `#DCDFE4` cool-gray canvas and `#FFFFFF` rounded cards (`1px solid #CBD5E1`) instead of washed-out white-on-white surfaces.
   - Replace floating 4-card KPI grids on operational views with a single inline hairline-divided metric strip.
   - Keep charts strictly inside the **Stock Data Analytics & SES Deficit Forecasting** view.
   - Use slide-over `Sheet` drawers for inspecting reservations, return condition items, and equipment details without losing table context.
