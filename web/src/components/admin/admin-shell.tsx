@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import { HtuSeal } from "@/components/brand/seals";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
@@ -45,6 +46,7 @@ interface AdminShellProps {
   user: AuthenticatedUser;
   activeTerm: AdminShellTermSummary | null;
   lowStockCount: number;
+  pendingReservationsCount: number;
   children: React.ReactNode;
 }
 
@@ -82,6 +84,7 @@ export function AdminShell({
   user,
   activeTerm,
   lowStockCount,
+  pendingReservationsCount,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -96,7 +99,13 @@ export function AdminShell({
       href: "/admin/returns",
       icon: ClipboardCheck,
     },
-    { title: "Reservations", href: "/admin/reservations", icon: CheckSquare },
+    {
+      title: "Reservations",
+      href: "/admin/reservations",
+      icon: CheckSquare,
+      badge:
+        pendingReservationsCount > 0 ? pendingReservationsCount : undefined,
+    },
   ];
 
   const managementNav: NavItem[] = [
@@ -276,6 +285,7 @@ export function AdminShell({
               <Activity className="h-3 w-3 text-[#166534]" />
               <span>Online</span>
             </Badge>
+            <NotificationBell variant="on-white" />
           </div>
         </header>
 

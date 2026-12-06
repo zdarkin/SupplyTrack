@@ -1,0 +1,169 @@
+import { NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+import { db, reservations } from "@/db";
+import { requireRole } from "@/lib/auth/server";
+import {
+  createNotification,
+  notifyUsers,
+  type CreateNotificationParams,
+} from "@/lib/notifications";
+import {
+  formatReservationCode,
+  listHydratedReservations,
+} from "@/lib/reservations";
+import { reviewReservationSchema } from "@/lib/validations";
+
+interface RouteContext {
+  params: { id: string };
+}
+
+export async function POST(request: Request, context: RouteContext) {
+  const auth = await requireRole(["CSR Custodian"]);
+  if (auth.errorResponse) {
+    return auth.errorResponse;
+  }
+
+  const reservationId = Number(context.params.id);
+  if (!Number.isInteger(reservationId) || reservationId <= 0) {
+    return NextResponse.json(
+      { error: "Invalid reservation ID." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const body = await request.json().catch(() => null);
+    const parsed = reviewReservationSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsed.error.issues[0]?.message ??
+            "Please review the CSR decision and remarks.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const [existing] = await listHydratedReservations({
+      role: "CSR Custodian",
+      userId: auth.user.id,
+      reservationId,
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Reservation request not found." },
+        { status: 404 }
+      );
+    }
+
+    if (existing.status !== "Pending CSR Review") {
+      return NextResponse.json(
+        {
+          error: `Reservation is currently ${existing.status}. Only Pending CSR Review requests can receive a final CSR decision.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const { decision, remarks } = parsed.data;
+    const cleanRemarks = remarks?.trim() ? remarks.trim() : null;
+
+    if (decision === "approve") {
+      const unavailableItems = existing.items.filter(
+        (item) =>
+          item.condition_status !== "Available" ||
+          item.available_quantity < item.quantity
+      );
+
+      if (unavailableItems.length > 0) {
+        const names = unavailableItems
+          .map(
+            (i) =>
+              `${i.item_name} (need ${i.quantity}, live avail ${i.available_quantity})`
+          )
+          .join("; ");
+        return NextResponse.json(
+          {
+            error: `Cannot approve due to insufficient live inventory: ${names}.`,
+          },
+          { status: 409 }
+        );
+      }
+
+      await db
+        .update(reservations)
+        .set({
+          status: "Approved",
+          approved_by_id: auth.user.id,
+          csr_remarks: cleanRemarks,
+          csr_reviewed_at: new Date(),
+        })
+        .where(eq(reservations.id, reservationId));
+
+      const code = formatReservationCode(reservationId);
+      const remarksNote = cleanRemarks ? ` Remarks: "${cleanRemarks}"` : "";
+
+      const outgoing: CreateNotificationParams[] = [
+        {
+          user_id: existing.requester.id,
+          reservation_id: reservationId,
+          notification_type: "RESERVATION_CSR_APPROVED",
+          channel: "Both",
+          emailSubject: `SupplyTrack: Reservation ${code} Approved`,
+          message: `Your reservation ${code} for ${existing.reserved_date} (${existing.time_slot}) has been approved by the CSR Custodian. Present your personal QR code at the counter during pickup.${remarksNote}`,
+        },
+      ];
+
+      if (existing.instructor) {
+        outgoing.push({
+          user_id: existing.instructor.id,
+          reservation_id: reservationId,
+          notification_type: "RESERVATION_CSR_APPROVED",
+          channel: "In-App",
+          emailSubject: `SupplyTrack: Endorsed Request ${code} Approved`,
+          message: `CSR Custodian approved ${existing.requester.full_name}'s request ${code} (${existing.reserved_date}, ${existing.time_slot}).${remarksNote}`,
+        });
+      }
+
+      await notifyUsers(outgoing);
+    } else {
+      await db
+        .update(reservations)
+        .set({
+          status: "CSR Declined",
+          approved_by_id: auth.user.id,
+          csr_remarks: cleanRemarks,
+          csr_reviewed_at: new Date(),
+        })
+        .where(eq(reservations.id, reservationId));
+
+      const code = formatReservationCode(reservationId);
+      const remarksNote = cleanRemarks ? ` Remarks: "${cleanRemarks}"` : "";
+
+      await createNotification({
+        user_id: existing.requester.id,
+        reservation_id: reservationId,
+        notification_type: "RESERVATION_CSR_DECLINED",
+        channel: "Both",
+        emailSubject: `SupplyTrack: Reservation ${code} Declined by CSR`,
+        message: `Your reservation ${code} for ${existing.reserved_date} (${existing.time_slot}) was declined by the CSR Custodian.${remarksNote}`,
+      });
+    }
+
+    const [updated] = await listHydratedReservations({
+      role: "CSR Custodian",
+      userId: auth.user.id,
+      reservationId,
+    });
+
+    return NextResponse.json({ reservation: updated });
+  } catch (error) {
+    console.error("POST /api/reservations/[id]/csr-review error:", error);
+    return NextResponse.json(
+      { error: "Unable to record CSR Custodian review decision." },
+      { status: 500 }
+    );
+  }
+}

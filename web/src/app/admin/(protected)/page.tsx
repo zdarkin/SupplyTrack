@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Boxes,
   CalendarClock,
+  CheckSquare,
   QrCode,
   BarChart3,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   clinicalProcedures,
   db,
   inventoryItems,
+  reservations,
   roles,
   users,
 } from "@/db";
@@ -70,6 +72,13 @@ export default async function AdminCounterOverviewPage() {
     .from(academicTerms)
     .where(eq(academicTerms.is_active, true))
     .limit(1);
+
+  const [pendingCsrRow] = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(reservations)
+    .where(eq(reservations.status, "Pending CSR Review"));
+
+  const pendingCsrCount = Number(pendingCsrRow?.count ?? 0);
 
   const totalSkus = Number(skuStats?.totalSkus ?? 0);
   const lowStockCount = Number(lowStockStats?.lowStockCount ?? 0);
@@ -240,6 +249,34 @@ export default async function AdminCounterOverviewPage() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#18181B]">
+                <CheckSquare className="h-4 w-4 text-[#006CA7]" />
+                <span>Reservations Review &amp; Two-Tier Approval</span>
+              </CardTitle>
+              <Badge className="bg-[#DCFCE7] text-[#166534] tabular-nums hover:bg-[#DCFCE7]">
+                {pendingCsrCount} Pending CSR
+              </Badge>
+            </div>
+            <CardDescription className="text-sm text-[#52525B]">
+              Inspect Clinical Instructor endorsements and direct faculty class
+              requests, verify same-day stock sufficiency, and approve or
+              decline requests.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/admin/reservations"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#005C8A] hover:underline"
+            >
+              <span>Open Reservations Review</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card className="border-[#CBD5E1] bg-white shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold text-[#18181B]">
                 <QrCode className="h-4 w-4 text-[#006CA7]" />
                 <span>Counter Checkout &amp; Return Inspection</span>
               </CardTitle>
@@ -248,9 +285,8 @@ export default async function AdminCounterOverviewPage() {
               </Badge>
             </div>
             <CardDescription className="text-sm text-[#52525B]">
-              Borrower QR scanning, walk-in releases, two-tier reservation
-              approvals, and return condition inspection will connect to this
-              desk workflow.
+              Borrower QR scanning, walk-in releases, and return condition
+              inspection will connect to this desk workflow.
             </CardDescription>
           </CardHeader>
         </Card>

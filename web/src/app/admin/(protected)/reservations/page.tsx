@@ -1,11 +1,25 @@
-import { ModulePlaceholder } from "@/components/admin/module-placeholder";
+import { requirePageRole } from "@/lib/auth/server";
+import {
+  computeCsrReservationCounts,
+  listHydratedReservations,
+} from "@/lib/reservations";
+import { ReservationsReview } from "@/components/admin/reservations-review";
 
-export default function ReservationsPlaceholderPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminReservationsReviewPage() {
+  const user = await requirePageRole(["CSR Custodian"]);
+
+  const initialReservations = await listHydratedReservations({
+    role: "CSR Custodian",
+    userId: user.id,
+  });
+  const initialCounts = computeCsrReservationCounts(initialReservations);
+
   return (
-    <ModulePlaceholder
-      title="Reservations Review & Two-Tier Approval"
-      description="Perform final CSR Custodian review on CI-endorsed student reservations and direct Clinical Instructor class-section equipment requests with optional remarks."
-      sliceLabel="Scheduled for Slice 2"
+    <ReservationsReview
+      initialReservations={initialReservations}
+      initialCounts={initialCounts}
     />
   );
 }

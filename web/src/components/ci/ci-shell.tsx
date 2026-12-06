@@ -1,0 +1,1380 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  BookOpenCheck,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardCheck,
+  Home,
+  Loader2,
+  Minus,
+  Plus,
+  QrCode,
+  RefreshCw,
+  UserRound,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { AuthenticatedUser } from "@/lib/auth/server";
+import type {
+  BorrowerCatalogResponse,
+  ReservationRecord,
+} from "@/lib/reservations";
+import { RESERVATION_TIME_SLOTS } from "@/lib/reservations-shared";
+import { HtuSeal } from "@/components/brand/seals";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import {
+  NotificationBell,
+  dispatchNotificationRefresh,
+} from "@/components/notifications/notification-bell";
+import {
+  BorrowerQrMatrix,
+  ReservationStatusBadge,
+  formatDateTimeLabel,
+  formatShortDate,
+} from "@/components/reservations/reservation-ui";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type CiTab = "home" | "queue" | "qr" | "classes" | "profile";
+type QueueFilter = "pending" | "endorsed" | "declined";
+type ClassSubTab = "new" | "history";
+type ClassRequestMode = "bundle" | "items";
+
+interface CiShellProps {
+  user: AuthenticatedUser;
+  initialCatalog: BorrowerCatalogResponse;
+  initialReservations: ReservationRecord[];
+  defaultTodayIso: string;
+  defaultTomorrowIso: string;
+}
+
+export function CiShell({
+  user,
+  initialCatalog,
+  initialReservations,
+  defaultTodayIso,
+  defaultTomorrowIso,
+}: CiShellProps) {
+  const [activeTab, setActiveTab] = useState<CiTab>("home");
+  const [reservations, setReservations] =
+    useState<ReservationRecord[]>(initialReservations);
+  const [loadingList, setLoadingList] = useState(false);
+
+  // Queue & Endorsement Sheet
+  const [queueFilter, setQueueFilter] = useState<QueueFilter>("pending");
+  const [selectedRequest, setSelectedRequest] =
+    useState<ReservationRecord | null>(null);
+  const [ciRemarks, setCiRemarks] = useState("");
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [submittingDecision, setSubmittingDecision] = useState<
+    "approve" | "decline" | null
+  >(null);
+
+  // Class-section reservation form
+  const [classSubTab, setClassSubTab] = useState<ClassSubTab>("new");
+  const [classSection, setClassSection] = useState("BSN II - Section A");
+  const [classMode, setClassMode] = useState<ClassRequestMode>("bundle");
+  const [selectedProcedureId, setSelectedProcedureId] = useState<string>(
+    initialCatalog.procedures[0] ? String(initialCatalog.procedures[0].id) : ""
+  );
+  const [groupSets, setGroupSets] = useState(1);
+  const [adHocCart, setAdHocCart] = useState<Record<number, number>>({});
+  const [classDate, setClassDate] = useState(defaultTomorrowIso);
+  const [classTimeSlot, setClassTimeSlot] = useState<string>(
+    RESERVATION_TIME_SLOTS[0]
+  );
+  const [classFormError, setClassFormError] = useState<string | null>(null);
+  const [submittingClass, setSubmittingClass] = useState(false);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+  const activeTerm = initialCatalog.activeTerm;
+  const intakeOpen = Boolean(activeTerm?.reservation_intake_open);
+
+  const refreshReservations = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const response = await fetch("/api/reservations", { cache: "no-store" });
+      const data = (await response.json()) as {
+        reservations?: ReservationRecord[];
+      };
+      if (response.ok && data.reservations) {
+        setReservations(data.reservations);
+      }
+    } finally {
+      setLoadingList(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshReservations();
+      }
+    }, 15000);
+    return () => window.clearInterval(interval);
+  }, [refreshReservations]);
+
+  const studentQueue = useMemo(() => {
+    return reservations.filter(
+      (r) => r.request_type === "Student" && r.instructor?.id === user.id
+    );
+  }, [reservations, user.id]);
+
+  const pendingStudentRequests = useMemo(
+    () => studentQueue.filter((r) => r.status === "Pending CI Review"),
+    [studentQueue]
+  );
+
+  const endorsedStudentRequests = useMemo(
+    () =>
+      studentQueue.filter(
+        (r) =>
+          r.status === "Pending CSR Review" ||
+          r.status === "Approved" ||
+          r.status === "Fulfilled"
+      ),
+    [studentQueue]
+  );
+
+  const declinedStudentRequests = useMemo(
+    () =>
+      studentQueue.filter(
+        (r) =>
+          r.status === "CI Declined" ||
+          r.status === "CSR Declined" ||
+          r.status === "Cancelled"
+      ),
+    [studentQueue]
+  );
+
+  const visibleQueueRequests = useMemo(() => {
+    if (queueFilter === "pending") return pendingStudentRequests;
+    if (queueFilter === "endorsed") return endorsedStudentRequests;
+    return declinedStudentRequests;
+  }, [
+    queueFilter,
+    pendingStudentRequests,
+    endorsedStudentRequests,
+    declinedStudentRequests,
+  ]);
+
+  const classRequests = useMemo(() => {
+    return reservations.filter(
+      (r) =>
+        r.request_type === "Clinical Instructor" && r.requester.id === user.id
+    );
+  }, [reservations, user.id]);
+
+  const selectedProcedure = useMemo(() => {
+    const idNum = Number(selectedProcedureId);
+    return initialCatalog.procedures.find((p) => p.id === idNum) ?? null;
+  }, [initialCatalog.procedures, selectedProcedureId]);
+
+  const classDraftItems = useMemo(() => {
+    if (classMode === "bundle" && selectedProcedure) {
+      return selectedProcedure.equipment.map((eqItem) => ({
+        item_id: eqItem.item_id,
+        sku_code: eqItem.sku_code,
+        item_name: eqItem.item_name,
+        quantity: eqItem.standard_quantity * groupSets,
+        available_quantity: eqItem.available_quantity,
+      }));
+    }
+
+    const byId = new Map(initialCatalog.inventory.map((i) => [i.id, i]));
+    return Object.entries(adHocCart)
+      .filter(([, qty]) => qty > 0)
+      .map(([idStr, qty]) => {
+        const item = byId.get(Number(idStr));
+        if (!item) return null;
+        return {
+          item_id: item.id,
+          sku_code: item.sku_code,
+          item_name: item.item_name,
+          quantity: qty,
+          available_quantity: item.available_quantity,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+  }, [
+    classMode,
+    selectedProcedure,
+    groupSets,
+    adHocCart,
+    initialCatalog.inventory,
+  ]);
+
+  function openReviewSheet(req: ReservationRecord) {
+    setSelectedRequest(req);
+    setCiRemarks(req.ci_remarks ?? "");
+    setReviewError(null);
+  }
+
+  async function handleCiDecision(decision: "approve" | "decline") {
+    if (!selectedRequest) return;
+    setReviewError(null);
+    setSubmittingDecision(decision);
+
+    try {
+      const response = await fetch(
+        `/api/reservations/${selectedRequest.id}/ci-review`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision,
+            remarks: ciRemarks.trim() || null,
+          }),
+        }
+      );
+
+      const data = (await response.json()) as {
+        reservation?: ReservationRecord;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reservation) {
+        setReviewError(data.error ?? "Unable to record CI review decision.");
+        return;
+      }
+
+      toast.success(
+        decision === "approve"
+          ? `${selectedRequest.code} endorsed and forwarded to CSR Custodian.`
+          : `${selectedRequest.code} declined.`
+      );
+      setSelectedRequest(null);
+      await refreshReservations();
+      dispatchNotificationRefresh();
+    } catch {
+      setReviewError("Network error while recording CI review decision.");
+    } finally {
+      setSubmittingDecision(null);
+    }
+  }
+
+  function adjustClassAdHocCart(itemId: number, delta: number) {
+    setAdHocCart((prev) => {
+      const next = Math.max(0, (prev[itemId] ?? 0) + delta);
+      if (next === 0) {
+        const copy = { ...prev };
+        delete copy[itemId];
+        return copy;
+      }
+      return { ...prev, [itemId]: next };
+    });
+  }
+
+  async function handleSubmitClassRequest(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+    setClassFormError(null);
+
+    if (!classSection.trim() || classSection.trim().length < 2) {
+      setClassFormError(
+        "Enter the class section (e.g., BSN III - Section B)."
+      );
+      return;
+    }
+
+    if (classDraftItems.length === 0) {
+      setClassFormError(
+        classMode === "bundle"
+          ? "Select a clinical procedure bundle."
+          : "Add at least one apparatus item."
+      );
+      return;
+    }
+
+    setSubmittingClass(true);
+    try {
+      const response = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          class_section: classSection.trim(),
+          procedure_id:
+            classMode === "bundle" && selectedProcedure
+              ? selectedProcedure.id
+              : null,
+          reserved_date: classDate,
+          time_slot: classTimeSlot,
+          items: classDraftItems.map((i) => ({
+            item_id: i.item_id,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+
+      const data = (await response.json()) as {
+        reservation?: ReservationRecord;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reservation) {
+        setClassFormError(
+          data.error ?? "Unable to submit class-section reservation."
+        );
+        return;
+      }
+
+      toast.success(
+        `${data.reservation.code} routed directly to CSR Custodian for final review.`
+      );
+      setAdHocCart({});
+      await refreshReservations();
+      dispatchNotificationRefresh();
+      setClassSubTab("history");
+    } catch {
+      setClassFormError("Network error while submitting class reservation.");
+    } finally {
+      setSubmittingClass(false);
+    }
+  }
+
+  async function handleCancelClassRequest(reservationId: number, code: string) {
+    setCancellingId(reservationId);
+    try {
+      const res = await fetch(`/api/reservations/${reservationId}/cancel`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        toast.error(data.error ?? "Unable to cancel reservation.");
+        return;
+      }
+      toast.success(`${code} cancelled.`);
+      await refreshReservations();
+    } finally {
+      setCancellingId(null);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#DCDFE4] sm:py-6">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-hidden bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+        {/* Clinical Instructor Mobile Header */}
+        <header className="px-5 pt-6 pb-5 text-white">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
+                HTU CNHS &bull; Clinical Instructor
+              </p>
+              <h1 className="mt-1 font-serif text-xl font-bold leading-snug text-white">
+                {user.full_name}
+              </h1>
+              <p className="mt-0.5 text-xs text-[#E0F2FE] tabular-nums">
+                {user.id_number} &bull;{" "}
+                {user.department ?? "College of Nursing and Health Sciences"}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <NotificationBell variant="on-blue" />
+              <HtuSeal className="h-12 w-12 shrink-0" />
+            </div>
+          </div>
+
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+            <Badge className="bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]">
+              <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              <span>Verified Faculty</span>
+            </Badge>
+            {activeTerm ? (
+              <span className="text-[11px] font-medium text-[#E0F2FE] tabular-nums">
+                AY {activeTerm.school_year} &bull; Tri {activeTerm.trimester}
+              </span>
+            ) : null}
+          </div>
+        </header>
+
+        {/* Cool-Gray Content Sheet */}
+        <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-[#DCDFE4] px-4 pt-5 pb-24">
+          {activeTab === "home" ? (
+            <div className="space-y-4">
+              {/* Segmented Quick Metrics matching CI 1 */}
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueFilter("pending");
+                    setActiveTab("queue");
+                  }}
+                  className="min-h-10 rounded-lg bg-[#006CA7] px-2 text-xs font-semibold text-white tabular-nums"
+                >
+                  Pending CI Review ({pendingStudentRequests.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClassSubTab("history");
+                    setActiveTab("classes");
+                  }}
+                  className="min-h-10 rounded-lg bg-[#F8FAFC] px-2 text-xs font-semibold text-[#3F4756] tabular-nums hover:bg-[#E7F2F8]"
+                >
+                  Class Requests ({classRequests.length})
+                </button>
+              </div>
+
+              {/* Active Term Summary */}
+              <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[#18181B]">
+                      <CalendarDays
+                        className="h-4 w-4 text-[#006CA7]"
+                        aria-hidden="true"
+                      />
+                      <span>Active Academic Term</span>
+                    </CardTitle>
+                    {activeTerm ? (
+                      <Badge
+                        className={
+                          intakeOpen
+                            ? "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]"
+                            : "bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]"
+                        }
+                      >
+                        {intakeOpen ? "Intake Open" : "Intake Closed"}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <CardDescription className="text-xs text-[#52525B] tabular-nums">
+                    {activeTerm
+                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${activeTerm.operating_hours_start.slice(0, 5)}–${activeTerm.operating_hours_end.slice(0, 5)}`
+                      : "No active academic term configured yet."}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+
+              {/* Pending Student Endorsements Preview */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-sm font-bold text-[#18181B]">
+                    Student Requests
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("queue")}
+                    className="text-xs font-semibold text-[#005C8A] hover:underline"
+                  >
+                    Open queue
+                  </button>
+                </div>
+
+                {pendingStudentRequests.length === 0 ? (
+                  <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                    <CardContent className="p-4 text-xs text-[#52525B]">
+                      No student reservation requests are awaiting your
+                      endorsement right now.
+                    </CardContent>
+                  </Card>
+                ) : (
+                  pendingStudentRequests.slice(0, 3).map((req) => (
+                    <Card
+                      key={req.id}
+                      className="border-[#CBD5E1] bg-white shadow-sm"
+                    >
+                      <CardContent className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-[#18181B]">
+                              {req.requester.full_name} &bull; Level{" "}
+                              {req.requester.year_level ?? "—"}
+                            </p>
+                            <p className="mt-0.5 text-xs font-medium text-[#3F4756]">
+                              {req.procedure?.procedure_name ??
+                                "Ad-Hoc Apparatus Request"}
+                            </p>
+                          </div>
+                          <ReservationStatusBadge status={req.status} />
+                        </div>
+                        <p className="text-xs text-[#52525B] tabular-nums">
+                          {req.items.length} items &bull;{" "}
+                          {formatShortDate(req.reserved_date)}, {req.time_slot}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <span className="text-[11px] font-semibold text-[#52525B] tabular-nums">
+                            {req.code}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => openReviewSheet(req)}
+                            className="min-h-9 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
+                          >
+                            Review Request
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+
+              <Button
+                type="button"
+                onClick={() => {
+                  setClassSubTab("new");
+                  setActiveTab("classes");
+                }}
+                className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Request Class Equipment</span>
+              </Button>
+            </div>
+          ) : null}
+
+          {activeTab === "queue" ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-lg font-bold text-[#18181B]">
+                  Student Endorsement Queue
+                </h2>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refreshReservations()}
+                  disabled={loadingList}
+                  className="min-h-9 border-[#CBD5E1] bg-white text-xs text-[#3F4756]"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loadingList ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span>Refresh</span>
+                </Button>
+              </div>
+
+              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                {(
+                  [
+                    {
+                      key: "pending",
+                      label: `Pending CI Review (${pendingStudentRequests.length})`,
+                    },
+                    {
+                      key: "endorsed",
+                      label: `Endorsed (${endorsedStudentRequests.length})`,
+                    },
+                    {
+                      key: "declined",
+                      label: `Declined (${declinedStudentRequests.length})`,
+                    },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.key}
+                    type="button"
+                    onClick={() => setQueueFilter(pill.key)}
+                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors ${
+                      queueFilter === pill.key
+                        ? "border-[#006CA7] bg-[#006CA7] text-white"
+                        : "border-[#CBD5E1] bg-white text-[#3F4756]"
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              {visibleQueueRequests.length === 0 ? (
+                <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                  <CardContent className="p-6 text-center">
+                    <ClipboardCheck
+                      className="mx-auto h-6 w-6 text-[#52525B]"
+                      aria-hidden="true"
+                    />
+                    <p className="mt-2 text-sm font-semibold text-[#18181B]">
+                      No requests in this queue
+                    </p>
+                    <p className="mt-1 text-xs text-[#52525B]">
+                      Student reservations selecting you as Clinical Instructor
+                      appear here.
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                visibleQueueRequests.map((req) => (
+                  <Card
+                    key={req.id}
+                    className="border-[#CBD5E1] bg-white shadow-sm"
+                  >
+                    <CardContent className="space-y-2.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-[#005C8A] tabular-nums">
+                            {req.code}
+                          </span>
+                          <h3 className="mt-0.5 text-sm font-bold text-[#18181B]">
+                            {req.requester.full_name} &bull; Level{" "}
+                            {req.requester.year_level ?? "—"}
+                          </h3>
+                          <p className="text-[11px] text-[#52525B] tabular-nums">
+                            {req.requester.id_number}
+                          </p>
+                        </div>
+                        <ReservationStatusBadge status={req.status} />
+                      </div>
+
+                      <p className="text-xs font-semibold text-[#18181B]">
+                        {req.procedure?.procedure_name ??
+                          "Ad-Hoc Apparatus Request"}
+                      </p>
+                      <p className="text-xs text-[#52525B] tabular-nums">
+                        {req.items.length} item(s) ({req.total_quantity} units)
+                        &bull; {formatShortDate(req.reserved_date)} &bull;{" "}
+                        {req.time_slot}
+                      </p>
+
+                      {req.ci_remarks ? (
+                        <p className="rounded-lg bg-[#F8FAFC] p-2 text-xs text-[#3F4756]">
+                          <strong className="text-[#18181B]">
+                            Your remarks:
+                          </strong>{" "}
+                          {req.ci_remarks}
+                        </p>
+                      ) : null}
+
+                      <Button
+                        type="button"
+                        onClick={() => openReviewSheet(req)}
+                        variant={
+                          req.status === "Pending CI Review"
+                            ? "default"
+                            : "outline"
+                        }
+                        className={
+                          req.status === "Pending CI Review"
+                            ? "min-h-10 w-full bg-[#0070A8] text-xs font-semibold text-white hover:bg-[#005C8A]"
+                            : "min-h-10 w-full border-[#CBD5E1] bg-white text-xs font-semibold text-[#005C8A]"
+                        }
+                      >
+                        {req.status === "Pending CI Review"
+                          ? "Review & Endorse"
+                          : "View Details"}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))
+              )}
+            </div>
+          ) : null}
+
+          {activeTab === "qr" ? (
+            <Card className="border-[#CBD5E1] bg-white shadow-sm">
+              <CardHeader className="text-center">
+                <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  CI Counter Identity QR
+                </CardTitle>
+                <CardDescription className="text-xs text-[#52525B]">
+                  Present this QR code at the CSR desk webcam to claim approved
+                  class-section equipment sets.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col items-center space-y-4 pb-6">
+                <BorrowerQrMatrix
+                  value={`SUPPLYTRACK:USER:${user.id_number}`}
+                  label={`Counter identity QR code for ${user.full_name} (${user.id_number})`}
+                />
+                <div className="w-full space-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center">
+                  <p className="text-sm font-bold text-[#18181B]">
+                    {user.full_name}
+                  </p>
+                  <p className="text-xs font-semibold text-[#005C8A] tabular-nums">
+                    ID: {user.id_number} &bull; Verified Faculty
+                  </p>
+                  <p className="text-[11px] text-[#52525B]">
+                    Individual equipment items are not QR-tagged. The CSR
+                    custodian scans your faculty pass only.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {activeTab === "classes" ? (
+            <div className="space-y-3.5">
+              <Tabs
+                value={classSubTab}
+                onValueChange={(v) => setClassSubTab(v as ClassSubTab)}
+              >
+                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-white p-1 shadow-sm">
+                  <TabsTrigger
+                    value="new"
+                    className="rounded-lg text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                  >
+                    New Class Request
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="history"
+                    className="rounded-lg text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                  >
+                    My Requests ({classRequests.length})
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+
+              {classSubTab === "new" ? (
+                <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="font-serif text-base font-bold text-[#18181B]">
+                      Class-Section Equipment Request
+                    </CardTitle>
+                    <CardDescription className="text-xs text-[#52525B]">
+                      Reserve clinical demonstration kits or apparatus for your
+                      nursing class section.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form
+                      onSubmit={handleSubmitClassRequest}
+                      className="space-y-3.5"
+                    >
+                      {classFormError ? (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-xl border border-red-200 bg-[#FEE2E2] p-3 text-xs font-medium text-[#991B1B]"
+                        >
+                          <AlertCircle
+                            className="mt-0.5 h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{classFormError}</span>
+                        </div>
+                      ) : null}
+
+                      <div className="st-field space-y-1.5">
+                        <label
+                          htmlFor="ci-class-section"
+                          className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                        >
+                          Class Section
+                        </label>
+                        <Input
+                          id="ci-class-section"
+                          name="class_section"
+                          type="text"
+                          required
+                          minLength={2}
+                          maxLength={64}
+                          value={classSection}
+                          onChange={(e) => setClassSection(e.target.value)}
+                          placeholder="e.g., BSN III - Section B (25 students)"
+                          className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
+                        />
+                      </div>
+
+                      <fieldset className="space-y-1.5">
+                        <legend className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                          Request Type
+                        </legend>
+                        <div className="grid grid-cols-2 gap-2">
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-semibold text-[#18181B]">
+                            <input
+                              type="radio"
+                              name="class_mode"
+                              value="bundle"
+                              checked={classMode === "bundle"}
+                              onChange={() => setClassMode("bundle")}
+                              className="accent-[#006CA7]"
+                            />
+                            <span>Procedure Bundle</span>
+                          </label>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-xs font-semibold text-[#18181B]">
+                            <input
+                              type="radio"
+                              name="class_mode"
+                              value="items"
+                              checked={classMode === "items"}
+                              onChange={() => setClassMode("items")}
+                              className="accent-[#006CA7]"
+                            />
+                            <span>Individual Items</span>
+                          </label>
+                        </div>
+                      </fieldset>
+
+                      {classMode === "bundle" ? (
+                        <div className="space-y-3">
+                          <div className="st-field space-y-1.5">
+                            <label
+                              htmlFor="ci-procedure-select"
+                              className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                            >
+                              Clinical Procedure Bundle
+                            </label>
+                            <select
+                              id="ci-procedure-select"
+                              name="procedure_id"
+                              value={selectedProcedureId}
+                              onChange={(e) =>
+                                setSelectedProcedureId(e.target.value)
+                              }
+                              className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-base text-[#18181B]"
+                            >
+                              {initialCatalog.procedures.map((proc) => (
+                                <option key={proc.id} value={proc.id}>
+                                  Level {proc.target_year_level} ·{" "}
+                                  {proc.procedure_name} ({proc.equipment.length}{" "}
+                                  items)
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                            <div>
+                              <p className="text-xs font-semibold text-[#18181B]">
+                                Group Sets Multiplier
+                              </p>
+                              <p className="text-[11px] text-[#52525B] tabular-nums">
+                                Multiplies each bundle item quantity
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                aria-label="Decrease group sets"
+                                onClick={() =>
+                                  setGroupSets((s) => Math.max(1, s - 1))
+                                }
+                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
+                              >
+                                <Minus className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="min-w-7 text-center text-sm font-bold text-[#18181B] tabular-nums">
+                                {groupSets}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Increase group sets"
+                                onClick={() =>
+                                  setGroupSets((s) => Math.min(20, s + 1))
+                                }
+                                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0070A8] text-white"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {selectedProcedure ? (
+                            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                              <p className="text-[11px] font-bold uppercase tracking-wide text-[#52525B] tabular-nums">
+                                Kit Preview ({classDraftItems.length} SKUs for{" "}
+                                {groupSets} set{groupSets === 1 ? "" : "s"})
+                              </p>
+                              <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs">
+                                {classDraftItems.map((item) => (
+                                  <li
+                                    key={item.item_id}
+                                    className="flex items-center justify-between gap-2"
+                                  >
+                                    <span className="truncate text-[#18181B]">
+                                      {item.item_name}
+                                    </span>
+                                    <span className="shrink-0 font-semibold text-[#005C8A] tabular-nums">
+                                      &times;{item.quantity} (avail{" "}
+                                      {item.available_quantity})
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                          {initialCatalog.inventory.map((item) => {
+                            const qty = adHocCart[item.id] ?? 0;
+                            return (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2.5"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-semibold text-[#18181B]">
+                                    {item.item_name}
+                                  </p>
+                                  <p className="text-[11px] text-[#52525B] tabular-nums">
+                                    {item.sku_code} &bull;{" "}
+                                    {item.available_quantity} avail
+                                  </p>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <button
+                                    type="button"
+                                    aria-label={`Decrease ${item.item_name}`}
+                                    onClick={() =>
+                                      adjustClassAdHocCart(item.id, -1)
+                                    }
+                                    className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white"
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </button>
+                                  <span className="min-w-6 text-center text-xs font-bold tabular-nums">
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Increase ${item.item_name}`}
+                                    onClick={() =>
+                                      adjustClassAdHocCart(item.id, 1)
+                                    }
+                                    className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0070A8] text-white"
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="st-field space-y-1.5">
+                          <label
+                            htmlFor="ci-class-date"
+                            className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                          >
+                            Date
+                          </label>
+                          <Input
+                            id="ci-class-date"
+                            name="reserved_date"
+                            type="date"
+                            required
+                            min={defaultTodayIso}
+                            value={classDate}
+                            onChange={(e) => setClassDate(e.target.value)}
+                            className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
+                          />
+                        </div>
+
+                        <div className="st-field space-y-1.5">
+                          <label
+                            htmlFor="ci-class-slot"
+                            className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                          >
+                            Time Slot
+                          </label>
+                          <select
+                            id="ci-class-slot"
+                            name="time_slot"
+                            required
+                            value={classTimeSlot}
+                            onChange={(e) => setClassTimeSlot(e.target.value)}
+                            className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-base text-[#18181B]"
+                          >
+                            {RESERVATION_TIME_SLOTS.map((slot) => (
+                              <option key={slot} value={slot}>
+                                {slot}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-[#BAE6FD] bg-[#E7F2F8] p-3 text-xs text-[#005C8A]">
+                        <strong>Direct CSR Routing:</strong> Clinical Instructor
+                        class requests skip Tier-1 CI review and enter{" "}
+                        <strong>Pending CSR Review</strong> directly.
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={submittingClass || !intakeOpen}
+                        className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
+                      >
+                        {submittingClass ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Submitting Class Request...</span>
+                          </>
+                        ) : (
+                          "Submit Class Request"
+                        )}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-2.5">
+                  {classRequests.length === 0 ? (
+                    <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                      <CardContent className="p-6 text-center text-xs text-[#52525B]">
+                        You have not submitted any direct class-section
+                        requests yet.
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    classRequests.map((req) => (
+                      <Card
+                        key={req.id}
+                        className="border-[#CBD5E1] bg-white shadow-sm"
+                      >
+                        <CardContent className="space-y-2 p-4">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="text-xs font-bold text-[#005C8A] tabular-nums">
+                                {req.code}
+                              </span>
+                              <p className="mt-0.5 text-sm font-bold text-[#18181B]">
+                                {req.class_section ?? "Class Reservation"}
+                              </p>
+                            </div>
+                            <ReservationStatusBadge status={req.status} />
+                          </div>
+                          <p className="text-xs font-medium text-[#3F4756]">
+                            {req.procedure?.procedure_name ??
+                              `Ad-Hoc Class Kit (${req.items.length} items)`}
+                          </p>
+                          <p className="text-xs text-[#52525B] tabular-nums">
+                            {formatShortDate(req.reserved_date)} &bull;{" "}
+                            {req.time_slot} &bull; {req.total_quantity} total
+                            units
+                          </p>
+                          {req.csr_remarks ? (
+                            <div className="rounded-lg bg-[#E7F2F8] p-2.5 text-xs text-[#005C8A]">
+                              <strong>CSR Custodian Remarks:</strong>{" "}
+                              {req.csr_remarks}
+                            </div>
+                          ) : null}
+                          {req.status === "Pending CSR Review" ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={cancellingId === req.id}
+                              onClick={() =>
+                                void handleCancelClassRequest(req.id, req.code)
+                              }
+                              className="min-h-9 border-red-200 bg-white text-xs text-[#991B1B] hover:bg-[#FEE2E2]"
+                            >
+                              {cancellingId === req.id
+                                ? "Cancelling..."
+                                : "Cancel Request"}
+                            </Button>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {activeTab === "profile" ? (
+            <Card className="border-[#CBD5E1] bg-white shadow-sm">
+              <CardHeader>
+                <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  Faculty Account
+                </CardTitle>
+                <CardDescription className="text-xs text-[#52525B]">
+                  Verified Clinical Instructor Profile
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#52525B]">Full Name</span>
+                    <span className="font-semibold text-[#18181B]">
+                      {user.full_name}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#52525B]">Faculty ID</span>
+                    <span className="font-semibold text-[#18181B] tabular-nums">
+                      {user.id_number}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#52525B]">Email</span>
+                    <span className="font-semibold text-[#18181B]">
+                      {user.email}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#52525B]">Department</span>
+                    <span className="font-semibold text-[#18181B]">
+                      {user.department ?? "CNHS"}
+                    </span>
+                  </div>
+                </div>
+
+                <SignOutButton
+                  redirectTo="/login"
+                  variant="outline"
+                  className="min-h-11 w-full border-[#CBD5E1] bg-white text-sm font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+        </section>
+
+        {/* Bottom 5-Tab Navigation Bar matching CI 1–3 */}
+        <nav
+          aria-label="Clinical Instructor Navigation"
+          className="sticky bottom-0 z-20 grid grid-cols-5 border-t border-[#CBD5E1] bg-white px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        >
+          {(
+            [
+              { id: "home", label: "Home", icon: Home },
+              {
+                id: "queue",
+                label: "Queue",
+                icon: ClipboardCheck,
+                badge: pendingStudentRequests.length,
+              },
+              { id: "qr", label: "My QR", icon: QrCode },
+              { id: "classes", label: "Classes", icon: BookOpenCheck },
+              { id: "profile", label: "Profile", icon: UserRound },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            const count = "badge" in tab ? tab.badge : 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? "bg-[#E7F2F8] text-[#005C8A]"
+                    : "text-[#52525B] hover:text-[#18181B]"
+                }`}
+              >
+                <div className="relative">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {count > 0 ? (
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[9px] font-bold leading-4 text-white tabular-nums">
+                      {count}
+                    </span>
+                  ) : null}
+                </div>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* CI Student Request Review & Endorsement Sheet (CI 2) */}
+      <Sheet
+        open={Boolean(selectedRequest)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedRequest(null);
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col gap-0 border-l border-[#CBD5E1] bg-[#F8FAFC] p-0 sm:max-w-md"
+        >
+          {selectedRequest ? (
+            <>
+              <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
+                <div className="flex items-center justify-between gap-2 pr-8">
+                  <div>
+                    <SheetTitle className="font-serif text-lg font-bold text-[#18181B]">
+                      Review Request {selectedRequest.code}
+                    </SheetTitle>
+                    <SheetDescription className="text-xs text-[#52525B]">
+                      Tier 1 Clinical Instructor Endorsement
+                    </SheetDescription>
+                  </div>
+                  <ReservationStatusBadge status={selectedRequest.status} />
+                </div>
+              </SheetHeader>
+
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                {reviewError ? (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-red-200 bg-[#FEE2E2] p-3 text-xs font-medium text-[#991B1B]"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{reviewError}</span>
+                  </div>
+                ) : null}
+
+                {/* Student Card */}
+                <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-[#18181B]">
+                        {selectedRequest.requester.full_name}
+                      </p>
+                      <p className="text-xs text-[#52525B] tabular-nums">
+                        BS Nursing Level{" "}
+                        {selectedRequest.requester.year_level ?? "—"} &bull; ID{" "}
+                        {selectedRequest.requester.id_number}
+                      </p>
+                    </div>
+                    <Badge
+                      className={
+                        selectedRequest.requester.status === "Clearance Freeze"
+                          ? "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]"
+                          : "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]"
+                      }
+                    >
+                      {selectedRequest.requester.status === "Clearance Freeze"
+                        ? "Clearance Freeze"
+                        : "Good Standing"}
+                    </Badge>
+                  </div>
+                  <p className="mt-2.5 text-xs font-medium text-[#3F4756] tabular-nums">
+                    Slot: {formatShortDate(selectedRequest.reserved_date)}{" "}
+                    &bull; {selectedRequest.time_slot}
+                  </p>
+                </div>
+
+                {/* Checklist */}
+                <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-[#18181B]">
+                      {selectedRequest.procedure?.procedure_name ??
+                        "Ad-Hoc Equipment Request"}{" "}
+                      ({selectedRequest.items.length} items)
+                    </p>
+                    <Badge
+                      className={
+                        selectedRequest.stock_sufficient
+                          ? "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]"
+                          : "bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]"
+                      }
+                    >
+                      {selectedRequest.stock_sufficient
+                        ? "All In Stock"
+                        : `${selectedRequest.shortfall_count} Low`}
+                    </Badge>
+                  </div>
+
+                  <ol className="mt-3 divide-y divide-[#E2E8F0] text-xs">
+                    {selectedRequest.items.map((item, index) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-2 py-2"
+                      >
+                        <span className="min-w-0 truncate text-[#18181B]">
+                          {index + 1}. {item.item_name}
+                        </span>
+                        <span className="shrink-0 font-bold text-[#3F4756] tabular-nums">
+                          &times;{item.quantity}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                {/* Remarks */}
+                {selectedRequest.status === "Pending CI Review" ? (
+                  <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                    <label
+                      htmlFor="ci-remarks"
+                      className="block text-xs font-semibold text-[#3F4756]"
+                    >
+                      Clinical Instructor Remarks (optional)
+                    </label>
+                    <textarea
+                      id="ci-remarks"
+                      name="ci_remarks"
+                      rows={3}
+                      maxLength={1000}
+                      value={ciRemarks}
+                      onChange={(e) => setCiRemarks(e.target.value)}
+                      placeholder="e.g., Approved for RLE Ward 2 practice. Please inspect IV cannula gauge before pickup."
+                      className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
+                    <p className="font-semibold text-[#18181B]">
+                      Review Audit
+                    </p>
+                    <p className="text-[#52525B]">
+                      CI Reviewed:{" "}
+                      {formatDateTimeLabel(selectedRequest.ci_reviewed_at)}
+                    </p>
+                    {selectedRequest.ci_remarks ? (
+                      <p className="rounded-lg bg-[#F8FAFC] p-2.5 text-[#18181B]">
+                        <strong>CI Remarks:</strong>{" "}
+                        {selectedRequest.ci_remarks}
+                      </p>
+                    ) : null}
+                    {selectedRequest.csr_remarks ? (
+                      <p className="rounded-lg bg-[#E7F2F8] p-2.5 text-[#005C8A]">
+                        <strong>CSR Remarks:</strong>{" "}
+                        {selectedRequest.csr_remarks}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+
+              {selectedRequest.status === "Pending CI Review" ? (
+                <SheetFooter className="border-t border-[#CBD5E1] bg-white px-5 py-4">
+                  <div className="grid w-full grid-cols-2 gap-2.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={submittingDecision !== null}
+                      onClick={() => void handleCiDecision("decline")}
+                      className="min-h-11 border-red-200 bg-white text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                    >
+                      {submittingDecision === "decline" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <XCircle className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>Decline</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={submittingDecision !== null}
+                      onClick={() => void handleCiDecision("approve")}
+                      className="min-h-11 bg-[#0070A8] text-xs font-semibold text-white hover:bg-[#005C8A]"
+                    >
+                      {submittingDecision === "approve" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>Approve &amp; Forward</span>
+                    </Button>
+                  </div>
+                </SheetFooter>
+              ) : null}
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </main>
+  );
+}

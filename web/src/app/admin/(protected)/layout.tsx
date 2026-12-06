@@ -2,6 +2,7 @@ import React from "react";
 import { eq, lte, sql } from "drizzle-orm";
 import { db, academicTerms, inventoryItems } from "@/db";
 import { requirePageRole } from "@/lib/auth/server";
+import { getPendingCsrReservationsCount } from "@/lib/reservations";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const dynamic = "force-dynamic";
@@ -32,11 +33,14 @@ export default async function ProtectedAdminLayout({
       lte(inventoryItems.available_quantity, inventoryItems.min_stock_threshold)
     );
 
+  const pendingReservationsCount = await getPendingCsrReservationsCount();
+
   return (
     <AdminShell
       user={user}
       activeTerm={activeTermRow ?? null}
       lowStockCount={Number(lowStockRow?.count ?? 0)}
+      pendingReservationsCount={pendingReservationsCount}
     >
       {children}
     </AdminShell>

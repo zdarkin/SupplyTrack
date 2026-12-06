@@ -307,6 +307,32 @@ export const reviewReservationSchema = z.object({
   remarks: z.string().trim().max(1000).nullable().optional(),
 });
 
+export const submitReservationRequestSchema = z.object({
+  instructor_id: positiveIntId.nullable().optional(),
+  procedure_id: positiveIntId.nullable().optional(),
+  class_section: z
+    .string()
+    .trim()
+    .min(2, "Enter a class section (e.g., BSN III - Section B).")
+    .max(64)
+    .nullable()
+    .optional(),
+  reserved_date: dateStringSchema,
+  time_slot: z.string().trim().min(3, "Select a pickup time slot.").max(40),
+  items: z
+    .array(reservationItemInputSchema)
+    .min(1, "Select at least one apparatus or supply item."),
+});
+
+export const markNotificationsReadSchema = z
+  .object({
+    notification_id: positiveIntId.optional(),
+    mark_all: z.boolean().optional(),
+  })
+  .refine((d) => Boolean(d.notification_id) || Boolean(d.mark_all), {
+    message: "Provide notification_id or mark_all.",
+  });
+
 // 9. Walk-In Borrowers
 export const walkInBorrowerSchema = z.object({
   id_number: z.string().trim().min(3).max(32),
@@ -401,6 +427,12 @@ export type ClinicalProcedureInput = z.infer<typeof clinicalProcedureSchema>;
 export type InventoryItemInput = z.infer<typeof inventoryItemSchema>;
 export type CreateReservationInput = z.infer<typeof createReservationSchema>;
 export type ReviewReservationInput = z.infer<typeof reviewReservationSchema>;
+export type SubmitReservationRequestInput = z.infer<
+  typeof submitReservationRequestSchema
+>;
+export type MarkNotificationsReadInput = z.infer<
+  typeof markNotificationsReadSchema
+>;
 export type WalkInBorrowerInput = z.infer<typeof walkInBorrowerSchema>;
 export type CreateBorrowingTransactionInput = z.infer<
   typeof createBorrowingTransactionSchema
