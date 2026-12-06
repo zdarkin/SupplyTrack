@@ -6,12 +6,12 @@ This rule applies to every researcher and AI agent editing or reviewing the Supp
 - **Use targeted `gdocs` edits only:** Edit the live native Google Doc in Google Drive using targeted `gdocs` commands (`replace-text`, `insert-text`, comments/suggestions) rather than downloading a `.docx` binary, modifying it locally with `python-docx`, and re-uploading the whole file. Re-uploading a `.docx` binary overwrites teammates' concurrent manual and AI edits.
 - **Keep `.docx` export for final submission only:** Export the native Google Doc to `.docx` or `.pdf` only when preparing a snapshot for adviser review, defense printing, or archival.
 - **Respect section ownership:** Before editing a chapter owned by another collaborator, notify the team or leave a Google Docs comment instead of overwriting their active draft.
-  - Suggested default ownership (update as needed):
-    - Chapter 1: Akalani
-    - Chapter 2: Guache
-    - Chapter 3: Wong
+  - Assigned chapter ownership (update in `DECISIONS.md` as needed):
+    - Chapter 1: Guache
+    - Chapter 2: Wong
+    - Chapter 3: Akalani
     - Chapters 4 and 5: Assign per subsection in `DECISIONS.md` before drafting.
-- **Sync shared context first:** Run `git pull` before starting an Antigravity session so your agent loads the latest `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, and `DECISIONS.md`.
+- **Sync shared context:** `.agents/hooks.json` runs a throttled `PreInvocation` auto-sync (at most once every 3 minutes) in both new and resumed Antigravity chats so everyone stays on the latest `AGENTS.md`, `.agents/rules/`, `.agents/skills/`, and `DECISIONS.md` without manual `git pull`.
 
 ## 2. Canonical Acronym First-Mention Ledger (Define-Once Convention)
 To stop AIs editing later chapters from re-expanding acronyms already defined earlier in the paper, **Chapter 1** is the single definition site for all recurring terms below.

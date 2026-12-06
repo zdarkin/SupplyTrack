@@ -14,3 +14,7 @@ Use this file as shared team memory across workstations. Whenever a collaborator
 - **Auto-Sync Collaboration:** Added `.agents/hooks.json` (`SessionStart` running `git -C .. pull --ff-only --autostash`) and `TEAM_SETUP.md` so collaborators do not need to run `git pull` manually before sessions.
 - **Palette Separation:** Preserved minimalist monochrome zinc/slate (`#18181B`, `#27272A`, `#52525B`, `#F4F4F5`, `#FFFFFF`) exclusively for the thesis manuscript and figures. Defined the live web app UI palette in `.agents/rules/ui-design.md` using `shadcn/ui` neutral zinc/slate surfaces with HTU Clinical Blue (`#006CA7` / `#0070A8` / `#005C8A`) derived from the Student mobile screens.
 - **Figma v2 Design Inspiration:** Added a new Figma page `"v2: Admin Overhaul & Clinical Instructor (shadcn/ui)"` containing 8 redesigned CSR Custodian desktop screens and 3 Clinical Instructor mobile screens as visual inspiration (not a 100% pixel-locked spec) for implementation.
+
+## 2026-12-06 (Update 3): Throttled PreInvocation Sync & Chapter Ownership
+- **Throttled Auto-Sync:** Switched `.agents/hooks.json` from `SessionStart` to a `PreInvocation` hook with a 180-second cooldown stamp (`.git/.agy-last-sync`) so resumed chats also stay synced without slowing down multi-step turns.
+- **Chapter Ownership:** Updated `.agents/rules/manuscript-conventions.md` assignments to Chapter 1: Guache, Chapter 2: Wong, Chapter 3: Akalani.

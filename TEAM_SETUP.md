@@ -29,8 +29,8 @@ Install and sign in to the shared plugins from the Antigravity Plugins Manager s
 
 ## 4. Zero-Manual-Pull Workflow (Automatic Sync)
 You do **not** need to run `git pull` manually every session.
-- This repository includes `.agents/hooks.json`, which runs a safe background sync (`git -C .. pull --ff-only --autostash`) automatically every time you start a new Antigravity conversation.
-- Whenever someone updates `AGENTS.md`, `.agents/rules/manuscript-conventions.md`, `.agents/rules/ui-design.md`, `.agents/skills/humanizer/`, or `DECISIONS.md`, your Antigravity agent gets the update automatically at session start.
+- This repository includes `.agents/hooks.json`, which runs a throttled background sync (`git -C .. pull --ff-only --autostash`) automatically in both new and resumed Antigravity chats (at most once every 3 minutes so it never slows down your conversation).
+- Whenever someone updates `AGENTS.md`, `.agents/rules/manuscript-conventions.md`, `.agents/rules/ui-design.md`, `.agents/skills/humanizer/`, or `DECISIONS.md`, your Antigravity agent gets the update automatically.
 - If you are offline, the hook skips syncing quietly so you can keep working without errors.
 
 ## 5. Editing the Paper vs. Updating Shared Decisions

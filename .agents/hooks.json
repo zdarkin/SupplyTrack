@@ -1,9 +1,9 @@
 {
   "auto-sync-shared-memory": {
-    "SessionStart": [
+    "PreInvocation": [
       {
         "type": "command",
-        "command": "(git -C .. pull --ff-only --autostash -q || cd .) && echo {}",
+        "command": "powershell -NoProfile -NonInteractive -Command \"$s='..\\.git\\.agy-last-sync'; $n=Get-Date; if(!(Test-Path $s) -or (($n - (Get-Item $s).LastWriteTime).TotalSeconds -ge 180)){ New-Item -ItemType File -Force $s | Out-Null; (Get-Item $s).LastWriteTime=$n; git -C .. pull --ff-only --autostash -q 2>$null }; Write-Output '{}'\"",
         "timeout": 15
       }
     ]
