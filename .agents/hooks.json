@@ -1,0 +1,11 @@
+{
+  "auto-sync-shared-memory": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "(git -C .. pull --ff-only --autostash -q || cd .) && echo {}",
+        "timeout": 15
+      }
+    ]
+  }
+}
