@@ -13,14 +13,14 @@ const SAFE_PATH_REGEX = /^inventory\/[a-zA-Z0-9_-]+\.(webp|jpe?g)$/;
 export async function GET(
   _req: NextRequest,
   context: { params: { pathname?: string[] } }
-) {
+): Promise<Response> {
   const auth = await requireRole([
     "CSR Custodian",
     "Clinical Instructor",
     "Nursing Student",
   ]);
-  if ("response" in auth) {
-    return auth.response;
+  if (auth.errorResponse) {
+    return auth.errorResponse;
   }
 
   const segments = context.params?.pathname ?? [];
