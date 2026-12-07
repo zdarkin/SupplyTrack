@@ -88,6 +88,13 @@ export async function sendEmailNotification(
       clearTimeout(timer);
 
       if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        console.warn("[SupplyTrack Email Hook] Resend rejected request:", {
+          status: response.status,
+          to: payload.to,
+          notificationType: payload.notificationType,
+          detail: errorBody.slice(0, 300),
+        });
         return {
           delivered: false,
           provider: "resend",
@@ -95,6 +102,11 @@ export async function sendEmailNotification(
         };
       }
 
+      console.info("[SupplyTrack Email Hook] Delivered via Resend:", {
+        to: payload.to,
+        notificationType: payload.notificationType,
+        reservationId: payload.reservationId ?? null,
+      });
       return { delivered: true, provider: "resend" };
     } catch (error) {
       console.error("[SupplyTrack Email Hook] Resend dispatch failed:", error);

@@ -39,3 +39,5 @@ next-env.d.ts
 public/uploads/inventory/*
 !public/uploads/inventory/.gitkeep
 
+
+.env*
