@@ -10,12 +10,18 @@ import {
   CalendarClock,
   CheckSquare,
   ClipboardCheck,
+  CloudOff,
   LayoutDashboard,
+  Loader2,
   LogOut,
   QrCode,
   RefreshCw,
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/auth/server";
+import {
+  OfflineSyncProvider,
+  useOfflineSync,
+} from "@/components/admin/offline-sync-provider";
 import { HtuSeal } from "@/components/brand/seals";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +87,15 @@ const ROUTE_TITLES: Record<string, string> = {
   "/admin/sync": "Offline Mode & Sync Queue",
 };
 
-export function AdminShell({
+export function AdminShell(props: AdminShellProps) {
+  return (
+    <OfflineSyncProvider>
+      <AdminShellInner {...props} />
+    </OfflineSyncProvider>
+  );
+}
+
+function AdminShellInner({
   user,
   activeTerm,
   lowStockCount,
@@ -92,6 +106,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = React.useState(false);
+  const { isOnline, isSyncing, pendingCount } = useOfflineSync();
 
   const operationsNav: NavItem[] = [
     { title: "Counter Logbook", href: "/admin", icon: LayoutDashboard },
@@ -127,7 +142,12 @@ export function AdminShell({
 
   const insightsNav: NavItem[] = [
     { title: "Stock Analytics", href: "/admin/analytics", icon: BarChart3 },
-    { title: "Offline Sync Queue", href: "/admin/sync", icon: RefreshCw },
+    {
+      title: "Sync Queue",
+      href: "/admin/sync",
+      icon: RefreshCw,
+      badge: pendingCount > 0 ? pendingCount : undefined,
+    },
   ];
 
   async function handleSignOut() {
@@ -284,10 +304,37 @@ export function AdminShell({
                 </Badge>
               </Link>
             )}
-            <Badge className="hidden items-center gap-1 border border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756] sm:inline-flex">
-              <Activity className="h-3 w-3 text-[#166534]" />
-              <span>Online</span>
-            </Badge>
+            {!isOnline ? (
+              <Link href="/admin/sync">
+                <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]">
+                  <CloudOff className="h-3 w-3" />
+                  <span>
+                    {pendingCount > 0
+                      ? `Offline · ${pendingCount} Queued`
+                      : "Offline Mode"}
+                  </span>
+                </Badge>
+              </Link>
+            ) : isSyncing ? (
+              <Link href="/admin/sync">
+                <Badge className="inline-flex items-center gap-1 border border-[#BAE6FD] bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Syncing...</span>
+                </Badge>
+              </Link>
+            ) : pendingCount > 0 ? (
+              <Link href="/admin/sync">
+                <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] tabular-nums hover:bg-[#FEF3C7]">
+                  <RefreshCw className="h-3 w-3" />
+                  <span>{pendingCount} Queued for Sync</span>
+                </Badge>
+              </Link>
+            ) : (
+              <Badge className="hidden items-center gap-1 border border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756] sm:inline-flex">
+                <Activity className="h-3 w-3 text-[#166534]" />
+                <span>Online</span>
+              </Badge>
+            )}
             <NotificationBell variant="on-white" />
           </div>
         </header>

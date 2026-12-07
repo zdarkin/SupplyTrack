@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
+import { enqueueOfflineMutation } from "@/lib/offline-db";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -364,20 +365,54 @@ export function ReturnInspection({
     setInspectError(null);
     setSubmittingInspection(true);
 
-    try {
-      const payloadItems = inspectingTx.items.map((item) => {
-        const draft = drafts[item.id];
-        return {
-          borrowing_item_id: item.id,
-          return_condition: draft.return_condition,
-          damaged_quantity:
-            draft.return_condition === "Damaged" ||
-            draft.return_condition === "Lost"
-              ? draft.damaged_quantity
-              : 0,
-          condition_notes: draft.condition_notes.trim() || null,
-        };
+    const payloadItems = inspectingTx.items.map((item) => {
+      const draft = drafts[item.id];
+      return {
+        borrowing_item_id: item.id,
+        return_condition: draft.return_condition,
+        damaged_quantity:
+          draft.return_condition === "Damaged" ||
+          draft.return_condition === "Lost"
+            ? draft.damaged_quantity
+            : 0,
+        condition_notes: draft.condition_notes.trim() || null,
+      };
+    });
+
+    const queueReturnOffline = async () => {
+      await enqueueOfflineMutation({
+        action_type: "RETURN_INSPECTION",
+        summary: `Return inspection for ${inspectingTx.code} (${inspectingTx.borrower_name})`,
+        data: {
+          borrowing_id: inspectingTx.id,
+          items: payloadItems,
+          flag_overdue_freeze: flagOverdueFreeze,
+        },
       });
+      setBorrowings((prev) =>
+        prev.map((b) =>
+          b.id === inspectingTx.id
+            ? {
+                ...b,
+                status: inspectionSummary.hasDamageOrLoss
+                  ? "Damaged Hold"
+                  : "Returned",
+                returned_at: new Date().toISOString(),
+              }
+            : b
+        )
+      );
+      toast.success(
+        "Saved offline. This return inspection will sync automatically when you reconnect."
+      );
+      setInspectingTx(null);
+    };
+
+    try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await queueReturnOffline();
+        return;
+      }
 
       const response = await fetch(
         `/api/admin/borrowings/${inspectingTx.id}/return`,
@@ -413,7 +448,11 @@ export function ReturnInspection({
       setInspectingTx(null);
       await refreshData();
     } catch {
-      setInspectError("Network error while saving return inspection.");
+      try {
+        await queueReturnOffline();
+      } catch {
+        setInspectError("Unable to save return inspection right now.");
+      }
     } finally {
       setSubmittingInspection(false);
     }

@@ -1,11 +1,10 @@
-import { ModulePlaceholder } from "@/components/admin/module-placeholder";
+import { listSyncAuditLogDtos } from "@/lib/sync-logs";
+import { SyncManager } from "@/components/admin/sync-manager";
 
-export default function SyncPlaceholderPage() {
-  return (
-    <ModulePlaceholder
-      title="Offline Mode & Sync Queue"
-      description="Review offline equipment availability, pending counter checkouts and returns waiting to sync, and completed sync history."
-      statusLabel="Coming Soon"
-    />
-  );
+export const dynamic = "force-dynamic";
+
+export default async function SyncPage() {
+  const { logs, counts } = await listSyncAuditLogDtos();
+
+  return <SyncManager initialLogs={logs} initialCounts={counts} />;
 }

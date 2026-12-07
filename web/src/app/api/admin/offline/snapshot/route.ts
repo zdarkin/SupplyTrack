@@ -1,0 +1,150 @@
+import { NextResponse } from "next/server";
+import { asc, eq, inArray } from "drizzle-orm";
+import {
+  clinicalProcedures,
+  db,
+  inventoryItems,
+  procedureEquipment,
+  roles,
+  users,
+  walkInBorrowers,
+} from "@/db";
+import { requireRole } from "@/lib/auth/server";
+import { listHydratedBorrowings } from "@/lib/borrowings";
+import type {
+  CachedProcedureRecord,
+  CachedUserRecord,
+  OfflineSnapshotDto,
+} from "@/lib/offline-db";
+import { listHydratedReservations } from "@/lib/reservations";
+
+export async function GET() {
+  const auth = await requireRole(["CSR Custodian"]);
+  if (auth.errorResponse) {
+    return auth.errorResponse;
+  }
+
+  try {
+    const [
+      inventory,
+      proceduresRows,
+      procEquipmentRows,
+      borrowerUserRows,
+      walkInRows,
+      allReservations,
+      allBorrowings,
+    ] = await Promise.all([
+      db.select().from(inventoryItems).orderBy(asc(inventoryItems.sku_code)),
+      db
+        .select()
+        .from(clinicalProcedures)
+        .orderBy(
+          asc(clinicalProcedures.target_year_level),
+          asc(clinicalProcedures.target_trimester),
+          asc(clinicalProcedures.procedure_name)
+        ),
+      db.select().from(procedureEquipment),
+      db
+        .select({
+          id: users.id,
+          id_number: users.id_number,
+          full_name: users.full_name,
+          email: users.email,
+          year_level: users.year_level,
+          department: users.department,
+          status: users.status,
+          role_name: roles.role_name,
+        })
+        .from(users)
+        .innerJoin(roles, eq(users.role_id, roles.id))
+        .where(
+          inArray(roles.role_name, ["Nursing Student", "Clinical Instructor"])
+        )
+        .orderBy(asc(users.full_name)),
+      db.select().from(walkInBorrowers).orderBy(asc(walkInBorrowers.full_name)),
+      listHydratedReservations({
+        role: "CSR Custodian",
+        userId: auth.user.id,
+      }),
+      listHydratedBorrowings(),
+    ]);
+
+    const eqByProc = new Map<
+      number,
+      Array<{ item_id: number; standard_quantity: number }>
+    >();
+    for (const pe of procEquipmentRows) {
+      const list = eqByProc.get(pe.procedure_id) ?? [];
+      list.push({
+        item_id: pe.item_id,
+        standard_quantity: pe.standard_quantity,
+      });
+      eqByProc.set(pe.procedure_id, list);
+    }
+
+    const procedures: CachedProcedureRecord[] = proceduresRows.map((p) => ({
+      id: p.id,
+      procedure_name: p.procedure_name,
+      description: p.description,
+      target_year_level: p.target_year_level,
+      target_trimester: p.target_trimester,
+      equipment: eqByProc.get(p.id) ?? [],
+    }));
+
+    const cachedUsers: CachedUserRecord[] = [
+      ...borrowerUserRows.map((u) => ({
+        id: `user:${u.id}`,
+        kind: "user" as const,
+        numeric_id: u.id,
+        id_number: u.id_number,
+        full_name: u.full_name,
+        email: u.email,
+        year_level: u.year_level,
+        department: u.department,
+        status: u.status,
+        role_name:
+          u.role_name === "Clinical Instructor"
+            ? ("Clinical Instructor" as const)
+            : ("Nursing Student" as const),
+      })),
+      ...walkInRows.map((w) => ({
+        id: `walk_in:${w.id}`,
+        kind: "walk_in" as const,
+        numeric_id: w.id,
+        id_number: w.id_number,
+        full_name: w.full_name,
+        email: null,
+        year_level: null,
+        department: w.department,
+        status: w.status,
+        role_name: "Walk-In" as const,
+        borrower_type: w.borrower_type,
+        contact_number: w.contact_number,
+      })),
+    ];
+
+    const approvedReservations = allReservations.filter(
+      (r) => r.status === "Approved"
+    );
+    const activeBorrowings = allBorrowings.filter(
+      (b) => b.status === "Borrowed" || b.status === "Overdue"
+    );
+
+    const snapshot: OfflineSnapshotDto = {
+      inventory,
+      procedures,
+      users: cachedUsers,
+      reservations: approvedReservations,
+      active_borrowings: activeBorrowings,
+      synced_at_iso: new Date().toISOString(),
+    };
+
+    return NextResponse.json({ snapshot });
+  } catch (error) {
+    console.error("GET /api/admin/offline/snapshot error:", error);
+    return NextResponse.json(
+      { error: "Unable to prepare offline data copy right now." },
+      { status: 500 }
+    );
+  }
+}

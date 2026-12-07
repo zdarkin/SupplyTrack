@@ -22,6 +22,10 @@ import {
 import { toast } from "sonner";
 import type { InventoryItem } from "@/db";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
+import {
+  enqueueOfflineMutation,
+  lookupOfflineBorrower,
+} from "@/lib/offline-db";
 import type {
   BorrowingTransactionRecord,
   CounterBorrowerSummary,
@@ -183,18 +187,42 @@ export function CounterCheckout({
       }
 
       try {
-        const response = await fetch(
-          `/api/admin/borrowers/lookup?q=${encodeURIComponent(rawQuery)}`,
-          { cache: "no-store" }
-        );
-        const data = (await response.json()) as CounterLookupResult & {
-          error?: string;
-        };
-        if (!response.ok) {
-          throw new UserFacingError(
-            data.error ?? "Unable to search borrowers right now."
+        let data: (CounterLookupResult & { error?: string }) | null = null;
+        let usedOffline = false;
+
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          data = await lookupOfflineBorrower(rawQuery);
+          usedOffline = true;
+        } else {
+          try {
+            const response = await fetch(
+              `/api/admin/borrowers/lookup?q=${encodeURIComponent(rawQuery)}`,
+              { cache: "no-store" }
+            );
+            const json = (await response.json()) as CounterLookupResult & {
+              error?: string;
+            };
+            if (!response.ok) {
+              throw new UserFacingError(
+                json.error ?? "Unable to search borrowers right now."
+              );
+            }
+            data = json;
+          } catch (networkErr) {
+            if (networkErr instanceof UserFacingError) {
+              throw networkErr;
+            }
+            data = await lookupOfflineBorrower(rawQuery);
+            usedOffline = true;
+          }
+        }
+
+        if (usedOffline) {
+          toast.info(
+            "Offline mode active. Showing saved borrower and reservation details."
           );
         }
+
         setLookupResult(data);
 
         if (data.matchedBorrower) {
@@ -436,28 +464,67 @@ export function CounterCheckout({
     }
 
     setSubmitting(true);
+    const checkoutPayload = {
+      reservation_id:
+        borrowerTab === "registered" ? selectedReservationId : null,
+      borrower_id: activeRegisteredBorrower
+        ? activeRegisteredBorrower.id
+        : null,
+      walk_in_borrower_id: activeWalkInBorrower
+        ? activeWalkInBorrower.id
+        : null,
+      procedure_id: selectedProcedureId ? Number(selectedProcedureId) : null,
+      due_at: dueIsoDate.toISOString(),
+      items: checklist.map((row) => ({
+        item_id: row.item_id,
+        quantity: row.quantity,
+      })),
+    };
+
+    const queueCheckoutOffline = async () => {
+      const borrowerLabel =
+        activeRegisteredBorrower?.full_name ??
+        activeWalkInBorrower?.full_name ??
+        "Borrower";
+      const totalUnits = checklist.reduce((sum, row) => sum + row.quantity, 0);
+      await enqueueOfflineMutation({
+        action_type: "CHECKOUT",
+        summary: `Release ${totalUnits} unit(s) to ${borrowerLabel}`,
+        data: checkoutPayload,
+      });
+
+      const decrements = new Map(
+        checklist.map((row) => [row.item_id, row.quantity])
+      );
+      setInventory((prev) =>
+        prev.map((item) => {
+          const dec = decrements.get(item.id) ?? 0;
+          if (dec === 0) return item;
+          return {
+            ...item,
+            available_quantity: Math.max(0, item.available_quantity - dec),
+          };
+        })
+      );
+
+      toast.success(
+        "Saved offline. This checkout will sync automatically when you reconnect."
+      );
+      setChecklist([]);
+      setSelectedReservationId(null);
+      setSelectedProcedureId("");
+    };
+
     try {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        await queueCheckoutOffline();
+        return;
+      }
+
       const response = await fetch("/api/admin/borrowings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          reservation_id:
-            borrowerTab === "registered" ? selectedReservationId : null,
-          borrower_id: activeRegisteredBorrower
-            ? activeRegisteredBorrower.id
-            : null,
-          walk_in_borrower_id: activeWalkInBorrower
-            ? activeWalkInBorrower.id
-            : null,
-          procedure_id: selectedProcedureId
-            ? Number(selectedProcedureId)
-            : null,
-          due_at: dueIsoDate.toISOString(),
-          items: checklist.map((row) => ({
-            item_id: row.item_id,
-            quantity: row.quantity,
-          })),
-        }),
+        body: JSON.stringify(checkoutPayload),
       });
 
       const data = (await response.json()) as {
@@ -499,7 +566,11 @@ export function CounterCheckout({
       }
       router.refresh();
     } catch {
-      setCheckoutError("Network error while recording counter checkout.");
+      try {
+        await queueCheckoutOffline();
+      } catch {
+        setCheckoutError("Unable to save counter checkout right now.");
+      }
     } finally {
       setSubmitting(false);
     }

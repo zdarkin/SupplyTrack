@@ -1,0 +1,27 @@
+{
+  "name": "SupplyTrack — HTU CNHS Central Supply Room",
+  "short_name": "SupplyTrack",
+  "description": "Digital Logbook with Stock Data Analysis for Holy Trinity University CNHS Central Supply Room Equipment",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#DCDFE4",
+  "theme_color": "#006CA7",
+  "icons": [
+    {
+      "src": "/brand/htu-seal.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/htu-seal.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/htu-seal.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

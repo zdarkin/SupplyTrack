@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Merriweather } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   title: "SupplyTrack — HTU CNHS Central Supply Room",
   description:
     "Web App Digital Logbook with Stock Data Analysis for Holy Trinity University CNHS Central Supply Room Equipment",
+  manifest: "/manifest.json",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#006CA7",
 };
 
 export default function RootLayout({
