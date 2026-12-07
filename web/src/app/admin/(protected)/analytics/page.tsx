@@ -1,11 +1,13 @@
-import { ModulePlaceholder } from "@/components/admin/module-placeholder";
+import { getStockAnalyticsReport } from "@/lib/analytics";
+import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard";
 
-export default function AnalyticsPlaceholderPage() {
-  return (
-    <ModulePlaceholder
-      title="Stock Data Analytics & Shortage Forecasting"
-      description="Review shortage forecasts, upcoming reservation demand, peak borrowing hours, apparatus damage rates, and procurement reports for the CNHS Dean."
-      statusLabel="Coming Soon"
-    />
-  );
+export const dynamic = "force-dynamic";
+
+export default async function AnalyticsPage() {
+  const initialReport = await getStockAnalyticsReport({
+    days: 60,
+    alpha: 0.35,
+  });
+
+  return <AnalyticsDashboard initialReport={initialReport} />;
 }

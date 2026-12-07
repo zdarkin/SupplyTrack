@@ -196,7 +196,7 @@ export function AdminShell({
     <SidebarProvider>
       <Sidebar
         collapsible="icon"
-        className="border-r border-[#005A8C] bg-[#006CA7] text-[#E0F2FE]"
+        className="border-r border-[#005A8C] bg-[#006CA7] text-[#E0F2FE] print:hidden"
       >
         <SidebarHeader className="border-b border-[#005A8C] px-3 py-4">
           <Link
@@ -250,8 +250,8 @@ export function AdminShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 bg-[#DCDFE4]">
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6">
+      <SidebarInset className="min-w-0 bg-[#DCDFE4] print:bg-white">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger className="text-[#3F4756] hover:bg-[#F4F4F5] hover:text-[#18181B]" />
             <div className="h-5 w-px bg-[#E2E8F0]" aria-hidden="true" />
@@ -292,7 +292,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <div className="flex-1 p-4 sm:p-6">{children}</div>
+        <div className="flex-1 p-4 sm:p-6 print:p-0">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
