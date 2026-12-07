@@ -11,10 +11,17 @@ import {
   walkInBorrowers,
 } from "@/db";
 import { formatReservationCode } from "@/lib/reservations";
+import {
+  DEFAULT_SES_ALPHA,
+  type ForecastRiskLevel,
+  clampSesAlpha,
+  computeShortageAssessment,
+  computeSimpleExponentialSmoothing,
+} from "@/lib/ses";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type ForecastRiskLevel = "Deficit Alert" | "Watch" | "Healthy";
+export type { ForecastRiskLevel };
 export type CalibrationAlertStatus =
   | "Overdue"
   | "Due Soon"
@@ -220,10 +227,7 @@ export async function getStockAnalyticsReport(options?: {
 }): Promise<StockAnalyticsReport> {
   const rawDays = options?.days ?? 60;
   const days = rawDays === 30 || rawDays === 60 || rawDays === 90 ? rawDays : 60;
-  const rawAlpha = options?.alpha ?? 0.35;
-  const alpha = Number(
-    Math.min(0.9, Math.max(0.1, Number.isFinite(rawAlpha) ? rawAlpha : 0.35)).toFixed(2)
-  );
+  const alpha = clampSesAlpha(options?.alpha ?? DEFAULT_SES_ALPHA);
 
   const now = new Date();
   const todayManila = getManilaParts(now);
@@ -508,37 +512,23 @@ export async function getStockAnalyticsReport(options?: {
     const upcomingReserved = upcomingReservedMap.get(item.id) ?? 0;
 
     // Simple Exponential Smoothing: y_hat_1 = y_1; y_hat_{t+1} = alpha * y_t + (1 - alpha) * y_hat_t
-    let yhat = actuals[0] ?? 0;
-    const weeklySeries: WeeklyDemandPoint[] = [];
-    for (let t = 0; t < numWeeks; t += 1) {
-      weeklySeries.push({
-        week_label: weekLabels[t] ?? "",
-        actual: actuals[t] ?? 0,
-        forecast: Number(yhat.toFixed(1)),
-      });
-      yhat = alpha * (actuals[t] ?? 0) + (1 - alpha) * yhat;
-    }
-    const sesForecast = Number(yhat.toFixed(1));
-    const projectedDemand = Math.ceil(Math.max(sesForecast, upcomingReserved));
-    const projectedShortfall = Math.max(
-      0,
-      projectedDemand - item.available_quantity
-    );
-
-    const remainingAfterProjected = item.available_quantity - projectedDemand;
-    let riskLevel: ForecastRiskLevel = "Healthy";
-    let recommendedRestock = 0;
-
-    if (projectedShortfall > 0) {
-      riskLevel = "Deficit Alert";
-      recommendedRestock = projectedShortfall + item.min_stock_threshold;
-    } else if (remainingAfterProjected <= item.min_stock_threshold) {
-      riskLevel = "Watch";
-      recommendedRestock = Math.max(
-        0,
-        item.min_stock_threshold - remainingAfterProjected
-      );
-    }
+    const sesResult = computeSimpleExponentialSmoothing(actuals, alpha);
+    const weeklySeries: WeeklyDemandPoint[] = weekLabels.map((label, t) => ({
+      week_label: label,
+      actual: actuals[t] ?? 0,
+      forecast: sesResult.forecasts[t] ?? 0,
+    }));
+    const sesForecast = sesResult.nextForecast;
+    const assessment = computeShortageAssessment({
+      sesForecast,
+      upcomingReserved,
+      availableQuantity: item.available_quantity,
+      minStockThreshold: item.min_stock_threshold,
+    });
+    const projectedDemand = assessment.projectedDemand;
+    const projectedShortfall = assessment.projectedShortfall;
+    const riskLevel = assessment.riskLevel;
+    const recommendedRestock = assessment.recommendedRestock;
 
     shortageForecasts.push({
       item_id: item.id,

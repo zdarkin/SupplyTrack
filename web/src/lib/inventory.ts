@@ -1,5 +1,6 @@
 import { unlink } from "node:fs/promises";
 import path from "node:path";
+import { del } from "@vercel/blob";
 import { asc } from "drizzle-orm";
 import { db, inventoryItems, type InventoryItem } from "@/db";
 
@@ -111,7 +112,23 @@ const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9_-]+\.(webp|jpe?g)$/;
 export async function cleanupLocalInventoryImage(
   imageUrl: string | null | undefined
 ): Promise<void> {
-  if (!imageUrl || !imageUrl.startsWith(LOCAL_UPLOAD_PREFIX)) {
+  if (!imageUrl) {
+    return;
+  }
+
+  if (
+    imageUrl.includes(".blob.vercel-storage.com") &&
+    process.env.BLOB_READ_WRITE_TOKEN
+  ) {
+    try {
+      await del(imageUrl);
+    } catch {
+      // Ignore missing blob errors
+    }
+    return;
+  }
+
+  if (!imageUrl.startsWith(LOCAL_UPLOAD_PREFIX)) {
     return;
   }
   const filename = imageUrl.slice(LOCAL_UPLOAD_PREFIX.length);

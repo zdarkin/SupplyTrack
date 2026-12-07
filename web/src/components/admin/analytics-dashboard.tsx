@@ -239,7 +239,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                 className="bg-transparent font-semibold text-[#18181B] focus:outline-none"
               >
                 <option value={0.2}>Stable (0.20)</option>
-                <option value={0.35}>Balanced (0.35)</option>
+                <option value={0.3}>Balanced (0.30)</option>
                 <option value={0.5}>Responsive (0.50)</option>
                 <option value={0.7}>High Sensitivity (0.70)</option>
               </select>

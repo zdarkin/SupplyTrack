@@ -25,11 +25,11 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const daysParam = Number(searchParams.get("days") ?? "60");
-    const alphaParam = Number(searchParams.get("alpha") ?? "0.35");
+    const alphaParam = Number(searchParams.get("alpha") ?? "0.3");
 
     const report = await getStockAnalyticsReport({
       days: Number.isFinite(daysParam) ? daysParam : 60,
-      alpha: Number.isFinite(alphaParam) ? alphaParam : 0.35,
+      alpha: Number.isFinite(alphaParam) ? alphaParam : 0.3,
     });
 
     const lines: string[] = [];

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/server";
 
@@ -82,6 +83,35 @@ export async function POST(request: Request) {
     }
 
     const filename = `${randomUUID()}.${detectedExt}`;
+    const mimeType = detectedExt === "webp" ? "image/webp" : "image/jpeg";
+
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      const blob = await put(`inventory/${filename}`, buffer, {
+        access: "public",
+        contentType: mimeType,
+      });
+
+      return NextResponse.json(
+        {
+          image_url: blob.url,
+          sizeBytes: buffer.length,
+          mimeType,
+          storage: "vercel-blob",
+        },
+        { status: 201 }
+      );
+    }
+
+    if (process.env.VERCEL) {
+      return NextResponse.json(
+        {
+          error:
+            "Photo storage is not configured on this server yet. Connect a Vercel Blob store to enable uploads.",
+        },
+        { status: 503 }
+      );
+    }
+
     const uploadDir = path.join(
       process.cwd(),
       "public",
@@ -95,7 +125,8 @@ export async function POST(request: Request) {
       {
         image_url: `/api/uploads/inventory/${filename}`,
         sizeBytes: buffer.length,
-        mimeType: detectedExt === "webp" ? "image/webp" : "image/jpeg",
+        mimeType,
+        storage: "local",
       },
       { status: 201 }
     );

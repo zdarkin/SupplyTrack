@@ -12,7 +12,7 @@ export interface EmailDispatchPayload {
 
 export interface EmailProviderResult {
   delivered: boolean;
-  provider: "webhook" | "console-dev";
+  provider: "resend" | "webhook" | "console-dev";
   error?: string;
 }
 
@@ -36,13 +36,76 @@ export interface CreateNotificationParams {
   emailSubject?: string;
 }
 
+function buildEmailHtml(payload: EmailDispatchPayload): string {
+  const escapedBody = payload.body
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #CBD5E1;border-radius:12px;overflow:hidden;background:#FFFFFF;">
+      <div style="background:#006CA7;padding:16px 20px;color:#FFFFFF;">
+        <p style="margin:0;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#8EC5EA;">HTU CNHS Central Supply Room</p>
+        <h2 style="margin:4px 0 0;font-size:18px;">SupplyTrack Notification</h2>
+      </div>
+      <div style="padding:20px;color:#18181B;font-size:14px;line-height:1.6;">
+        <p style="margin:0 0 12px;">Hello ${payload.recipientName.replace(/</g, "&lt;")},</p>
+        <p style="margin:0 0 16px;">${escapedBody}</p>
+        <p style="margin:0;font-size:12px;color:#52525B;">Holy Trinity University • College of Nursing and Health Sciences</p>
+      </div>
+    </div>
+  `.trim();
+}
+
 /**
- * Modular email notification hook. Dispatches via EMAIL_WEBHOOK_URL when configured,
- * or logs a structured development notification event without failing reservation mutations.
+ * Modular email notification hook. Dispatches via Resend (RESEND_API_KEY) or
+ * EMAIL_WEBHOOK_URL when configured, or logs a structured dev event.
  */
 export async function sendEmailNotification(
   payload: EmailDispatchPayload
 ): Promise<EmailProviderResult> {
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  if (resendApiKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${resendApiKey}`,
+        },
+        body: JSON.stringify({
+          from:
+            process.env.EMAIL_FROM?.trim() ||
+            "SupplyTrack CNHS CSR <onboarding@resend.dev>",
+          to: [payload.to],
+          subject: payload.subject,
+          text: payload.body,
+          html: buildEmailHtml(payload),
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (!response.ok) {
+        return {
+          delivered: false,
+          provider: "resend",
+          error: `Resend returned HTTP ${response.status}`,
+        };
+      }
+
+      return { delivered: true, provider: "resend" };
+    } catch (error) {
+      console.error("[SupplyTrack Email Hook] Resend dispatch failed:", error);
+      return {
+        delivered: false,
+        provider: "resend",
+        error: error instanceof Error ? error.message : "Resend dispatch failed",
+      };
+    }
+  }
+
   const webhookUrl = process.env.EMAIL_WEBHOOK_URL?.trim();
   if (!webhookUrl) {
     console.info("[SupplyTrack Email Hook]", {
