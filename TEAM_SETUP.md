@@ -3,22 +3,25 @@
 Welcome to the SupplyTrack workspace. Follow these one-time steps on your laptop so your Antigravity AI shares the exact same rules, writing style, and project memory as the rest of the team.
 
 ## 1. One-Time Software Install
-1. **Install Git for Windows (version 2.45 or newer):**
+1. **Install Git for Windows:**
    Download and install from https://git-scm.com/download/win (click **Next** through the default options).
-   *Why version 2.45+ matters:* Our repository uses Git's newer SHA-256 format, and older Git versions cannot clone it.
 2. **Install Antigravity** and sign in with your account.
 
-## 2. One-Time Repository Clone
+## 2. One-Time Repository Clone (Start on `dev`)
 1. Open **PowerShell** (or **Git Bash**).
 2. Move to the folder where you want to keep the project (for example, your Desktop):
    ```powershell
    cd Desktop
    ```
-3. Copy the shared repository to your laptop:
+3. Copy the shared repository to your laptop and switch to the active `dev` branch:
    ```powershell
    git clone https://github.com/zdarkin/SupplyTrack.git
+   cd SupplyTrack
+   git checkout dev
    ```
-4. Open the newly created `SupplyTrack` folder in **Antigravity**.
+4. Open the `SupplyTrack` folder in **Antigravity**.
+
+*(Already cloned earlier? Run `git fetch origin` followed by `git checkout dev` once in your repo folder so your workstation tracks `dev` instead of `main`.)*
 
 ## 3. One-Time Plugin Setup in Antigravity
 Install and sign in to the shared plugins from the Antigravity Plugins Manager so your agent can access the same tools:
@@ -38,3 +41,14 @@ You do **not** need to run `git pull` manually every session.
 - **Saving a new team decision:** Whenever you and your AI agree on a new system rule, terminology change, or chapter assignment, simply tell Antigravity:
   > *"Log this decision in DECISIONS.md and push it to GitHub."*
   Your agent will handle the commit and push for you so everyone else receives it on their next chat.
+
+## 6. Branching & Vercel Preview Workflow (`dev` vs. `main`)
+We separate active development from Production so unfinished work never goes live on the main site:
+- **`dev` branch (Active Development / Vercel Preview):**
+  - Everyone works on `dev` (or a short-lived feature branch like `feat/something` merged into `dev`).
+  - Every push to `dev` automatically builds a Vercel **Preview** deployment at `https://supplytrack-git-dev-supply-track.vercel.app`.
+  - Test all new features, UI updates, and bug fixes on the Preview URL first.
+- **`main` branch (Production Only):**
+  - Never commit or push directly to `main`.
+  - Only merge `dev` into `main` via a GitHub **Pull Request** when the team approves a milestone release for Production (for example, pre-defense demo or final deployment).
+- **Auto-Sync Hook Reminder:** Once your laptop is on `dev`, the `.agents/hooks.json` hook automatically pulls the latest `dev` commits for you.
