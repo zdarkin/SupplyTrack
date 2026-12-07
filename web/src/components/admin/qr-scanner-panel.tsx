@@ -33,6 +33,9 @@ function formatScannedLabel(raw: string): {
     const resCode = `#RES-${String(parsed.reservationId).padStart(4, "0")}`;
     return { display: resCode, inputValue: resCode };
   }
+  if (parsed.kind === "invalid_qr") {
+    return { display: "Unverified QR pass", inputValue: parsed.raw };
+  }
   return { display: parsed.query, inputValue: parsed.query };
 }
 

@@ -14,10 +14,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
-import {
-  buildBorrowerIdentityQrValue,
-  buildBorrowerReservationQrValue,
-} from "@/lib/qr-protocol";
 import type { ReservationRecord } from "@/lib/reservations";
 import { formatDateTimeLabel } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
@@ -39,12 +35,14 @@ interface BorrowerQrPassProps {
     department: string | null;
     status: "Active" | "Clearance Freeze" | "Inactive";
   };
+  identityQrToken: string;
   approvedReservations: ReservationRecord[];
   borrowings: BorrowingTransactionRecord[];
 }
 
 export function BorrowerQrPass({
   user,
+  identityQrToken,
   approvedReservations,
   borrowings,
 }: BorrowerQrPassProps) {
@@ -72,14 +70,11 @@ export function BorrowerQrPass({
   }, [approvedReservations, selectedReservationId]);
 
   const qrPayload = useMemo(() => {
-    if (activeReservation) {
-      return buildBorrowerReservationQrValue(
-        activeReservation.id,
-        user.id_number
-      );
+    if (activeReservation?.qr_token) {
+      return activeReservation.qr_token;
     }
-    return buildBorrowerIdentityQrValue(user.id_number);
-  }, [activeReservation, user.id_number]);
+    return identityQrToken;
+  }, [activeReservation, identityQrToken]);
 
   useEffect(() => {
     let cancelled = false;

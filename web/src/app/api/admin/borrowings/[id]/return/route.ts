@@ -89,6 +89,7 @@ export async function POST(request: Request, context: RouteContext) {
           id: borrowingItems.id,
           item_id: borrowingItems.item_id,
           quantity: borrowingItems.quantity,
+          return_condition: borrowingItems.return_condition,
           item_name: inventoryItems.item_name,
           is_disposable: inventoryItems.is_disposable,
         })
@@ -106,7 +107,11 @@ export async function POST(request: Request, context: RouteContext) {
         );
       }
 
-      for (const dbItem of dbItems) {
+      const itemsToInspect = dbItems.filter(
+        (dbItem) => !(dbItem.is_disposable && dbItem.return_condition === "Consumed")
+      );
+
+      for (const dbItem of itemsToInspect) {
         if (!inspectionMap.has(dbItem.id)) {
           throw new ReturnInspectionError(
             `Condition inspection is missing for ${dbItem.item_name}.`,
@@ -119,7 +124,7 @@ export async function POST(request: Request, context: RouteContext) {
       let restockedTotal = 0;
       const issueDescriptions: string[] = [];
 
-      for (const dbItem of dbItems) {
+      for (const dbItem of itemsToInspect) {
         const grade = inspectionMap.get(dbItem.id)!;
         const damagedQty =
           grade.return_condition === "Damaged" ||
@@ -149,25 +154,47 @@ export async function POST(request: Request, context: RouteContext) {
 
         let restockQty = 0;
         if (dbItem.is_disposable) {
-          // Only unopened disposables returned in Good condition restock
+          // Only unopened disposables returned in Good/Available condition restock
           restockQty =
-            grade.return_condition === "Good" ? dbItem.quantity : 0;
-        } else {
-          if (
             grade.return_condition === "Good" ||
-            grade.return_condition === "Minor Wear"
-          ) {
-            restockQty = dbItem.quantity;
-          } else {
-            restockQty = Math.max(0, dbItem.quantity - damagedQty);
-          }
+            grade.return_condition === "Available"
+              ? dbItem.quantity
+              : 0;
+        } else if (
+          grade.return_condition === "Good" ||
+          grade.return_condition === "Minor Wear" ||
+          grade.return_condition === "Available"
+        ) {
+          restockQty = dbItem.quantity;
+        } else if (grade.return_condition === "Under Calibration") {
+          restockQty = 0;
+        } else {
+          restockQty = Math.max(0, dbItem.quantity - damagedQty);
         }
 
-        if (restockQty > 0) {
+        const nextConditionStatus =
+          grade.return_condition === "Damaged"
+            ? ("Damaged" as const)
+            : grade.return_condition === "Under Calibration"
+              ? ("Under Calibration" as const)
+              : grade.return_condition === "Good" ||
+                  grade.return_condition === "Minor Wear" ||
+                  grade.return_condition === "Available"
+                ? ("Available" as const)
+                : null;
+
+        if (restockQty > 0 || nextConditionStatus) {
           await tx
             .update(inventoryItems)
             .set({
-              available_quantity: sql`LEAST(${inventoryItems.total_quantity}, ${inventoryItems.available_quantity} + ${restockQty})`,
+              ...(restockQty > 0
+                ? {
+                    available_quantity: sql`LEAST(${inventoryItems.total_quantity}, ${inventoryItems.available_quantity} + ${restockQty})`,
+                  }
+                : {}),
+              ...(nextConditionStatus
+                ? { condition_status: nextConditionStatus }
+                : {}),
             })
             .where(eq(inventoryItems.id, dbItem.item_id));
           restockedTotal += restockQty;

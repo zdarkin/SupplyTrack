@@ -200,6 +200,8 @@ export async function POST(request: Request) {
           id: inventoryItems.id,
           item_name: inventoryItems.item_name,
           sku_code: inventoryItems.sku_code,
+          is_disposable: inventoryItems.is_disposable,
+          total_quantity: inventoryItems.total_quantity,
           available_quantity: inventoryItems.available_quantity,
           condition_status: inventoryItems.condition_status,
         })
@@ -214,16 +216,27 @@ export async function POST(request: Request) {
         );
       }
 
-      // Atomically decrement available_quantity for each item
+      // Atomically decrement available_quantity (and total_quantity for disposables)
+      let allDisposable = true;
       for (const itemId of itemIds) {
         const qty = qtyByItem.get(itemId) ?? 1;
         const meta = catalogMap.get(itemId)!;
+        if (!meta.is_disposable) {
+          allDisposable = false;
+        }
 
         const [updateResult] = await tx
           .update(inventoryItems)
-          .set({
-            available_quantity: sql`${inventoryItems.available_quantity} - ${qty}`,
-          })
+          .set(
+            meta.is_disposable
+              ? {
+                  available_quantity: sql`${inventoryItems.available_quantity} - ${qty}`,
+                  total_quantity: sql`GREATEST(0, ${inventoryItems.total_quantity} - ${qty})`,
+                }
+              : {
+                  available_quantity: sql`${inventoryItems.available_quantity} - ${qty}`,
+                }
+          )
           .where(
             and(
               eq(inventoryItems.id, itemId),
@@ -252,23 +265,28 @@ export async function POST(request: Request) {
         walk_in_borrower_id: input.walk_in_borrower_id ?? null,
         processed_by_id: auth.user.id,
         procedure_id: input.procedure_id ?? null,
-        status: "Borrowed",
+        status: allDisposable ? "Returned" : "Borrowed",
         borrowed_at: borrowedAt,
         due_at: input.due_at,
-        returned_at: null,
+        returned_at: allDisposable ? borrowedAt : null,
       });
 
       const borrowingId = Number(insertTxRes.insertId);
 
       await tx.insert(borrowingItems).values(
-        itemIds.map((itemId) => ({
-          borrowing_id: borrowingId,
-          item_id: itemId,
-          quantity: qtyByItem.get(itemId) ?? 1,
-          return_condition: null,
-          damaged_quantity: 0,
-          condition_notes: null,
-        }))
+        itemIds.map((itemId) => {
+          const meta = catalogMap.get(itemId)!;
+          return {
+            borrowing_id: borrowingId,
+            item_id: itemId,
+            quantity: qtyByItem.get(itemId) ?? 1,
+            return_condition: meta.is_disposable
+              ? ("Consumed" as const)
+              : null,
+            damaged_quantity: 0,
+            condition_notes: null,
+          };
+        })
       );
 
       if (input.reservation_id) {
@@ -283,6 +301,7 @@ export async function POST(request: Request) {
         registeredBorrowerId: registeredBorrower?.id ?? null,
         totalUnits: Array.from(qtyByItem.values()).reduce((a, b) => a + b, 0),
         itemCount: itemIds.length,
+        allDisposable,
       };
     });
 
@@ -302,7 +321,9 @@ export async function POST(request: Request) {
         notification_type: "BORROWING_RELEASED",
         channel: "Both",
         emailSubject: `SupplyTrack: Equipment Released (${code})`,
-        message: `Borrowing ${code} (${txResult.itemCount} item type(s), ${txResult.totalUnits} unit(s)) has been released by ${auth.user.full_name}. Return equipment to the CSR counter by ${dueFormatted}.`,
+        message: txResult.allDisposable
+          ? `Consumable supplies ${code} (${txResult.itemCount} item type(s), ${txResult.totalUnits} unit(s)) were released and marked Consumed by ${auth.user.full_name}. No counter return is required.`
+          : `Borrowing ${code} (${txResult.itemCount} item type(s), ${txResult.totalUnits} unit(s)) has been released by ${auth.user.full_name}. Return reusable equipment to the CSR counter by ${dueFormatted}.`,
       });
     }
 

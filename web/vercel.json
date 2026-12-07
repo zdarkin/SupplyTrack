@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/morning-briefing",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/overdue-alerts",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/eod-summary",
+      "schedule": "0 10 * * *"
+    }
+  ]
+}

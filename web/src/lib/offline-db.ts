@@ -7,7 +7,10 @@ import type {
   CounterLookupResult,
   WalkInBorrowerOption,
 } from "@/lib/borrowings";
-import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
+import {
+  parseBorrowerQrPayload,
+  verifyOfflineQrToken,
+} from "@/lib/qr-protocol";
 import type { ReservationRecord } from "@/lib/reservations";
 
 const DB_NAME = "SupplyTrack_Offline_DB";
@@ -49,6 +52,7 @@ export interface CachedUserRecord {
   role_name: "Nursing Student" | "Clinical Instructor" | "Walk-In";
   borrower_type?: "Faculty" | "Non-Nursing Student" | "External Staff";
   contact_number?: string;
+  qr_token?: string;
 }
 
 export interface OfflineSnapshotDto {
@@ -83,7 +87,14 @@ export interface OfflineReturnInspectionData {
   borrowing_id: number;
   items: Array<{
     borrowing_item_id: number;
-    return_condition: "Good" | "Minor Wear" | "Damaged" | "Lost" | "Consumed";
+    return_condition:
+      | "Good"
+      | "Minor Wear"
+      | "Damaged"
+      | "Lost"
+      | "Consumed"
+      | "Available"
+      | "Under Calibration";
     damaged_quantity: number;
     condition_notes: string | null;
   }>;
@@ -494,6 +505,35 @@ export async function lookupOfflineBorrower(
     let matchedUser: CounterBorrowerSummary | null = null;
     let suggestedReservationId: number | null = null;
     let candidateMatches: CounterBorrowerSummary[] = [];
+
+    if (parsed.kind === "invalid_qr") {
+      return {
+        matchedBorrower: null,
+        suggestedReservationId: null,
+        approvedReservations: [],
+        activeBorrowings: [],
+        matches: [],
+        qrError: parsed.reason,
+      };
+    }
+
+    if (parsed.kind === "user" || parsed.kind === "reservation") {
+      const verified = verifyOfflineQrToken(
+        rawQuery,
+        registeredUsers,
+        cachedReservations
+      );
+      if (!verified.ok) {
+        return {
+          matchedBorrower: null,
+          suggestedReservationId: null,
+          approvedReservations: [],
+          activeBorrowings: [],
+          matches: [],
+          qrError: verified.reason,
+        };
+      }
+    }
 
     if (parsed.kind === "reservation" || parsed.kind === "reservation_code") {
       suggestedReservationId = parsed.reservationId;

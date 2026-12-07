@@ -658,10 +658,10 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="pb-3">
                   <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
-                    Borrowings by Day of Week
+                    Counter Activity by Day of Week
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
-                    Counter checkouts across the selected {report.days}-day
+                    Combined checkouts and returns across the selected {report.days}-day
                     window.
                   </CardDescription>
                 </CardHeader>
@@ -700,7 +700,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                           />
                           <Bar
                             dataKey="checkouts"
-                            name="Checkouts"
+                            name="Checkouts & Returns"
                             fill="#006CA7"
                             radius={[4, 4, 0, 0]}
                             maxBarSize={40}
@@ -717,10 +717,10 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="pb-3">
                   <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
-                    Peak Borrowing Hours
+                    Peak Operational Hours
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
-                    Hourly distribution of CSR counter checkouts (Manila time).
+                    Hourly distribution of CSR counter checkouts and returns (Manila time).
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -758,7 +758,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                           />
                           <Bar
                             dataKey="checkouts"
-                            name="Checkouts"
+                            name="Checkouts & Returns"
                             fill="#005C8A"
                             radius={[4, 4, 0, 0]}
                             maxBarSize={28}
@@ -804,13 +804,16 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                         <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
                           Checkouts
                         </TableHead>
+                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                          Turnover
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {report.most_borrowed.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={4}
+                            colSpan={5}
                             className="py-8 text-center text-sm text-[#52525B]"
                           >
                             No borrowing activity in this window yet.
@@ -836,6 +839,9 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                             </TableCell>
                             <TableCell className="text-right text-sm text-[#52525B] tabular-nums">
                               {item.checkout_count}
+                            </TableCell>
+                            <TableCell className="text-right text-sm font-semibold text-[#005C8A] tabular-nums">
+                              {item.turnover_ratio.toFixed(2)}x
                             </TableCell>
                           </TableRow>
                         ))
@@ -873,13 +879,16 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                         <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
                           Stock
                         </TableHead>
+                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                          Turnover
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {report.idle_items.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={3}
+                            colSpan={4}
                             className="py-8 text-center text-sm text-[#52525B]"
                           >
                             All tracked apparatus were borrowed in this window.
@@ -901,6 +910,9 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                             </TableCell>
                             <TableCell className="text-right text-sm font-medium text-[#3F4756] tabular-nums">
                               {item.available_quantity} / {item.total_quantity}
+                            </TableCell>
+                            <TableCell className="text-right text-sm text-[#52525B] tabular-nums">
+                              {item.turnover_ratio.toFixed(2)}x
                             </TableCell>
                           </TableRow>
                         ))

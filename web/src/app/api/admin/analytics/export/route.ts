@@ -109,6 +109,7 @@ export async function GET(request: Request) {
         "Category",
         "Units Borrowed",
         "Counter Checkouts",
+        "Turnover Ratio",
         "Available Stock",
       ])
     );
@@ -121,6 +122,7 @@ export async function GET(request: Request) {
           row.category,
           row.total_units_borrowed,
           row.checkout_count,
+          row.turnover_ratio.toFixed(2),
           row.available_quantity,
         ])
       );

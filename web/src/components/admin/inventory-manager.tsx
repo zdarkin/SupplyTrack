@@ -403,7 +403,7 @@ export function InventoryManager({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-serif text-2xl font-bold text-[#18181B]">
-            Master Inventory &amp; Clearance Manager
+            Master Inventory &amp; Condition Ledger
           </h1>
           <Badge className="border border-[#CBD5E1] bg-white text-[#3F4756] tabular-nums hover:bg-white">
             {summary.totalSkus} SKUs Tracked

@@ -76,22 +76,19 @@ export async function POST(request: Request, context: RouteContext) {
     const cleanRemarks = remarks?.trim() ? remarks.trim() : null;
 
     if (decision === "approve") {
-      const unavailableItems = existing.items.filter(
-        (item) =>
-          item.condition_status !== "Available" ||
-          item.available_quantity < item.quantity
-      );
+      const unavailableItems = existing.items.filter((item) => !item.sufficient);
 
       if (unavailableItems.length > 0) {
         const names = unavailableItems
-          .map(
-            (i) =>
-              `${i.item_name} (requested ${i.quantity}, available ${i.available_quantity})`
+          .map((i) =>
+            i.condition_status !== "Available"
+              ? `${i.item_name} (${i.condition_status})`
+              : `${i.item_name} (requested ${i.quantity}, projected available ${i.projected_available})`
           )
           .join("; ");
         return NextResponse.json(
           {
-            error: `Cannot approve due to insufficient stock: ${names}.`,
+            error: `Cannot approve due to insufficient projected stock: ${names}.`,
           },
           { status: 409 }
         );

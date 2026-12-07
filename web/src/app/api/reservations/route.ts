@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   clinicalProcedures,
   db,
@@ -17,6 +17,7 @@ import {
   notifyUsers,
 } from "@/lib/notifications";
 import {
+  RESERVATION_TIME_SLOTS,
   computeCsrReservationCounts,
   formatReservationCode,
   getActiveAcademicTerm,
@@ -169,6 +170,40 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      input.reserved_date < activeTerm.start_date ||
+      input.reserved_date > activeTerm.end_date
+    ) {
+      return NextResponse.json(
+        {
+          error: `Reservation date must fall within the active academic term (${formatShortDate(activeTerm.start_date)} to ${formatShortDate(activeTerm.end_date)}).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const allowedSlot = RESERVATION_TIME_SLOTS.find(
+      (slot) => slot === input.time_slot
+    );
+    if (!allowedSlot) {
+      return NextResponse.json(
+        { error: "Select a valid CSR pickup time slot." },
+        { status: 400 }
+      );
+    }
+
+    const [slotStart, slotEnd] = allowedSlot.split(" - ");
+    const opStart = String(activeTerm.operating_hours_start).slice(0, 5);
+    const opEnd = String(activeTerm.operating_hours_end).slice(0, 5);
+    if (!slotStart || !slotEnd || slotStart < opStart || slotEnd > opEnd) {
+      return NextResponse.json(
+        {
+          error: `Selected time slot (${allowedSlot}) is outside CSR operating hours (${opStart} to ${opEnd}).`,
+        },
+        { status: 400 }
+      );
+    }
+
     // Aggregate quantities by item_id
     const quantityByItem = new Map<number, number>();
     for (const item of input.items) {
@@ -180,7 +215,12 @@ export async function POST(request: Request) {
     const itemIds = Array.from(quantityByItem.keys());
 
     const foundItems = await db
-      .select({ id: inventoryItems.id, item_name: inventoryItems.item_name })
+      .select({
+        id: inventoryItems.id,
+        item_name: inventoryItems.item_name,
+        available_quantity: inventoryItems.available_quantity,
+        condition_status: inventoryItems.condition_status,
+      })
       .from(inventoryItems)
       .where(inArray(inventoryItems.id, itemIds));
 
@@ -188,6 +228,60 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "One or more selected inventory items could not be found." },
         { status: 400 }
+      );
+    }
+
+    const committedRows = await db
+      .select({
+        item_id: reservationItems.item_id,
+        committed_qty: sql<number>`COALESCE(SUM(${reservationItems.quantity}), 0)`,
+      })
+      .from(reservationItems)
+      .innerJoin(
+        reservations,
+        eq(reservationItems.reservation_id, reservations.id)
+      )
+      .where(
+        and(
+          eq(reservations.reserved_date, input.reserved_date),
+          eq(reservations.status, "Approved"),
+          inArray(reservationItems.item_id, itemIds)
+        )
+      )
+      .groupBy(reservationItems.item_id);
+
+    const committedMap = new Map(
+      committedRows.map((r) => [r.item_id, Number(r.committed_qty ?? 0)])
+    );
+
+    const insufficientItems = foundItems.filter((item) => {
+      const requestedQty = quantityByItem.get(item.id) ?? 0;
+      const committed = committedMap.get(item.id) ?? 0;
+      const projectedAvailable = Math.max(0, item.available_quantity - committed);
+      return (
+        item.condition_status !== "Available" || projectedAvailable < requestedQty
+      );
+    });
+
+    if (insufficientItems.length > 0) {
+      const details = insufficientItems
+        .map((item) => {
+          const requestedQty = quantityByItem.get(item.id) ?? 0;
+          const committed = committedMap.get(item.id) ?? 0;
+          const projectedAvailable = Math.max(
+            0,
+            item.available_quantity - committed
+          );
+          return item.condition_status !== "Available"
+            ? `${item.item_name} (${item.condition_status})`
+            : `${item.item_name} (requested ${requestedQty}, projected available ${projectedAvailable})`;
+        })
+        .join("; ");
+      return NextResponse.json(
+        {
+          error: `Insufficient projected stock for ${formatShortDate(input.reserved_date)}: ${details}.`,
+        },
+        { status: 409 }
       );
     }
 

@@ -80,7 +80,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/admin/checkout": "Scan & Checkout",
   "/admin/returns": "Return Inspection",
   "/admin/reservations": "Reservations Review",
-  "/admin/inventory": "Master Inventory & Clearance Manager",
+  "/admin/inventory": "Master Inventory & Condition Ledger",
   "/admin/terms-procedures":
     "Academic Terms, Clinical Procedures & CI Accounts",
   "/admin/analytics": "Stock Data Analytics & Shortage Forecasting",

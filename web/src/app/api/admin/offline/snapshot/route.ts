@@ -11,6 +11,7 @@ import {
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { listHydratedBorrowings } from "@/lib/borrowings";
+import { signBorrowerIdentityQrToken } from "@/lib/qr-hmac";
 import type {
   CachedProcedureRecord,
   CachedUserRecord,
@@ -106,6 +107,7 @@ export async function GET() {
           u.role_name === "Clinical Instructor"
             ? ("Clinical Instructor" as const)
             : ("Nursing Student" as const),
+        qr_token: signBorrowerIdentityQrToken(u.id_number),
       })),
       ...walkInRows.map((w) => ({
         id: `walk_in:${w.id}`,

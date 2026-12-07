@@ -8,7 +8,18 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   OFFLINE_QUEUE_CHANGED_EVENT,
   type OfflineMutationEntry,
@@ -70,6 +81,11 @@ export function OfflineSyncProvider({
   const [isRefreshingSnapshot, setIsRefreshingSnapshot] = useState(false);
   const [counts, setCounts] = useState<OfflineStoreCounts>(DEFAULT_COUNTS);
   const [queuedItems, setQueuedItems] = useState<OfflineMutationEntry[]>([]);
+  const [reauthOpen, setReauthOpen] = useState(false);
+  const [reauthIdentifier, setReauthIdentifier] = useState("");
+  const [reauthPassword, setReauthPassword] = useState("");
+  const [reauthError, setReauthError] = useState<string | null>(null);
+  const [reauthSubmitting, setReauthSubmitting] = useState(false);
 
   const syncInFlightRef = useRef(false);
   const snapshotInFlightRef = useRef(false);
@@ -104,6 +120,15 @@ export function OfflineSyncProvider({
         const response = await fetch("/api/admin/offline/snapshot", {
           cache: "no-store",
         });
+        if (response.status === 401) {
+          setReauthError(null);
+          setReauthOpen(true);
+          toast.warning(
+            "Your CSR Custodian session expired. Sign in to resume syncing queued actions."
+          );
+          return false;
+        }
+
         const data = (await response.json()) as {
           snapshot?: OfflineSnapshotDto;
           error?: string;
@@ -165,6 +190,15 @@ export function OfflineSyncProvider({
             })),
           }),
         });
+
+        if (response.status === 401) {
+          setReauthError(null);
+          setReauthOpen(true);
+          toast.warning(
+            "Your CSR Custodian session expired. Sign in to resume syncing queued actions."
+          );
+          return;
+        }
 
         const data = (await response.json()) as {
           results?: Array<{
@@ -284,6 +318,41 @@ export function OfflineSyncProvider({
     };
   }, [refreshSnapshot, reloadLocalState, triggerSync]);
 
+  const handleReauthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReauthError(null);
+    setReauthSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: reauthIdentifier.trim(),
+          password: reauthPassword,
+          portal: "admin",
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!response.ok) {
+        setReauthError(
+          data.error ?? "Invalid CSR Custodian credentials. Please try again."
+        );
+        return;
+      }
+      setReauthOpen(false);
+      setReauthPassword("");
+      setReauthError(null);
+      toast.success("Session refreshed. Resuming offline sync...");
+      void triggerSync({ silent: false });
+    } catch {
+      setReauthError("Unable to verify credentials right now. Check your connection.");
+    } finally {
+      setReauthSubmitting(false);
+    }
+  };
+
   const pendingCount = queuedItems.length;
 
   return (
@@ -301,6 +370,102 @@ export function OfflineSyncProvider({
       }}
     >
       {children}
+
+      <Dialog
+        open={reauthOpen}
+        onOpenChange={(open) => {
+          if (!reauthSubmitting) setReauthOpen(open);
+        }}
+      >
+        <DialogContent className="border-[#CBD5E1] bg-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+              <ShieldCheck className="h-5 w-5 text-[#006CA7]" />
+              <span>Re-Authenticate CSR Custodian</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#52525B]">
+              Your session expired while offline. Sign in below to refresh your
+              session and flush {pendingCount} queued counter action
+              {pendingCount === 1 ? "" : "s"}.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={(e) => void handleReauthSubmit(e)} className="space-y-3">
+            {reauthError ? (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-[#FEE2E2] px-3 py-2 text-xs text-[#991B1B]"
+              >
+                {reauthError}
+              </p>
+            ) : null}
+
+            <div className="space-y-1">
+              <label
+                htmlFor="reauth-identifier"
+                className="text-xs font-semibold text-[#18181B]"
+              >
+                Staff ID or Email
+              </label>
+              <Input
+                id="reauth-identifier"
+                type="text"
+                required
+                autoComplete="username"
+                value={reauthIdentifier}
+                onChange={(e) => setReauthIdentifier(e.target.value)}
+                placeholder="CSR ID or email"
+                className="h-9 border-[#CBD5E1] bg-white text-sm"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="reauth-password"
+                className="text-xs font-semibold text-[#18181B]"
+              >
+                Password
+              </label>
+              <Input
+                id="reauth-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={reauthPassword}
+                onChange={(e) => setReauthPassword(e.target.value)}
+                placeholder="Enter password"
+                className="h-9 border-[#CBD5E1] bg-white text-sm"
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={reauthSubmitting}
+                onClick={() => setReauthOpen(false)}
+                className="border-[#CBD5E1]"
+              >
+                Pause Sync
+              </Button>
+              <Button
+                type="submit"
+                disabled={reauthSubmitting}
+                className="bg-[#0070A8] text-white hover:bg-[#005C8A]"
+              >
+                {reauthSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Signing In...</span>
+                  </>
+                ) : (
+                  "Sign In & Sync"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </OfflineSyncContext.Provider>
   );
 }

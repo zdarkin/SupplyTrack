@@ -237,6 +237,9 @@ export function CounterCheckout({
           } else {
             setSelectedReservationId(null);
           }
+        } else if (data.qrError) {
+          setLookupError(data.qrError);
+          setSelectedReservationId(null);
         } else if (data.matches.length === 0) {
           setLookupError(
             `No Nursing Student or Clinical Instructor matched "${rawQuery}".`

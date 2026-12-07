@@ -64,6 +64,7 @@ type ClassRequestMode = "bundle" | "items";
 
 interface CiShellProps {
   user: AuthenticatedUser;
+  identityQrToken: string;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
   initialBorrowings: BorrowingTransactionRecord[];
@@ -73,6 +74,7 @@ interface CiShellProps {
 
 export function CiShell({
   user,
+  identityQrToken,
   initialCatalog,
   initialReservations,
   initialBorrowings,
@@ -808,6 +810,7 @@ export function CiShell({
                 department: user.department,
                 status: userStatus,
               }}
+              identityQrToken={identityQrToken}
               approvedReservations={approvedClassPickups}
               borrowings={borrowings}
             />
@@ -1105,7 +1108,7 @@ export function CiShell({
 
                       <Button
                         type="submit"
-                        disabled={submittingClass || !intakeOpen}
+                        disabled={submittingClass || !intakeOpen || isFrozen}
                         className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
                       >
                         {submittingClass ? (

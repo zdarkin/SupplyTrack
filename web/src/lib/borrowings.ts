@@ -12,6 +12,7 @@ import {
 } from "@/db";
 import { notifyUsers, type CreateNotificationParams } from "@/lib/notifications";
 import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
+import { verifySignedQrTokenServer } from "@/lib/qr-hmac";
 import {
   formatReservationCode,
   listHydratedReservations,
@@ -132,6 +133,7 @@ export interface CounterLookupResult {
   approvedReservations: ReservationRecord[];
   activeBorrowings: BorrowingTransactionRecord[];
   matches: CounterBorrowerSummary[];
+  qrError?: string;
 }
 
 export interface WalkInBorrowerOption {
@@ -753,6 +755,31 @@ export async function lookupBorrowerForCounter(
     status: users.status,
     role_name: roles.role_name,
   };
+
+  if (parsed.kind === "invalid_qr") {
+    return {
+      matchedBorrower: null,
+      suggestedReservationId: null,
+      approvedReservations: [],
+      activeBorrowings: [],
+      matches: [],
+      qrError: parsed.reason,
+    };
+  }
+
+  if (parsed.kind === "user" || parsed.kind === "reservation") {
+    const verified = verifySignedQrTokenServer(rawQuery);
+    if (!verified.valid) {
+      return {
+        matchedBorrower: null,
+        suggestedReservationId: null,
+        approvedReservations: [],
+        activeBorrowings: [],
+        matches: [],
+        qrError: verified.reason,
+      };
+    }
+  }
 
   if (parsed.kind === "reservation" || parsed.kind === "reservation_code") {
     suggestedReservationId = parsed.reservationId;

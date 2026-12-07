@@ -1,5 +1,6 @@
 import { requirePageRole } from "@/lib/auth/server";
 import { listHydratedBorrowings } from "@/lib/borrowings";
+import { signBorrowerIdentityQrToken } from "@/lib/qr-hmac";
 import {
   getBorrowerCatalog,
   getLocalTodayIso,
@@ -23,9 +24,12 @@ export default async function ClinicalInstructorPortalPage() {
       listHydratedBorrowings({ borrowerUserId: user.id }),
     ]);
 
+  const identityQrToken = signBorrowerIdentityQrToken(user.id_number);
+
   return (
     <CiShell
       user={user}
+      identityQrToken={identityQrToken}
       initialCatalog={initialCatalog}
       initialReservations={initialReservations}
       initialBorrowings={initialBorrowings}

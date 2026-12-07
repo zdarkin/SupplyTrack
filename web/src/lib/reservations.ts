@@ -15,6 +15,7 @@ import {
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { RoleName } from "@/lib/auth/session";
 import { RESERVATION_TIME_SLOTS } from "@/lib/reservations-shared";
+import { signBorrowerReservationQrToken } from "@/lib/qr-hmac";
 
 export { RESERVATION_TIME_SLOTS };
 
@@ -147,6 +148,7 @@ export interface ReservationRecord {
   total_quantity: number;
   stock_sufficient: boolean;
   shortfall_count: number;
+  qr_token?: string;
 }
 
 export interface CsrReservationCounts {
@@ -549,6 +551,10 @@ export async function listHydratedReservations(options: {
       total_quantity: totalQuantity,
       stock_sufficient: shortfallCount === 0,
       shortfall_count: shortfallCount,
+      qr_token:
+        res.status === "Approved"
+          ? signBorrowerReservationQrToken(res.id, requester.id_number)
+          : undefined,
     };
   });
 }

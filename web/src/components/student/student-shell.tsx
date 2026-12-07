@@ -89,6 +89,7 @@ interface BookingDraftItem {
 
 interface StudentShellProps {
   user: AuthenticatedUser;
+  identityQrToken: string;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
   initialBorrowings: BorrowingTransactionRecord[];
@@ -98,6 +99,7 @@ interface StudentShellProps {
 
 export function StudentShell({
   user,
+  identityQrToken,
   initialCatalog,
   initialReservations,
   initialBorrowings,
@@ -1143,6 +1145,7 @@ export function StudentShell({
                 department: user.department,
                 status: userStatus,
               }}
+              identityQrToken={identityQrToken}
               approvedReservations={approvedPickups}
               borrowings={borrowings}
             />

@@ -17,12 +17,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
-import { enqueueOfflineMutation } from "@/lib/offline-db";
+import {
+  enqueueOfflineMutation,
+  lookupOfflineBorrower,
+} from "@/lib/offline-db";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
   CounterLogbookMetrics,
+  CounterLookupResult,
 } from "@/lib/borrowings";
+import { QrScannerPanel } from "@/components/admin/qr-scanner-panel";
 import {
   BorrowerStandingBadge,
   BorrowingStatusBadge,
@@ -52,7 +57,14 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type ReturnTab = "pending" | "holds" | "completed" | "clearance";
-type InspectionGrade = "Good" | "Minor Wear" | "Damaged" | "Lost" | "Consumed";
+type InspectionGrade =
+  | "Good"
+  | "Minor Wear"
+  | "Damaged"
+  | "Lost"
+  | "Consumed"
+  | "Available"
+  | "Under Calibration";
 
 interface ItemInspectionDraft {
   borrowing_item_id: number;
@@ -80,7 +92,9 @@ function buildInitialDrafts(
       existingGrade === "Minor Wear" ||
       existingGrade === "Damaged" ||
       existingGrade === "Lost" ||
-      existingGrade === "Consumed"
+      existingGrade === "Consumed" ||
+      existingGrade === "Available" ||
+      existingGrade === "Under Calibration"
         ? existingGrade
         : item.is_disposable
           ? "Consumed"
@@ -108,10 +122,13 @@ function calculateRestockUnits(
   damagedQuantity: number
 ): number {
   if (isDisposable) {
-    return grade === "Good" ? quantity : 0;
+    return grade === "Good" || grade === "Available" ? quantity : 0;
   }
-  if (grade === "Good" || grade === "Minor Wear") {
+  if (grade === "Good" || grade === "Minor Wear" || grade === "Available") {
     return quantity;
+  }
+  if (grade === "Under Calibration") {
+    return 0;
   }
   return Math.max(0, quantity - damagedQuantity);
 }
@@ -132,6 +149,8 @@ export function ReturnInspection({
   const [activeTab, setActiveTab] = useState<ReturnTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanningBorrower, setScanningBorrower] = useState(false);
 
   // Inspection Sheet state
   const [inspectingTx, setInspectingTx] =
@@ -158,6 +177,89 @@ export function ReturnInspection({
     setFlagOverdueFreeze(true);
     setInspectError(null);
   }, []);
+
+  const handleQrLookup = useCallback(
+    async (rawQuery: string) => {
+      const trimmed = rawQuery.trim();
+      if (!trimmed) return;
+      setScanningBorrower(true);
+      try {
+        let data: (CounterLookupResult & { error?: string }) | null = null;
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          data = await lookupOfflineBorrower(trimmed);
+        } else {
+          try {
+            const response = await fetch(
+              `/api/admin/borrowers/lookup?q=${encodeURIComponent(trimmed)}`,
+              { cache: "no-store" }
+            );
+            const json = (await response.json()) as CounterLookupResult & {
+              error?: string;
+            };
+            if (!response.ok) {
+              throw new UserFacingError(
+                json.error ?? "Unable to look up borrower QR pass."
+              );
+            }
+            data = json;
+          } catch (err) {
+            if (err instanceof UserFacingError) throw err;
+            data = await lookupOfflineBorrower(trimmed);
+          }
+        }
+
+        if (data.qrError) {
+          toast.error(data.qrError);
+          return;
+        }
+
+        if (data.matchedBorrower) {
+          const matchedIdNumber = data.matchedBorrower.id_number;
+          setActiveTab("pending");
+          setSearchQuery(matchedIdNumber);
+
+          const matchingPending = borrowings.filter(
+            (b) =>
+              (b.status === "Borrowed" || b.status === "Overdue") &&
+              b.borrower_id_number.toLowerCase() ===
+                matchedIdNumber.toLowerCase()
+          );
+
+          if (matchingPending.length === 1) {
+            openInspection(matchingPending[0]);
+            toast.success(
+              `Loaded ${matchingPending[0].code} for ${data.matchedBorrower.full_name}.`
+            );
+          } else if (matchingPending.length > 1) {
+            toast.info(
+              `Filtered ${matchingPending.length} pending returns for ${data.matchedBorrower.full_name}.`
+            );
+          } else {
+            toast.info(
+              `${data.matchedBorrower.full_name} has no pending returns.`
+            );
+          }
+          return;
+        }
+
+        if (data.matches.length > 0) {
+          setActiveTab("pending");
+          setSearchQuery(data.matches[0].id_number);
+          toast.info(`Filtered results for "${trimmed}".`);
+          return;
+        }
+
+        toast.error(`No registered borrower matched "${trimmed}".`);
+      } catch (err) {
+        toast.error(
+          getSafeErrorMessage(err, "Unable to verify borrower QR pass.")
+        );
+      } finally {
+        setScanningBorrower(false);
+      }
+    },
+    [borrowings, openInspection]
+  );
 
   useEffect(() => {
     if (hasAutoOpenedRef.current) return;
@@ -365,19 +467,23 @@ export function ReturnInspection({
     setInspectError(null);
     setSubmittingInspection(true);
 
-    const payloadItems = inspectingTx.items.map((item) => {
-      const draft = drafts[item.id];
-      return {
-        borrowing_item_id: item.id,
-        return_condition: draft.return_condition,
-        damaged_quantity:
-          draft.return_condition === "Damaged" ||
-          draft.return_condition === "Lost"
-            ? draft.damaged_quantity
-            : 0,
-        condition_notes: draft.condition_notes.trim() || null,
-      };
-    });
+    const payloadItems = inspectingTx.items
+      .filter(
+        (item) => !(item.is_disposable && item.return_condition === "Consumed")
+      )
+      .map((item) => {
+        const draft = drafts[item.id];
+        return {
+          borrowing_item_id: item.id,
+          return_condition: draft.return_condition,
+          damaged_quantity:
+            draft.return_condition === "Damaged" ||
+            draft.return_condition === "Lost"
+              ? draft.damaged_quantity
+              : 0,
+          condition_notes: draft.condition_notes.trim() || null,
+        };
+      });
 
     const queueReturnOffline = async () => {
       await enqueueOfflineMutation({
@@ -516,6 +622,19 @@ export function ReturnInspection({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
+            variant={scannerOpen ? "default" : "outline"}
+            onClick={() => setScannerOpen((prev) => !prev)}
+            className={
+              scannerOpen
+                ? "h-9 bg-[#006CA7] text-xs font-semibold text-white hover:bg-[#005C8A]"
+                : "h-9 border-[#CBD5E1] bg-white text-xs font-semibold text-[#3F4756]"
+            }
+          >
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{scannerOpen ? "Hide QR Scanner" : "Scan Borrower QR"}</span>
+          </Button>
+          <Button
+            type="button"
             variant="outline"
             onClick={() => void refreshData()}
             disabled={loading}
@@ -542,6 +661,16 @@ export function ReturnInspection({
           </Link>
         </div>
       </div>
+
+      {/* Collapsible QR Scanner for Return Lookup */}
+      {scannerOpen ? (
+        <Card className="border-[#CBD5E1] bg-white p-4 shadow-sm">
+          <QrScannerPanel
+            onLookup={(val) => void handleQrLookup(val)}
+            searching={scanningBorrower}
+          />
+        </Card>
+      ) : null}
 
       {/* Inline Hairline-Divided 4-Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
@@ -996,11 +1125,42 @@ export function ReturnInspection({
                 {/* Item-by-Item Inspection */}
                 <div className="space-y-3">
                   {inspectingTx.items.map((item) => {
+                    const alreadyConsumed =
+                      item.is_disposable &&
+                      item.return_condition === "Consumed";
+                    if (alreadyConsumed) {
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4"
+                        >
+                          <div>
+                            <p className="text-sm font-bold text-[#18181B]">
+                              {item.item_name}
+                            </p>
+                            <p className="text-xs text-[#52525B] tabular-nums">
+                              {item.sku_code} &bull; Released: &times;
+                              {item.quantity} &bull; Disposable
+                            </p>
+                          </div>
+                          <Badge className="bg-[#DCFCE7] text-[#166534]">
+                            Consumed at Checkout
+                          </Badge>
+                        </div>
+                      );
+                    }
                     const draft = drafts[item.id];
                     if (!draft) return null;
                     const gradeOptions: InspectionGrade[] = item.is_disposable
                       ? ["Consumed", "Good", "Damaged", "Lost"]
-                      : ["Good", "Minor Wear", "Damaged", "Lost"];
+                      : [
+                          "Good",
+                          "Minor Wear",
+                          "Available",
+                          "Under Calibration",
+                          "Damaged",
+                          "Lost",
+                        ];
                     const isIssue =
                       draft.return_condition === "Damaged" ||
                       draft.return_condition === "Lost";

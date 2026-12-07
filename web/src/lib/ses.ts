@@ -59,7 +59,7 @@ export function computeShortageAssessment(params: {
   minStockThreshold: number;
 }): ShortageAssessment {
   const projectedDemand = Math.ceil(
-    Math.max(params.sesForecast, params.upcomingReserved)
+    params.sesForecast + params.upcomingReserved
   );
   const projectedShortfall = Math.max(
     0,
@@ -94,4 +94,34 @@ export function computeShortageAssessment(params: {
     recommendedRestock: 0,
     riskLevel: "Healthy",
   };
+}
+
+/**
+ * Aggregates historical weekly demand y(t) strictly from unscheduled counter
+ * borrowings (reservation_id IS NULL) so scheduled reservations are not double-counted.
+ */
+export function accumulateUnscheduledWeeklyDemand(
+  rows: Array<{
+    item_id: number;
+    quantity: number;
+    week_index: number;
+    reservation_id: number | null;
+  }>,
+  numWeeks: number
+): Map<number, number[]> {
+  const itemWeeklyMap = new Map<number, number[]>();
+  for (const row of rows) {
+    if (row.reservation_id !== null) {
+      continue;
+    }
+    if (row.week_index < 0 || row.week_index >= numWeeks) {
+      continue;
+    }
+    const weeklyArr =
+      itemWeeklyMap.get(row.item_id) ??
+      Array.from({ length: numWeeks }, () => 0);
+    weeklyArr[row.week_index] = (weeklyArr[row.week_index] ?? 0) + row.quantity;
+    itemWeeklyMap.set(row.item_id, weeklyArr);
+  }
+  return itemWeeklyMap;
 }

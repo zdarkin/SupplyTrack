@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_SES_ALPHA,
+  accumulateUnscheduledWeeklyDemand,
   clampSesAlpha,
   computeShortageAssessment,
   computeSimpleExponentialSmoothing,
@@ -54,54 +55,70 @@ describe("Simple Exponential Smoothing (SES)", () => {
 });
 
 describe("Shortage & Restock Assessment", () => {
-  it("flags Deficit Alert when projected demand exceeds available stock", () => {
+  it("flags Deficit Alert when additive projected demand (SES + reserved) exceeds available stock", () => {
     const res = computeShortageAssessment({
       sesForecast: 13.4,
       upcomingReserved: 10,
       availableQuantity: 10,
       minStockThreshold: 5,
     });
-    assert.equal(res.projectedDemand, 14);
-    assert.equal(res.projectedShortfall, 4);
-    assert.equal(res.recommendedRestock, 9);
+    assert.equal(res.projectedDemand, 24);
+    assert.equal(res.projectedShortfall, 14);
+    assert.equal(res.recommendedRestock, 19);
     assert.equal(res.riskLevel, "Deficit Alert");
   });
 
-  it("uses deterministic upcoming reservations when higher than SES forecast", () => {
+  it("sums SES forecast and upcoming reservations additively", () => {
     const res = computeShortageAssessment({
       sesForecast: 4.2,
       upcomingReserved: 18,
       availableQuantity: 15,
       minStockThreshold: 6,
     });
-    assert.equal(res.projectedDemand, 18);
-    assert.equal(res.projectedShortfall, 3);
-    assert.equal(res.recommendedRestock, 9);
+    assert.equal(res.projectedDemand, 23);
+    assert.equal(res.projectedShortfall, 8);
+    assert.equal(res.recommendedRestock, 14);
     assert.equal(res.riskLevel, "Deficit Alert");
   });
 
   it("flags Watch when post-demand stock falls at or below min threshold", () => {
     const res = computeShortageAssessment({
-      sesForecast: 10,
-      upcomingReserved: 5,
+      sesForecast: 6,
+      upcomingReserved: 4,
       availableQuantity: 14,
       minStockThreshold: 5,
     });
+    assert.equal(res.projectedDemand, 10);
     assert.equal(res.projectedShortfall, 0);
     assert.equal(res.recommendedRestock, 1);
     assert.equal(res.riskLevel, "Watch");
   });
 
-  it("marks Healthy when available stock comfortably covers projected demand and threshold", () => {
+  it("marks Healthy when available stock comfortably covers additive demand and threshold", () => {
     const res = computeShortageAssessment({
       sesForecast: 6.5,
       upcomingReserved: 4,
       availableQuantity: 30,
       minStockThreshold: 5,
     });
-    assert.equal(res.projectedDemand, 7);
+    assert.equal(res.projectedDemand, 11);
     assert.equal(res.projectedShortfall, 0);
     assert.equal(res.recommendedRestock, 0);
     assert.equal(res.riskLevel, "Healthy");
+  });
+
+  it("excludes scheduled borrowings (reservation_id !== null) from historical y(t) series", () => {
+    const weekly = accumulateUnscheduledWeeklyDemand(
+      [
+        { item_id: 1, quantity: 5, week_index: 0, reservation_id: null },
+        { item_id: 1, quantity: 9, week_index: 0, reservation_id: 101 },
+        { item_id: 1, quantity: 3, week_index: 1, reservation_id: null },
+        { item_id: 2, quantity: 7, week_index: 1, reservation_id: 202 },
+      ],
+      3
+    );
+
+    assert.deepEqual(weekly.get(1), [5, 3, 0]);
+    assert.equal(weekly.get(2), undefined);
   });
 });

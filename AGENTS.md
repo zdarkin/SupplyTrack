@@ -52,17 +52,18 @@
   11. `sync_audit_logs` (`id`, `admin_id`, `client_mutation_id`, `action_type`, `processed_at`, `sync_status`)
   12. `walk_in_borrowers` (`id`, `id_number`, `full_name`, `borrower_type`, `department`, `contact_number`, `status`)
   13. `notifications` (`id`, `user_id`, `reservation_id`, `notification_type`, `channel`, `message`, `is_read`, `created_at`)
-- **Authentication:** bcrypt password hashing + secure session tokens
-- **Offline Administrative Architecture:** Progressive Web App (PWA) with Service Workers, local IndexedDB storage (`SupplyTrack_Offline_DB` with stores `cached_inventory`, `cached_procedures`, `cached_users`, `cached_reservations`, `cached_active_borrowings`, and `offline_mutation_queue`), supporting offline checkouts and returns with a chronological FIFO mutation queue for automatic cloud synchronization upon reconnection
-- **QR Code Engine:** Borrower-only QR code generation (student and Clinical Instructor identity/transaction QR code displayed on mobile screen); counter webcam scans borrower identity code only. Medical equipment items do not have physical QR code tags.
+- **ORM, Validation & Email:** Drizzle ORM (`drizzle-orm`, `drizzle-kit`) with `mysql2`, Zod schema validation, Vercel Blob (`@vercel/blob` via `BLOB_READ_WRITE_TOKEN`, with `public/uploads/inventory/` as local fallback only), Resend/webhook transactional email (`RESEND_API_KEY`, `EMAIL_WEBHOOK_URL`), and Vercel Cron (`web/vercel.json` for `/api/cron/morning-briefing`, `/api/cron/overdue-alerts`, `/api/cron/eod-summary` secured by `CRON_SECRET`)
+- **Authentication:** `bcryptjs` password hashing + HMAC-SHA256 signed session cookies (`SESSION_SECRET`, cleared via `/api/auth/clear-session` on deactivated accounts)
+- **Offline Administrative Architecture:** Progressive Web App (PWA) with `public/sw.js` static/shell caching and client-side React IndexedDB storage (`SupplyTrack_Offline_DB` with stores `cached_inventory`, `cached_procedures`, `cached_users`, `cached_reservations`, `cached_active_borrowings`, and `offline_mutation_queue`), supporting offline checkouts and returns with a chronological FIFO mutation queue, inline 401 re-authentication, and transactional `Conflict Flagged` ("Needs Review") logging on collision
+- **QR Code Engine:** Server-minted HMAC-SHA256 signed borrower identity (`SUPPLYTRACK:USER:<id_number>:<hmac>`) and approved-reservation (`SUPPLYTRACK:RES:<reservation_id>:<id_number>:<hmac>`) QR passes verified online (`QR_HMAC_SECRET` / `SESSION_SECRET`) and offline against cached snapshot tokens. Medical equipment items do not have physical QR code tags.
 - **Image Optimization:** Client-side HTML5 Canvas compression (~100 KB WebP/JPEG)
 
 ### Core Project Differentiator: Stock Data Analysis
 SupplyTrack is **not** just a basic inventory/logging tool. The system features a specialized **Stock Data Analytics & Decision-Support Engine** combining **Simple Exponential Smoothing (SES)** for predictive shortage forecasting with **SQL descriptive aggregation** for operational reporting:
-- Shortage and deficit forecasting using **Simple Exponential Smoothing (SES)** ($\hat{y}_{t+1} = \alpha y_t + (1 - \alpha)\hat{y}_t$) combined with deterministic upcoming `reservations` and `available_quantity` to predict shortfalls before clinical return demonstrations and exam weeks
-- Automated daily operational reports (end-of-day reconciliation summaries, daily overdue digests, morning reservation briefings) via SQL aggregation
-- Peak borrowing hours and days analysis (`COUNT` grouped by day of week and hour)
-- Equipment demand ranking (most borrowed apparatus vs. idle/underutilized items via `SUM`)
+- Shortage and deficit forecasting using **Simple Exponential Smoothing (SES)** ($\hat{y}_{t+1} = \alpha y_t + (1 - \alpha)\hat{y}_t$, `0.1 <= alpha <= 0.9`, default `0.3`, across `30/60/90`-day lookback presets, with $y_t$ filtered strictly to unscheduled borrowings where `reservation_id IS NULL`) combined additively with upcoming `reservations` (`Deficit = max(0, Scheduled Demand(t+1) + y_hat(t+1) - available_quantity)`) to predict shortfalls before clinical return demonstrations and exam weeks
+- Automated daily operational reports (end-of-day reconciliation summaries, daily overdue digests, morning reservation briefings) via SQL aggregation and Vercel Cron
+- Peak borrowing hours and days analysis (`COUNT` combining `borrowed_at` and `returned_at` grouped by day of week and hour)
+- Equipment demand ranking (most borrowed apparatus vs. idle/underutilized items via `SUM` and `turnover_ratio`)
 - Apparatus wear-and-tear and damage frequency tracking (damage rate ratio and calibration lifecycles)
 - Exportable summary reports to justify departmental budget and equipment procurement requests to the Dean
 

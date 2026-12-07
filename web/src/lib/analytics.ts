@@ -14,6 +14,7 @@ import { formatReservationCode } from "@/lib/reservations";
 import {
   DEFAULT_SES_ALPHA,
   type ForecastRiskLevel,
+  accumulateUnscheduledWeeklyDemand,
   clampSesAlpha,
   computeShortageAssessment,
   computeSimpleExponentialSmoothing,
@@ -79,6 +80,7 @@ export interface DemandRankRow {
   available_quantity: number;
   total_units_borrowed: number;
   checkout_count: number;
+  turnover_ratio: number;
 }
 
 export interface DamageTrackingRow {
@@ -264,12 +266,18 @@ export async function getStockAnalyticsReport(options?: {
     db
       .select({
         id: borrowingTransactions.id,
+        reservation_id: borrowingTransactions.reservation_id,
         status: borrowingTransactions.status,
         borrowed_at: borrowingTransactions.borrowed_at,
         returned_at: borrowingTransactions.returned_at,
       })
       .from(borrowingTransactions)
-      .where(gte(borrowingTransactions.borrowed_at, queryStartDate)),
+      .where(
+        or(
+          gte(borrowingTransactions.borrowed_at, queryStartDate),
+          gte(borrowingTransactions.returned_at, queryStartDate)
+        )
+      ),
     db
       .select({
         item_id: reservationItems.item_id,
@@ -376,7 +384,13 @@ export async function getStockAnalyticsReport(options?: {
   // Precompute transaction metadata inside the exact Manila lookback window
   const txMetaMap = new Map<
     number,
-    { weekIndex: number; weekday: string; hour: number; isToday: boolean }
+    {
+      weekIndex: number;
+      weekday: string;
+      hour: number;
+      isToday: boolean;
+      reservation_id: number | null;
+    }
   >();
 
   const dayBucket = new Map<string, { checkouts: number; units: number }>();
@@ -392,6 +406,7 @@ export async function getStockAnalyticsReport(options?: {
   let releasedTodayCount = 0;
   let unitsReleasedToday = 0;
   let totalCheckouts = 0;
+  let totalCounterEvents = 0;
   let totalUnitsBorrowed = 0;
   let totalDamagedUnits = 0;
 
@@ -399,40 +414,66 @@ export async function getStockAnalyticsReport(options?: {
     const parts = getManilaParts(tx.borrowed_at);
     const txUtcMs = dateKeyToUtcMs(parts.dateKey);
     const diffDays = Math.floor((txUtcMs - windowStartUtcMs) / DAY_MS);
-    if (diffDays < 0 || diffDays >= numWeeks * 7) {
-      continue;
+    if (diffDays >= 0 && diffDays < numWeeks * 7) {
+      const weekIndex = Math.floor(diffDays / 7);
+      const isToday = parts.dateKey === todayKey;
+
+      txMetaMap.set(tx.id, {
+        weekIndex,
+        weekday: parts.weekday,
+        hour: parts.hour,
+        isToday,
+        reservation_id: tx.reservation_id,
+      });
+
+      totalCheckouts += 1;
+      totalCounterEvents += 1;
+      if (isToday) {
+        releasedTodayCount += 1;
+      }
+
+      const dayEntry = dayBucket.get(parts.weekday);
+      if (dayEntry) {
+        dayEntry.checkouts += 1;
+      }
+
+      const existingHour = hourBucket.get(parts.hour) ?? {
+        checkouts: 0,
+        units: 0,
+      };
+      existingHour.checkouts += 1;
+      hourBucket.set(parts.hour, existingHour);
     }
 
-    const weekIndex = Math.floor(diffDays / 7);
-    const isToday = parts.dateKey === todayKey;
+    if (tx.returned_at) {
+      const retParts = getManilaParts(tx.returned_at);
+      const retUtcMs = dateKeyToUtcMs(retParts.dateKey);
+      const retDiffDays = Math.floor((retUtcMs - windowStartUtcMs) / DAY_MS);
+      if (retDiffDays >= 0 && retDiffDays < numWeeks * 7) {
+        totalCounterEvents += 1;
 
-    txMetaMap.set(tx.id, {
-      weekIndex,
-      weekday: parts.weekday,
-      hour: parts.hour,
-      isToday,
-    });
+        const retDayEntry = dayBucket.get(retParts.weekday);
+        if (retDayEntry) {
+          retDayEntry.checkouts += 1;
+        }
 
-    totalCheckouts += 1;
-    if (isToday) {
-      releasedTodayCount += 1;
+        const existingRetHour = hourBucket.get(retParts.hour) ?? {
+          checkouts: 0,
+          units: 0,
+        };
+        existingRetHour.checkouts += 1;
+        hourBucket.set(retParts.hour, existingRetHour);
+      }
     }
-
-    const dayEntry = dayBucket.get(parts.weekday);
-    if (dayEntry) {
-      dayEntry.checkouts += 1;
-    }
-
-    const existingHour = hourBucket.get(parts.hour) ?? {
-      checkouts: 0,
-      units: 0,
-    };
-    existingHour.checkouts += 1;
-    hourBucket.set(parts.hour, existingHour);
   }
 
-  // Per-item weekly buckets, total units, checkout count, and damage count
-  const itemWeeklyMap = new Map<number, number[]>();
+  // Per-item weekly buckets (unscheduled only for SES), total units, checkout count, and damage count
+  const unscheduledItemRows: Array<{
+    item_id: number;
+    quantity: number;
+    week_index: number;
+    reservation_id: number | null;
+  }> = [];
   const itemTotalUnitsMap = new Map<number, number>();
   const itemTxSetMap = new Map<number, Set<number>>();
   const itemDamagedMap = new Map<number, number>();
@@ -455,10 +496,12 @@ export async function getStockAnalyticsReport(options?: {
       hourEntry.units += row.quantity;
     }
 
-    const weeklyArr =
-      itemWeeklyMap.get(row.item_id) ?? Array.from({ length: numWeeks }, () => 0);
-    weeklyArr[meta.weekIndex] = (weeklyArr[meta.weekIndex] ?? 0) + row.quantity;
-    itemWeeklyMap.set(row.item_id, weeklyArr);
+    unscheduledItemRows.push({
+      item_id: row.item_id,
+      quantity: row.quantity,
+      week_index: meta.weekIndex,
+      reservation_id: meta.reservation_id,
+    });
 
     itemTotalUnitsMap.set(
       row.item_id,
@@ -484,6 +527,11 @@ export async function getStockAnalyticsReport(options?: {
       );
     }
   }
+
+  const itemWeeklyMap = accumulateUnscheduledWeeklyDemand(
+    unscheduledItemRows,
+    numWeeks
+  );
 
   // Upcoming 7-day deterministic reservations by item_id
   const upcomingReservedMap = new Map<number, number>();
@@ -551,6 +599,11 @@ export async function getStockAnalyticsReport(options?: {
       weekly_series: weeklySeries,
     });
 
+    const turnoverRatio =
+      item.total_quantity > 0
+        ? Number((totalBorrowed / item.total_quantity).toFixed(2))
+        : 0;
+
     demandRows.push({
       item_id: item.id,
       sku_code: item.sku_code,
@@ -561,6 +614,7 @@ export async function getStockAnalyticsReport(options?: {
       available_quantity: item.available_quantity,
       total_units_borrowed: totalBorrowed,
       checkout_count: checkoutCount,
+      turnover_ratio: turnoverRatio,
     });
 
     const damagedUnits = itemDamagedMap.get(item.id) ?? 0;
@@ -695,7 +749,7 @@ export async function getStockAnalyticsReport(options?: {
 
   let peakDayLabel = "No activity yet";
   let peakHourLabel = "No activity yet";
-  if (totalCheckouts > 0) {
+  if (totalCounterEvents > 0) {
     const topDay = [...byDayOfWeek].sort((a, b) => {
       if (b.checkouts !== a.checkouts) return b.checkouts - a.checkouts;
       return b.units - a.units;
@@ -714,7 +768,7 @@ export async function getStockAnalyticsReport(options?: {
   }
 
   const peakWindowLabel =
-    totalCheckouts > 0 && peakDayLabel !== "No activity yet"
+    totalCounterEvents > 0 && peakDayLabel !== "No activity yet"
       ? `${peakDayLabel} · ${peakHourLabel}`
       : "No activity yet";
 

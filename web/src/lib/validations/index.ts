@@ -467,6 +467,8 @@ export const INSPECT_RETURN_GRADES = [
   "Damaged",
   "Lost",
   "Consumed",
+  "Available",
+  "Under Calibration",
 ] as const;
 
 export const inspectReturnItemSchema = z

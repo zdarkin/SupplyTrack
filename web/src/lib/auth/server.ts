@@ -117,6 +117,10 @@ export async function requirePageRole(
     const loginPath = allowedRoles.includes("CSR Custodian")
       ? "/admin/login"
       : "/login";
+    const hasStaleCookie = Boolean(cookies().get(SESSION_COOKIE_NAME)?.value);
+    if (hasStaleCookie) {
+      redirect(`/api/auth/clear-session?next=${encodeURIComponent(loginPath)}`);
+    }
     redirect(loginPath);
   }
 
