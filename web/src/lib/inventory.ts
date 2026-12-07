@@ -107,7 +107,9 @@ export async function listInventoryWithSummary(filters?: {
 }
 
 const LOCAL_UPLOAD_PREFIX = "/api/uploads/inventory/";
+const PRIVATE_BLOB_PREFIX = "/api/inventory-images/";
 const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9_-]+\.(webp|jpe?g)$/;
+const SAFE_BLOB_PATH_REGEX = /^inventory\/[a-zA-Z0-9_-]+\.(webp|jpe?g)$/;
 
 export async function cleanupLocalInventoryImage(
   imageUrl: string | null | undefined
@@ -124,6 +126,21 @@ export async function cleanupLocalInventoryImage(
       await del(imageUrl);
     } catch {
       // Ignore missing blob errors
+    }
+    return;
+  }
+
+  if (
+    imageUrl.startsWith(PRIVATE_BLOB_PREFIX) &&
+    process.env.BLOB_READ_WRITE_TOKEN
+  ) {
+    const blobPath = imageUrl.slice(PRIVATE_BLOB_PREFIX.length);
+    if (SAFE_BLOB_PATH_REGEX.test(blobPath)) {
+      try {
+        await del(blobPath);
+      } catch {
+        // Ignore missing blob errors
+      }
     }
     return;
   }

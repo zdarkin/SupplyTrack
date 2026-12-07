@@ -83,23 +83,47 @@ export async function POST(request: Request) {
     }
 
     const filename = `${randomUUID()}.${detectedExt}`;
+    const blobPathname = `inventory/${filename}`;
     const mimeType = detectedExt === "webp" ? "image/webp" : "image/jpeg";
 
     if (process.env.BLOB_READ_WRITE_TOKEN) {
-      const blob = await put(`inventory/${filename}`, buffer, {
-        access: "public",
-        contentType: mimeType,
-      });
+      try {
+        const blob = await put(blobPathname, buffer, {
+          access: "public",
+          contentType: mimeType,
+        });
 
-      return NextResponse.json(
-        {
-          image_url: blob.url,
-          sizeBytes: buffer.length,
-          mimeType,
-          storage: "vercel-blob",
-        },
-        { status: 201 }
-      );
+        return NextResponse.json(
+          {
+            image_url: blob.url,
+            sizeBytes: buffer.length,
+            mimeType,
+            storage: "vercel-blob",
+          },
+          { status: 201 }
+        );
+      } catch (publicErr) {
+        const message =
+          publicErr instanceof Error ? publicErr.message : String(publicErr);
+        if (!message.toLowerCase().includes("private")) {
+          throw publicErr;
+        }
+
+        await put(blobPathname, buffer, {
+          access: "private",
+          contentType: mimeType,
+        });
+
+        return NextResponse.json(
+          {
+            image_url: `/api/inventory-images/${blobPathname}`,
+            sizeBytes: buffer.length,
+            mimeType,
+            storage: "vercel-blob-private",
+          },
+          { status: 201 }
+        );
+      }
     }
 
     if (process.env.VERCEL) {
