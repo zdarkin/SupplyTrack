@@ -18,7 +18,7 @@ To stop AIs editing later chapters from re-expanding acronyms already defined ea
 
 - **In Chapter 1:** Define each term once on its first body-text mention using the exact format in the table, then use only the short form for the rest of Chapter 1.
 - **In Chapters 2 through 5:** NEVER re-expand any term in this ledger. Always write the short form only.
-- **Allowed exceptions for full formal names:** Title Page, Approval Sheet, Table of Contents, List of Tables/Figures, APA References, Curriculum Vitae, and direct titles of cited works or formal table titles where required by HTU thesis guidelines.
+- **Allowed exceptions for full formal names:** Title Page, Approval Sheet, APA References, Curriculum Vitae, and direct titles of cited works or formal table titles where required by thesis guidelines.
 
 | First-Mention Form (Chapter 1 Only) | Required Short Form (Rest of Paper) |
 | :--- | :--- |
