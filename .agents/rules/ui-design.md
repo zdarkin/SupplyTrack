@@ -47,3 +47,22 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 ## 4. Required UI Skill Workflow
 - **Before writing React/Tailwind UI:** Load `modern-web-guidance` first to follow current HTML/CSS, accessibility, and DOM best practices.
 - **After completing a UI slice:** Verify the running app on `localhost` using `chrome-devtools` (layout, console errors, contrast, and responsive/IndexedDB behavior).
+
+## 5. UX Microcopy and Display Rules
+
+Never expose database, API, or internal code terms in the user interface. Write all visible text for the end user, not the developer.
+
+- **Ban backend jargon:** Do not use words like `Record`, `Entity`, `Payload`, `Object`, `Instance`, `Param`, `Query`, `Fetch`, or `CRUD` in buttons, headers, or alerts.
+- **Translate schema names:** Never render raw `snake_case` or `camelCase` keys as labels. Map fields to plain English (example: `created_at` becomes "Date added" and `is_active` becomes "Status").
+- **Format raw values before rendering:**
+  - Booleans: Use contextual labels like "Active / Inactive" or "Yes / No", never `true` or `false`.
+  - Enums: Convert `SCREAMING_SNAKE_CASE` values to sentence case (example: `PENDING_CI_REVIEW` becomes "Pending CI Review" and `UNDER_CALIBRATION` becomes "Under Calibration").
+  - Empty values: Show "Not set", "None", or "-", never `null`, `undefined`, or `NaN`.
+  - Dates: Format ISO timestamps into readable local dates (example: "Dec 7, 2026" or "2 hours ago").
+- **Keep technical errors in the console:** Never show HTTP status codes, raw API responses, or stack traces in alerts. Tell the user what happened and what to do next (example: "Session expired. Sign in again." instead of "401 Unauthorized").
+- **Write natural status text:** Use "No items yet" instead of "0 records returned", and "Loading items" instead of "Fetching data".
+- **Domain vocabulary:** Use specific SupplyTrack / HTU CNHS Central Supply Room nouns from the thesis instead of generic developer terms:
+  - **Roles and people:** `CSR Custodian`, `Clinical Instructor`, `Nursing Student`, `Walk-in Borrower` (not "Admin", "User entity", or "Account record").
+  - **Inventory and curriculum:** `Equipment`, `Apparatus`, `Disposable Supply`, `Clinical Procedure`, `Procedure Bundle`, `Academic Term`, `Trimester`, `Year Level` (Levels I to IV).
+  - **Workflows and states:** `Reservation` / `Request`, `Borrowing` (never "loan"), `Counter Checkout` / `Release`, `Return Inspection`, `Clearance Freeze`, `Pending CI Review`, `Pending CSR Review`, `Approved`, `Declined`, `Returned`, `Overdue`, `Damaged`, `Under Calibration`, `Queued for Sync`.
+  - **Analytics and reporting:** `Shortage Forecast`, `Demand Ranking`, `Peak Borrowing Hours`, `Damage Rate`, `Calibration Schedule`, `Procurement Report`.

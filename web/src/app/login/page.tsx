@@ -70,14 +70,14 @@ export default function PortalLoginPage() {
                 SUPPLYTRACK &bull; CNHS PORTAL
               </p>
             </div>
-            <HtuSeal className="mt-2 h-16 w-16" />
+            <HtuSeal priority className="mt-2 h-16 w-16" />
           </div>
         </header>
 
         {/* Cool-Gray Rounded Sheet */}
         <section className="flex flex-1 flex-col rounded-t-[28px] bg-[#DCDFE4] px-6 pt-6 pb-8">
           <div className="flex justify-center">
-            <CnhsSeal className="h-24 w-24" />
+            <CnhsSeal priority className="h-24 w-24" />
           </div>
 
           {errorMessage ? (

@@ -13,6 +13,7 @@ import {
   UserX,
 } from "lucide-react";
 import { toast } from "sonner";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type { ClinicalInstructorSummary } from "@/lib/terms-procedures";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -115,7 +116,9 @@ export function InstructorsPanel({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to update account status.");
+        throw new UserFacingError(
+          data.error ?? "Unable to update account status."
+        );
       }
       toast.success(
         nextStatus === "Active"
@@ -125,9 +128,10 @@ export function InstructorsPanel({
       await onRefresh();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to update Clinical Instructor status."
+        getSafeErrorMessage(
+          error,
+          "Unable to update Clinical Instructor status."
+        )
       );
     } finally {
       setTogglingId(null);
@@ -171,7 +175,7 @@ export function InstructorsPanel({
 
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(
+        throw new UserFacingError(
           data.error ?? "Unable to save Clinical Instructor account."
         );
       }
@@ -185,9 +189,10 @@ export function InstructorsPanel({
       await onRefresh();
     } catch (error) {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save Clinical Instructor account."
+        getSafeErrorMessage(
+          error,
+          "Unable to save Clinical Instructor account."
+        )
       );
     } finally {
       setSaving(false);
@@ -204,7 +209,7 @@ export function InstructorsPanel({
       );
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(
+        throw new UserFacingError(
           data.error ?? "Unable to delete Clinical Instructor account."
         );
       }
@@ -213,9 +218,10 @@ export function InstructorsPanel({
       await onRefresh();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete Clinical Instructor account."
+        getSafeErrorMessage(
+          error,
+          "Unable to delete Clinical Instructor account."
+        )
       );
     } finally {
       setDeleting(false);
@@ -231,7 +237,8 @@ export function InstructorsPanel({
               Clinical Instructor Accounts
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              CSR-verified faculty authorized for Tier-1 student endorsements
+              CSR-verified faculty authorized to review and endorse student
+              requests
             </p>
           </div>
 
@@ -349,8 +356,8 @@ export function InstructorsPanel({
               </span>
             </SheetTitle>
             <SheetDescription className="text-xs text-[#52525B]">
-              Provision or verify a CNHS Clinical Instructor account for class
-              reservations and Tier-1 student endorsements.
+              Create or verify a CNHS Clinical Instructor account for class
+              reservations and student request endorsements.
             </SheetDescription>
           </SheetHeader>
 
@@ -558,8 +565,8 @@ export function InstructorsPanel({
               <strong className="text-[#18181B]">
                 {deleteTarget?.full_name} ({deleteTarget?.id_number})
               </strong>
-              ? Accounts linked to reservations or borrowing records cannot be
-              deleted and should be deactivated instead.
+              ? Accounts linked to existing reservations or borrowings cannot be
+              deleted. Deactivate the account instead.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
+import { formatOperatingHours } from "@/lib/format";
 import type {
   BorrowerCatalogResponse,
   ReservationRecord,
@@ -514,7 +515,7 @@ export function CiShell({
                   </div>
                   <CardDescription className="text-xs text-[#52525B] tabular-nums">
                     {activeTerm
-                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${activeTerm.operating_hours_start.slice(0, 5)}–${activeTerm.operating_hours_end.slice(0, 5)}`
+                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
                       : "No active academic term configured yet."}
                   </CardDescription>
                 </CardHeader>
@@ -1098,8 +1099,8 @@ export function CiShell({
 
                       <div className="rounded-lg border border-[#BAE6FD] bg-[#E7F2F8] p-3 text-xs text-[#005C8A]">
                         <strong>Direct CSR Routing:</strong> Clinical Instructor
-                        class requests skip Tier-1 CI review and enter{" "}
-                        <strong>Pending CSR Review</strong> directly.
+                        class requests go directly to{" "}
+                        <strong>Pending CSR Review</strong>.
                       </div>
 
                       <Button
@@ -1303,7 +1304,7 @@ export function CiShell({
                       Review Request {selectedRequest.code}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-[#52525B]">
-                      Tier 1 Clinical Instructor Endorsement
+                      Clinical Instructor Endorsement
                     </SheetDescription>
                   </div>
                   <ReservationStatusBadge status={selectedRequest.status} />
@@ -1413,7 +1414,7 @@ export function CiShell({
                 ) : (
                   <div className="space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
                     <p className="font-semibold text-[#18181B]">
-                      Review Audit
+                      Review Summary
                     </p>
                     <p className="text-[#52525B]">
                       CI Reviewed:{" "}

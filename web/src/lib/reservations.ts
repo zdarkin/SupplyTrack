@@ -439,7 +439,7 @@ export async function listHydratedReservations(options: {
   return reservationRows.map((res) => {
     const requester = userMap.get(res.requester_id) ?? {
       id: res.requester_id,
-      id_number: "UNKNOWN",
+      id_number: "-",
       full_name: "Unknown Requester",
       email: "",
       year_level: null,

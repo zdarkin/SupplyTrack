@@ -19,6 +19,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -120,7 +121,9 @@ export function CounterLogbook({
         !data.metrics ||
         !data.clearanceHolds
       ) {
-        throw new Error(data.error ?? "Unable to refresh digital logbook.");
+        throw new UserFacingError(
+          data.error ?? "Unable to refresh digital logbook."
+        );
       }
       setBorrowings(data.borrowings);
       setMetrics(data.metrics);
@@ -128,7 +131,10 @@ export function CounterLogbook({
       router.refresh();
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : "Unable to refresh logbook."
+        getSafeErrorMessage(
+          err,
+          "Unable to refresh the Counter Logbook. Please try again."
+        )
       );
     } finally {
       setLoading(false);
@@ -503,7 +509,7 @@ export function CounterLogbook({
                       aria-hidden="true"
                     />
                     <p className="mt-2 text-sm font-semibold text-[#18181B]">
-                      No matching borrowing records
+                      No matching borrowings
                     </p>
                     <p className="mt-1 text-xs text-[#52525B]">
                       Release equipment from Scan &amp; Checkout or clear the
@@ -692,7 +698,7 @@ export function CounterLogbook({
                 <div className="flex items-center justify-between gap-2 pr-8">
                   <div>
                     <SheetTitle className="font-serif text-lg font-bold text-[#18181B] tabular-nums">
-                      Transaction {selectedTx.code}
+                      Borrowing {selectedTx.code}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-[#52525B]">
                       Processed by {selectedTx.processed_by_name}

@@ -17,6 +17,11 @@ function createPool(): Pool {
     uri: databaseUrl,
     waitForConnections: true,
     connectionLimit: 10,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    maxIdle: 2,
+    idleTimeout: 20000,
+    connectTimeout: 15000,
   });
 }
 

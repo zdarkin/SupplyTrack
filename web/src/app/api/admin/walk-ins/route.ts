@@ -4,7 +4,10 @@ import { db, walkInBorrowers } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { listWalkInBorrowers } from "@/lib/borrowings";
 import { isDuplicateKeyError } from "@/lib/db-errors";
-import { walkInBorrowerSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  walkInBorrowerSchema,
+} from "@/lib/validations";
 
 export async function GET(request: Request) {
   const auth = await requireRole(["CSR Custodian"]);
@@ -38,9 +41,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the walk-in borrower details.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the Walk-in Borrower details."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

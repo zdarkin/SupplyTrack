@@ -91,7 +91,7 @@ export async function requireRole(
   if (!user) {
     return {
       errorResponse: NextResponse.json(
-        { error: "Authentication required. Please sign in." },
+        { error: "Session expired. Sign in again." },
         { status: 401 }
       ),
     };
@@ -100,7 +100,7 @@ export async function requireRole(
   if (!allowedRoles.includes(user.role)) {
     return {
       errorResponse: NextResponse.json(
-        { error: "You do not have permission to access this resource." },
+        { error: "You do not have permission to perform this action." },
         { status: 403 }
       ),
     };

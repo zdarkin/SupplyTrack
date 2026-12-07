@@ -10,7 +10,10 @@ import {
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
-import { updateInstructorSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  updateInstructorSchema,
+} from "@/lib/validations";
 
 function parsePositiveId(raw: string): number | null {
   const num = Number(raw);
@@ -67,9 +70,10 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the Clinical Instructor fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the Clinical Instructor fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -102,7 +106,9 @@ export async function PATCH(
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       return NextResponse.json(
-        { error: "A user with this Faculty ID or email already exists." },
+        {
+          error: "An account with this Faculty ID or HTU email already exists.",
+        },
         { status: 409 }
       );
     }
@@ -166,7 +172,7 @@ export async function DELETE(
       return NextResponse.json(
         {
           error:
-            "Cannot delete this Clinical Instructor because reservations or borrowing records reference them. Set their status to Inactive instead.",
+            "Cannot delete this Clinical Instructor because they are linked to existing reservations or borrowings. Set their status to Inactive instead.",
         },
         { status: 409 }
       );

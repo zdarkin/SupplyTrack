@@ -25,6 +25,11 @@ import {
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
+import {
+  UserFacingError,
+  formatOperatingHours,
+  getSafeErrorMessage,
+} from "@/lib/format";
 import type {
   BorrowerCatalogResponse,
   CatalogProcedureBundle,
@@ -195,14 +200,17 @@ export function StudentShell({
         error?: string;
       };
       if (!response.ok || !data.procedures) {
-        throw new Error(data.error ?? "Unable to update curriculum filter.");
+        throw new UserFacingError(
+          data.error ?? "Unable to update curriculum filter."
+        );
       }
       setCatalog(data);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to load procedure bundles."
+        getSafeErrorMessage(
+          error,
+          "Unable to load Clinical Procedures. Please try again."
+        )
       );
       setShowAllLevels(!nextShowAll);
     } finally {
@@ -584,7 +592,7 @@ export function StudentShell({
                   </div>
                   <CardDescription className="text-xs text-[#52525B] tabular-nums">
                     {activeTerm
-                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${activeTerm.operating_hours_start.slice(0, 5)}–${activeTerm.operating_hours_end.slice(0, 5)}`
+                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
                       : "No active academic term configured yet."}
                   </CardDescription>
                 </CardHeader>
@@ -1262,7 +1270,7 @@ export function StudentShell({
                               {res.approved_by?.full_name ??
                                 (res.status === "Pending CSR Review"
                                   ? "In CSR Queue"
-                                  : "Awaiting Tier 1")}
+                                  : "Waiting for Clinical Instructor")}
                             </span>
                           </div>
                         </div>
@@ -1507,8 +1515,8 @@ export function StudentShell({
                           <span className="truncate">{item.item_name}</span>
                         </p>
                         <p className="mt-0.5 pl-5 text-[11px] text-[#52525B] tabular-nums">
-                          {item.sku_code} &bull; {item.available_quantity} live
-                          avail
+                          {item.sku_code} &bull; {item.available_quantity}{" "}
+                          available
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">

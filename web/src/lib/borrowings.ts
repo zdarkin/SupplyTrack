@@ -454,7 +454,7 @@ export async function listHydratedBorrowings(options?: {
       borrower_name:
         walkInUser?.full_name ?? registeredUser?.full_name ?? "Unknown Borrower",
       borrower_id_number:
-        walkInUser?.id_number ?? registeredUser?.id_number ?? "N/A",
+        walkInUser?.id_number ?? registeredUser?.id_number ?? "-",
       borrower_email: registeredUser?.email ?? null,
       borrower_department:
         walkInUser?.department ?? registeredUser?.department ?? null,

@@ -90,7 +90,7 @@ export default function StudentSignupPage() {
                 SUPPLYTRACK &bull; CNHS STUDENT PORTAL
               </p>
             </div>
-            <HtuSeal className="h-16 w-16" />
+            <HtuSeal priority className="h-16 w-16" />
           </div>
         </header>
 

@@ -4,7 +4,10 @@ import { academicTerms, db } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { listTerms, normalizeSqlTime } from "@/lib/terms-procedures";
-import { academicTermSchema } from "@/lib/validations";
+import {
+  academicTermSchema,
+  getFirstValidationMessage,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole(["CSR Custodian"]);
@@ -36,9 +39,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the academic term fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the academic term fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

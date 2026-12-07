@@ -38,8 +38,8 @@ export default async function HomePage() {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <HtuSeal className="h-14 w-14" />
-                <CnhsSeal className="h-14 w-14" />
+                <HtuSeal priority className="h-14 w-14" />
+                <CnhsSeal priority className="h-14 w-14" />
               </div>
             </div>
           </div>

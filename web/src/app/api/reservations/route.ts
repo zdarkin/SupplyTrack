@@ -10,6 +10,7 @@ import {
   users,
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
+import { formatShortDate } from "@/lib/format";
 import {
   createNotification,
   getActiveCsrCustodians,
@@ -22,7 +23,10 @@ import {
   getLocalTodayIso,
   listHydratedReservations,
 } from "@/lib/reservations";
-import { submitReservationRequestSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  submitReservationRequestSchema,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole([
@@ -146,9 +150,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the reservation request fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review your reservation details and try again."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -276,7 +281,7 @@ export async function POST(request: Request) {
         notification_type: "RESERVATION_SUBMITTED_CI",
         channel: "Both",
         emailSubject: `SupplyTrack: Student Request ${code} Pending Your Review`,
-        message: `${auth.user.full_name} (${auth.user.id_number}) submitted ${code} for ${subjectLabel} on ${input.reserved_date} (${input.time_slot}). Review and endorse or decline in your CI Queue.`,
+        message: `${auth.user.full_name} (${auth.user.id_number}) submitted ${code} for ${subjectLabel} on ${formatShortDate(input.reserved_date)} (${input.time_slot}). Review and endorse or decline in your CI Queue.`,
       });
 
       const [hydrated] = await listHydratedReservations({
@@ -335,7 +340,7 @@ export async function POST(request: Request) {
           notification_type: "RESERVATION_SUBMITTED_CSR",
           channel: "Both" as const,
           emailSubject: `SupplyTrack: Direct CI Class Request ${code}`,
-          message: `${auth.user.full_name} submitted direct class reservation ${code} (${classSection}) for ${subjectLabel} on ${input.reserved_date} (${input.time_slot}).`,
+          message: `${auth.user.full_name} submitted direct class reservation ${code} (${classSection}) for ${subjectLabel} on ${formatShortDate(input.reserved_date)} (${input.time_slot}).`,
         }))
       );
     }

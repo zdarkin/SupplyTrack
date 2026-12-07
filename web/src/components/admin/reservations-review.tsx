@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type {
   CsrReservationCounts,
   ReservationRecord,
@@ -86,16 +87,19 @@ export function ReservationsReview({
         error?: string;
       };
       if (!response.ok || !data.reservations || !data.counts) {
-        throw new Error(data.error ?? "Unable to load reservations queue.");
+        throw new UserFacingError(
+          data.error ?? "Unable to load reservations right now."
+        );
       }
       setReservations(data.reservations);
       setCounts(data.counts);
       router.refresh();
     } catch (err) {
       setLoadError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load reservations queue."
+        getSafeErrorMessage(
+          err,
+          "Unable to load reservations right now. Please try again."
+        )
       );
     } finally {
       setLoading(false);
@@ -240,7 +244,7 @@ export function ReservationsReview({
               {counts.pending_csr}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              Ready for Tier 2 decision
+              Ready for CSR Custodian decision
             </p>
           </div>
           <div className="p-4">
@@ -251,7 +255,7 @@ export function ReservationsReview({
               {counts.waiting_ci}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              In Tier 1 faculty queue
+              Waiting for Clinical Instructor endorsement
             </p>
           </div>
           <div className="p-4">
@@ -548,7 +552,7 @@ export function ReservationsReview({
                   </div>
                   <Badge className="bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]">
                     {selected.status === "Pending CSR Review"
-                      ? "Tier 2 Final"
+                      ? "Final CSR Review"
                       : selected.status}
                   </Badge>
                 </div>
@@ -633,8 +637,8 @@ export function ReservationsReview({
                     </p>
                     <p className="mt-1">
                       Class Section:{" "}
-                      <strong>{selected.class_section ?? "—"}</strong>. Skipped
-                      Tier-1 CI review per CNHS workflow.
+                      <strong>{selected.class_section ?? "—"}</strong>. Sent
+                      directly to the CSR Custodian for class-section approval.
                     </p>
                   </div>
                 )}
@@ -673,8 +677,9 @@ export function ReservationsReview({
                             {item.item_name}
                           </p>
                           <p className="text-[11px] text-[#52525B] tabular-nums">
-                            {item.sku_code} &bull; Live {item.available_quantity}{" "}
-                            &bull; Same-day committed {item.committed_same_day}
+                            {item.sku_code} &bull; {item.available_quantity} in
+                            stock &bull; {item.committed_same_day} reserved
+                            today
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
@@ -727,7 +732,7 @@ export function ReservationsReview({
                 ) : (
                   <div className="space-y-1.5 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
                     <p className="font-bold text-[#18181B]">
-                      Final CSR Decision Audit
+                      CSR Custodian Decision
                     </p>
                     <p className="text-[#52525B]">
                       Processed by:{" "}

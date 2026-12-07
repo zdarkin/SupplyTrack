@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, roles, users } from "@/db";
 import { setSessionCookie } from "@/lib/auth/server";
 import { getRoleHomePath } from "@/lib/auth/session";
-import { loginSchema } from "@/lib/validations";
+import { getFirstValidationMessage, loginSchema } from "@/lib/validations";
 
 const loginRequestSchema = loginSchema.extend({
   portal: z.enum(["admin", "portal"]).optional().default("portal"),
@@ -18,9 +18,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Enter your institutional ID or HTU email and password.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Enter your institutional ID or HTU email and password."
+          ),
         },
         { status: 400 }
       );

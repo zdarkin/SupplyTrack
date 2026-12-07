@@ -12,6 +12,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AcademicTerm } from "@/db/schema";
+import {
+  UserFacingError,
+  formatShortDate,
+  formatTime12Hour,
+  getSafeErrorMessage,
+} from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,15 +54,6 @@ interface TermFormState {
   operating_hours_end: string;
   is_active: boolean;
   reservation_intake_open: boolean;
-}
-
-function formatTime12Hour(sqlTime: string): string {
-  const [hhStr, mmStr] = sqlTime.split(":");
-  const hh = Number(hhStr);
-  if (Number.isNaN(hh)) return sqlTime;
-  const suffix = hh >= 12 ? "PM" : "AM";
-  const hour12 = hh % 12 === 0 ? 12 : hh % 12;
-  return `${String(hour12).padStart(2, "0")}:${mmStr ?? "00"} ${suffix}`;
 }
 
 function toInputTime(sqlTime: string): string {
@@ -148,7 +145,9 @@ export function TermsPanel({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to update intake toggle.");
+        throw new UserFacingError(
+          data.error ?? "Unable to update reservation intake status."
+        );
       }
       toast.success(
         nextState
@@ -158,9 +157,7 @@ export function TermsPanel({
       await onRefresh();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to toggle reservation intake."
+        getSafeErrorMessage(error, "Unable to update reservation intake status.")
       );
     } finally {
       setTogglingIntake(false);
@@ -177,16 +174,14 @@ export function TermsPanel({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to activate term.");
+        throw new UserFacingError(data.error ?? "Unable to activate term.");
       }
       toast.success(
         `AY ${term.school_year} Trimester ${term.trimester} is now the active academic term.`
       );
       await onRefresh();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to activate term."
-      );
+      toast.error(getSafeErrorMessage(error, "Unable to activate term."));
     } finally {
       setActivatingId(null);
     }
@@ -222,7 +217,9 @@ export function TermsPanel({
 
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to save academic term.");
+        throw new UserFacingError(
+          data.error ?? "Unable to save academic term."
+        );
       }
 
       toast.success(
@@ -234,7 +231,7 @@ export function TermsPanel({
       await onRefresh();
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : "Unable to save academic term."
+        getSafeErrorMessage(error, "Unable to save academic term.")
       );
     } finally {
       setSaving(false);
@@ -250,7 +247,9 @@ export function TermsPanel({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to delete academic term.");
+        throw new UserFacingError(
+          data.error ?? "Unable to delete academic term."
+        );
       }
       toast.success(
         `Deleted AY ${deleteTarget.school_year} Trimester ${deleteTarget.trimester}.`
@@ -259,9 +258,7 @@ export function TermsPanel({
       await onRefresh();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete academic term."
+        getSafeErrorMessage(error, "Unable to delete academic term.")
       );
     } finally {
       setDeleting(false);
@@ -274,7 +271,7 @@ export function TermsPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[#18181B]">
-              Active Academic Term (academic_terms)
+              Active Academic Term
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Controls default student procedure visibility across Levels I to
@@ -335,7 +332,8 @@ export function TermsPanel({
               <div>
                 <p className="text-xs font-medium text-[#52525B]">Date Range</p>
                 <p className="mt-0.5 text-sm font-semibold text-[#18181B] tabular-nums">
-                  {activeTerm.start_date} &ndash; {activeTerm.end_date}
+                  {formatShortDate(activeTerm.start_date)} &ndash;{" "}
+                  {formatShortDate(activeTerm.end_date)}
                 </p>
               </div>
               <div>
@@ -417,7 +415,8 @@ export function TermsPanel({
                       AY {term.school_year} &bull; Trimester {term.trimester}
                     </td>
                     <td className="px-3 py-2.5 text-[#3F4756] tabular-nums">
-                      {term.start_date} to {term.end_date}
+                      {formatShortDate(term.start_date)} &ndash;{" "}
+                      {formatShortDate(term.end_date)}
                     </td>
                     <td className="px-3 py-2.5 text-[#3F4756] tabular-nums">
                       {formatTime12Hour(term.operating_hours_start)} &ndash;{" "}

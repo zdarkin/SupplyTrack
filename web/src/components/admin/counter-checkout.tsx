@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { InventoryItem } from "@/db";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type {
   BorrowingTransactionRecord,
   CounterBorrowerSummary,
@@ -190,7 +191,9 @@ export function CounterCheckout({
           error?: string;
         };
         if (!response.ok) {
-          throw new Error(data.error ?? "Unable to search borrower directory.");
+          throw new UserFacingError(
+            data.error ?? "Unable to search borrowers right now."
+          );
         }
         setLookupResult(data);
 
@@ -214,7 +217,10 @@ export function CounterCheckout({
         }
       } catch (err) {
         setLookupError(
-          err instanceof Error ? err.message : "Borrower lookup failed."
+          getSafeErrorMessage(
+            err,
+            "Unable to search borrowers right now. Please try again."
+          )
         );
       } finally {
         setSearchingBorrower(false);
@@ -508,8 +514,9 @@ export function CounterCheckout({
             Webcam QR Scanner &amp; Counter Checkout
           </h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
-            Scan a Student or Clinical Instructor QR pass, or release equipment
-            to a Walk-In borrower with atomic stock deduction.
+            Scan a Nursing Student or Clinical Instructor QR pass, or release
+            equipment to a Walk-in Borrower and update available stock
+            immediately.
           </p>
         </div>
 
@@ -717,7 +724,7 @@ export function CounterCheckout({
                         lookupResult.activeBorrowings.length > 0 ? (
                           <div className="mt-3 space-y-1.5 rounded-lg border border-[#E2E8F0] bg-white p-2.5 text-xs">
                             <p className="font-semibold text-[#3F4756]">
-                              Existing Unreturned / Hold Records:
+                              Existing Unreturned Borrowings &amp; Holds:
                             </p>
                             {lookupResult.activeBorrowings.map((tx) => (
                               <div
@@ -1223,8 +1230,7 @@ export function CounterCheckout({
                                 ok ? "text-[#52525B]" : "font-semibold text-[#991B1B]"
                               }`}
                             >
-                              {row.sku_code} &bull; {avail} live avail (
-                              {cond})
+                              {row.sku_code} &bull; {avail} available ({cond})
                             </p>
                           </div>
 

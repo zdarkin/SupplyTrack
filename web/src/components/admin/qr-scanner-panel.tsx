@@ -10,8 +10,31 @@ import {
   Search,
   Upload,
 } from "lucide-react";
+import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+function formatScannedLabel(raw: string): {
+  display: string;
+  inputValue: string;
+} {
+  const parsed = parseBorrowerQrPayload(raw);
+  if (parsed.kind === "reservation") {
+    const resCode = `#RES-${String(parsed.reservationId).padStart(4, "0")}`;
+    return {
+      display: `${resCode} · ${parsed.idNumber}`,
+      inputValue: resCode,
+    };
+  }
+  if (parsed.kind === "user") {
+    return { display: parsed.idNumber, inputValue: parsed.idNumber };
+  }
+  if (parsed.kind === "reservation_code") {
+    const resCode = `#RES-${String(parsed.reservationId).padStart(4, "0")}`;
+    return { display: resCode, inputValue: resCode };
+  }
+  return { display: parsed.query, inputValue: parsed.query };
+}
 
 interface BarcodeDetectorLike {
   detect(source: ImageBitmapSource): Promise<Array<{ rawValue?: string }>>;
@@ -66,8 +89,9 @@ export function QrScannerPanel({
     (decoded: string) => {
       const cleaned = decoded.trim();
       if (!cleaned) return;
-      setLastScannedCode(cleaned);
-      setManualQuery(cleaned);
+      const formatted = formatScannedLabel(cleaned);
+      setLastScannedCode(formatted.display);
+      setManualQuery(formatted.inputValue);
       stopCamera();
       onLookup(cleaned);
     },
@@ -81,7 +105,7 @@ export function QrScannerPanel({
       !navigator.mediaDevices?.getUserMedia
     ) {
       setCameraError(
-        "Webcam access is unavailable in this browser context. Use QR image upload or manual ID lookup below."
+        "Webcam access is unavailable in this browser. Upload a QR screenshot or enter the borrower ID below."
       );
       return;
     }
@@ -215,7 +239,7 @@ export function QrScannerPanel({
 
       handleDecodedValue(decoded.data);
     } catch {
-      setCameraError("Could not decode the selected image file.");
+      setCameraError("Could not read the selected image. Try a clearer screenshot.");
     }
   }
 
@@ -302,7 +326,7 @@ export function QrScannerPanel({
               className="h-8 border-[#52525B] bg-[#18181B] text-xs font-medium text-[#E0F2FE] hover:bg-[#3F3F46] hover:text-white"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Decode QR Image</span>
+              <span>Upload QR Image</span>
             </Button>
           </div>
 
@@ -328,8 +352,7 @@ export function QrScannerPanel({
         <form onSubmit={handleManualSubmit} className="flex gap-2">
           <div className="relative flex-1">
             <label htmlFor="counter-borrower-lookup" className="sr-only">
-              Look up borrower by ID number, QR payload, reservation code, or
-              name
+              Look up borrower by ID number, QR code, reservation code, or name
             </label>
             <Search
               className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#52525B]"

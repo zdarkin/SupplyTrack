@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, reservations } from "@/db";
 import { requireRole } from "@/lib/auth/server";
+import { formatShortDate } from "@/lib/format";
 import {
   createNotification,
   getActiveCsrCustodians,
@@ -11,7 +12,10 @@ import {
   formatReservationCode,
   listHydratedReservations,
 } from "@/lib/reservations";
-import { reviewReservationSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  reviewReservationSchema,
+} from "@/lib/validations";
 
 interface RouteContext {
   params: { id: string };
@@ -37,9 +41,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please check your review decision and remarks.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please check your review decision and remarks."
+          ),
         },
         { status: 400 }
       );
@@ -116,7 +121,7 @@ export async function POST(request: Request, context: RouteContext) {
             notification_type: "RESERVATION_CI_APPROVED",
             channel: "Both" as const,
             emailSubject: `SupplyTrack: ${code} Ready for CSR Final Review`,
-            message: `${auth.user.full_name} endorsed student reservation ${code} (${existing.reserved_date}, ${existing.time_slot}). Ready for CSR Custodian approval.${remarksNote}`,
+            message: `${auth.user.full_name} endorsed student reservation ${code} (${formatShortDate(existing.reserved_date)}, ${existing.time_slot}). Ready for CSR Custodian approval.${remarksNote}`,
           }))
         );
       }

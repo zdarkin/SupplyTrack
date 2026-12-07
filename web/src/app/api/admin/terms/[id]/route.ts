@@ -4,7 +4,10 @@ import { academicTerms, db, reservations } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { normalizeSqlTime } from "@/lib/terms-procedures";
-import { updateAcademicTermSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  updateAcademicTermSchema,
+} from "@/lib/validations";
 
 function parsePositiveId(raw: string): number | null {
   const num = Number(raw);
@@ -44,9 +47,10 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the academic term fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the academic term fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

@@ -29,10 +29,27 @@ export const notificationChannelSchema = z.enum(NOTIFICATION_CHANNELS);
 const positiveIntId = z.coerce.number().int().positive();
 const dateStringSchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format.");
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date.");
 const timeStringSchema = z
   .string()
-  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Use HH:MM or HH:MM:SS format.");
+  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Select a valid time.");
+
+export function getFirstValidationMessage(
+  error: z.ZodError,
+  fallback = "Please check the entered details and try again."
+): string {
+  const msg = error.issues[0]?.message?.trim();
+  if (!msg) return fallback;
+  if (
+    /^(Expected|Invalid input|Required|Invalid enum|Invalid type|Invalid date|Invalid string|String must contain|Number must be)/i.test(
+      msg
+    ) ||
+    /\b[a-z]+_[a-z_]+\b/.test(msg)
+  ) {
+    return fallback;
+  }
+  return msg;
+}
 
 // 1. Roles
 export const roleSchema = z.object({
@@ -63,7 +80,7 @@ export const createUserSchema = z
     if (data.role_name === "Nursing Student" && !data.year_level) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Nursing Student accounts require a year_level (1 to 4).",
+        message: "Nursing Student accounts require a Year Level (1 to 4).",
         path: ["year_level"],
       });
     }
@@ -164,14 +181,14 @@ export const academicTermSchema = z
     if (data.end_date <= data.start_date) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "end_date must be after start_date.",
+        message: "End date must be after the start date.",
         path: ["end_date"],
       });
     }
     if (data.operating_hours_end <= data.operating_hours_start) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "operating_hours_end must be after operating_hours_start.",
+        message: "CSR closing time must be after opening time.",
         path: ["operating_hours_end"],
       });
     }
@@ -196,7 +213,7 @@ export const updateAcademicTermSchema = z
     if (data.start_date && data.end_date && data.end_date <= data.start_date) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "end_date must be after start_date.",
+        message: "End date must be after the start date.",
         path: ["end_date"],
       });
     }
@@ -207,7 +224,7 @@ export const updateAcademicTermSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "operating_hours_end must be after operating_hours_start.",
+        message: "CSR closing time must be after opening time.",
         path: ["operating_hours_end"],
       });
     }
@@ -247,7 +264,7 @@ export const inventoryItemSchema = z
     if (data.available_quantity > data.total_quantity) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "available_quantity cannot exceed total_quantity.",
+        message: "Available quantity cannot exceed total quantity.",
         path: ["available_quantity"],
       });
     }
@@ -288,14 +305,14 @@ export const createReservationSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
-            "Clinical Instructor reservations skip CI review and must omit instructor_id.",
+            "Clinical Instructor class requests go directly to the CSR Custodian and do not require an endorsing instructor.",
           path: ["instructor_id"],
         });
       }
       if (!data.class_section) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Clinical Instructor reservations require a class_section.",
+          message: "Enter a class section for Clinical Instructor reservations.",
           path: ["class_section"],
         });
       }
@@ -330,7 +347,7 @@ export const markNotificationsReadSchema = z
     mark_all: z.boolean().optional(),
   })
   .refine((d) => Boolean(d.notification_id) || Boolean(d.mark_all), {
-    message: "Provide notification_id or mark_all.",
+    message: "Select a notification to mark as read.",
   });
 
 // 9. Walk-In Borrowers
@@ -368,8 +385,7 @@ export const createBorrowingTransactionSchema = z
     if (hasRegistered === hasWalkIn) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message:
-          "Provide exactly one of borrower_id or walk_in_borrower_id.",
+        message: "Select either a registered borrower or a Walk-in Borrower.",
         path: ["borrower_id"],
       });
     }
@@ -377,7 +393,7 @@ export const createBorrowingTransactionSchema = z
     if (data.due_at <= borrowedAt) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "due_at must be later than borrowed_at.",
+        message: "Return due time must be later than the checkout time.",
         path: ["due_at"],
       });
     }
@@ -395,7 +411,7 @@ export const returnBorrowingItemSchema = z
     if (data.damaged_quantity > data.quantity) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "damaged_quantity cannot exceed borrowed quantity.",
+        message: "Damaged quantity cannot exceed the borrowed quantity.",
         path: ["damaged_quantity"],
       });
     }
@@ -468,7 +484,7 @@ export const inspectReturnItemSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `Specify damaged_quantity (>= 1) when marking an item as ${data.return_condition}.`,
+        message: `Enter at least 1 affected unit when marking an item as ${data.return_condition}.`,
         path: ["damaged_quantity"],
       });
     }

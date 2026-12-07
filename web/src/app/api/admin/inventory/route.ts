@@ -4,7 +4,10 @@ import { db, inventoryItems } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { listInventoryWithSummary } from "@/lib/inventory";
-import { inventoryItemSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  inventoryItemSchema,
+} from "@/lib/validations";
 
 export async function GET(request: Request) {
   const auth = await requireRole(["CSR Custodian"]);
@@ -42,9 +45,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the apparatus details.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the apparatus details."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

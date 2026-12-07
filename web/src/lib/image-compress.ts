@@ -45,7 +45,12 @@ async function loadImageSource(
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error("Could not decode the selected image."));
+    el.onerror = () =>
+      reject(
+        new Error(
+          "Could not open the selected photo. Please try another image."
+        )
+      );
     el.src = objectUrl;
   });
 
@@ -84,7 +89,9 @@ export async function compressInventoryImage(
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      throw new Error("HTML5 Canvas 2D context is unavailable in this browser.");
+      throw new Error(
+        "Your browser could not process this photo. Please try another image or browser."
+      );
     }
 
     for (const maxDim of dimensionSteps) {
@@ -151,7 +158,9 @@ export async function compressInventoryImage(
     }
 
     if (!bestBlob) {
-      throw new Error("Unable to compress image with HTML5 Canvas.");
+      throw new Error(
+        "Unable to prepare this photo for upload. Please try a different image."
+      );
     }
 
     const ext = bestMime === "image/webp" ? "webp" : "jpg";

@@ -4,7 +4,10 @@ import { borrowingTransactions, db, users, walkInBorrowers } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { listClearanceHoldRecords } from "@/lib/borrowings";
 import { createNotification } from "@/lib/notifications";
-import { updateClearanceSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  updateClearanceSchema,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole(["CSR Custodian"]);
@@ -36,9 +39,10 @@ export async function PATCH(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the clearance update details.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the clearance update details."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

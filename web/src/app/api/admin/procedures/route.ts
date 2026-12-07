@@ -3,7 +3,10 @@ import { clinicalProcedures, db, procedureEquipment } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { listProceduresWithEquipment } from "@/lib/terms-procedures";
-import { clinicalProcedureSchema } from "@/lib/validations";
+import {
+  clinicalProcedureSchema,
+  getFirstValidationMessage,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole(["CSR Custodian"]);
@@ -35,9 +38,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the clinical procedure bundle fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the clinical procedure bundle fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }

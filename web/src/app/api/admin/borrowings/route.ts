@@ -19,7 +19,10 @@ import {
   listHydratedBorrowings,
 } from "@/lib/borrowings";
 import { createNotification } from "@/lib/notifications";
-import { counterCheckoutSchema } from "@/lib/validations";
+import {
+  counterCheckoutSchema,
+  getFirstValidationMessage,
+} from "@/lib/validations";
 
 class CheckoutError extends Error {
   status: number;
@@ -68,9 +71,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the checkout items and due timestamp.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the checkout items and return due date and time."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -142,7 +146,7 @@ export async function POST(request: Request) {
           .limit(1);
 
         if (!walkInRow) {
-          throw new CheckoutError("Walk-in borrower record not found.", 404);
+          throw new CheckoutError("Walk-in Borrower not found.", 404);
         }
         if (walkInRow.status === "Clearance Freeze") {
           throw new CheckoutError(

@@ -5,7 +5,10 @@ import { db, roles, users } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { listInstructors } from "@/lib/terms-procedures";
-import { createInstructorSchema } from "@/lib/validations";
+import {
+  createInstructorSchema,
+  getFirstValidationMessage,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole(["CSR Custodian"]);
@@ -37,9 +40,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the Clinical Instructor account fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the Clinical Instructor account fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -54,7 +58,10 @@ export async function POST(request: Request) {
 
     if (!ciRole) {
       return NextResponse.json(
-        { error: "Clinical Instructor role configuration missing." },
+        {
+          error:
+            "Unable to create the Clinical Instructor account right now. Please try again later.",
+        },
         { status: 500 }
       );
     }
@@ -90,7 +97,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       return NextResponse.json(
-        { error: "A user with this Faculty ID or email already exists." },
+        {
+          error: "An account with this Faculty ID or HTU email already exists.",
+        },
         { status: 409 }
       );
     }

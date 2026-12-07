@@ -11,7 +11,10 @@ import {
 import { requireRole } from "@/lib/auth/server";
 import { formatBorrowingCode, listHydratedBorrowings } from "@/lib/borrowings";
 import { createNotification } from "@/lib/notifications";
-import { inspectReturnSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  inspectReturnSchema,
+} from "@/lib/validations";
 
 class ReturnInspectionError extends Error {
   status: number;
@@ -45,9 +48,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please complete the condition inspection for all borrowed items.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please complete the condition inspection for all borrowed items."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -105,7 +109,7 @@ export async function POST(request: Request, context: RouteContext) {
       for (const dbItem of dbItems) {
         if (!inspectionMap.has(dbItem.id)) {
           throw new ReturnInspectionError(
-            `Inspection record is missing for ${dbItem.item_name}.`,
+            `Condition inspection is missing for ${dbItem.item_name}.`,
             400
           );
         }

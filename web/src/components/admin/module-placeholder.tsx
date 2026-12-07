@@ -12,13 +12,13 @@ import {
 interface ModulePlaceholderProps {
   title: string;
   description: string;
-  sliceLabel: string;
+  statusLabel: string;
 }
 
 export function ModulePlaceholder({
   title,
   description,
-  sliceLabel,
+  statusLabel,
 }: ModulePlaceholderProps) {
   return (
     <div className="mx-auto max-w-4xl">
@@ -32,7 +32,7 @@ export function ModulePlaceholder({
               </span>
             </div>
             <Badge className="bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]">
-              {sliceLabel}
+              {statusLabel}
             </Badge>
           </div>
           <CardTitle className="font-serif text-xl font-bold text-[#18181B]">

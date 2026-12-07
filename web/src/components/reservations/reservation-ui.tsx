@@ -1,6 +1,9 @@
 import React from "react";
 import type { ReservationRecord } from "@/lib/reservations";
+import { formatDateTimeLabel, formatShortDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
+
+export { formatDateTimeLabel, formatShortDate };
 
 export function getReservationStatusBadgeClass(
   status: ReservationRecord["status"]
@@ -28,29 +31,4 @@ export function ReservationStatusBadge({
   status: ReservationRecord["status"];
 }) {
   return <Badge className={getReservationStatusBadgeClass(status)}>{status}</Badge>;
-}
-
-export function formatShortDate(dateIso: string): string {
-  if (!dateIso) return "—";
-  const parts = dateIso.split("-").map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateIso;
-  const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-  return new Intl.DateTimeFormat("en-PH", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(dt);
-}
-
-export function formatDateTimeLabel(iso: string | null): string {
-  if (!iso) return "—";
-  const dt = new Date(iso);
-  if (Number.isNaN(dt.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-PH", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(dt);
 }

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/server";
 import { getUserNotifications, markNotificationsRead } from "@/lib/notifications";
-import { markNotificationsReadSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  markNotificationsReadSchema,
+} from "@/lib/validations";
 
 export async function GET() {
   const auth = await requireRole([
@@ -41,9 +44,10 @@ export async function PATCH(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Provide notification_id or mark_all.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Select a notification to mark as read."
+          ),
         },
         { status: 400 }
       );

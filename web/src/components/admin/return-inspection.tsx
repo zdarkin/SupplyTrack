@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -188,7 +189,9 @@ export function ReturnInspection({
         !data.metrics ||
         !data.clearanceHolds
       ) {
-        throw new Error(data.error ?? "Unable to refresh return queue.");
+        throw new UserFacingError(
+          data.error ?? "Unable to refresh the Return Inspection list."
+        );
       }
       setBorrowings(data.borrowings);
       setMetrics(data.metrics);
@@ -196,7 +199,10 @@ export function ReturnInspection({
       router.refresh();
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Unable to refresh return queue."
+        getSafeErrorMessage(
+          err,
+          "Unable to refresh the Return Inspection list."
+        )
       );
     } finally {
       setLoading(false);
@@ -789,7 +795,7 @@ export function ReturnInspection({
                         aria-hidden="true"
                       />
                       <p className="mt-2 text-sm font-semibold text-[#18181B]">
-                        No records in this view
+                        No borrowings in this view
                       </p>
                       <p className="mt-1 text-xs text-[#52525B]">
                         Borrowed kits awaiting return inspection will appear
@@ -1249,9 +1255,9 @@ export function ReturnInspection({
                     className="mt-0.5 h-4 w-4 accent-[#006CA7]"
                   />
                   <span>
-                    <strong>Settle Damaged Hold transactions:</strong> Mark
-                    linked &ldquo;Damaged Hold&rdquo; records as Returned while
-                    retaining damage metrics for Stock Analytics.
+                    <strong>Settle Damaged Hold borrowings:</strong> Mark linked
+                    &ldquo;Damaged Hold&rdquo; borrowings as Returned while
+                    keeping damage history for Stock Analytics.
                   </span>
                 </label>
 

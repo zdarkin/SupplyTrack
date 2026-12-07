@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("GET /api/admin/borrowers/lookup error:", error);
     return NextResponse.json(
-      { error: "Unable to look up borrower record." },
+      { error: "Unable to search borrowers right now." },
       { status: 500 }
     );
   }

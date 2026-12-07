@@ -103,14 +103,17 @@ export function BorrowerQrPass({
     };
   }, [qrPayload]);
 
-  async function handleCopyPayload() {
+  async function handleCopyCode() {
+    const copyValue = activeReservation
+      ? activeReservation.code
+      : user.id_number;
     try {
-      await navigator.clipboard.writeText(qrPayload);
+      await navigator.clipboard.writeText(copyValue);
       setCopied(true);
-      toast.success(`Copied ${qrPayload}`);
+      toast.success("Counter code copied.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      toast.error("Unable to copy QR payload.");
+      toast.error("Unable to copy counter code.");
     }
   }
 
@@ -181,7 +184,7 @@ export function BorrowerQrPass({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={qrDataUrl}
-                alt={`Scannable CSR counter QR pass for ${user.full_name} (${qrPayload})`}
+                alt={`CSR counter QR pass for ${user.full_name}`}
                 width={208}
                 height={208}
                 className="h-52 w-52 rounded-lg [image-rendering:pixelated]"
@@ -192,7 +195,9 @@ export function BorrowerQrPass({
               </div>
             )}
             <p className="mt-2 font-mono text-[11px] font-semibold text-[#005C8A] tabular-nums">
-              {qrPayload}
+              {activeReservation
+                ? `${activeReservation.code} • ${user.id_number}`
+                : user.id_number}
             </p>
           </div>
 
@@ -200,7 +205,7 @@ export function BorrowerQrPass({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void handleCopyPayload()}
+            onClick={() => void handleCopyCode()}
             className="min-h-9 border-[#CBD5E1] bg-white text-xs font-semibold text-[#3F4756]"
           >
             {copied ? (
@@ -208,7 +213,7 @@ export function BorrowerQrPass({
             ) : (
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{copied ? "Copied Payload" : "Copy Counter Code"}</span>
+            <span>{copied ? "Copied Code" : "Copy Counter Code"}</span>
           </Button>
 
           <div className="w-full space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center">

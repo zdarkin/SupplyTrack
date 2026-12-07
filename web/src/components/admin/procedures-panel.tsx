@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { AlertCircle, Edit3, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type {
   InventoryPickerOption,
   ProcedureBundleWithEquipment,
@@ -156,7 +157,7 @@ export function ProceduresPanel({
     const seen = new Set<number>();
     for (const row of parsedEquipment) {
       if (!row.item_id || Number.isNaN(row.item_id)) {
-        setFormError("Select a valid apparatus for every checklist row.");
+        setFormError("Select a valid apparatus for every checklist item.");
         return;
       }
       if (seen.has(row.item_id)) {
@@ -189,7 +190,9 @@ export function ProceduresPanel({
 
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to save procedure bundle.");
+        throw new UserFacingError(
+          data.error ?? "Unable to save procedure bundle."
+        );
       }
 
       toast.success(
@@ -201,9 +204,7 @@ export function ProceduresPanel({
       await onRefresh();
     } catch (error) {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save procedure bundle."
+        getSafeErrorMessage(error, "Unable to save procedure bundle.")
       );
     } finally {
       setSaving(false);
@@ -219,16 +220,16 @@ export function ProceduresPanel({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to delete procedure bundle.");
+        throw new UserFacingError(
+          data.error ?? "Unable to delete procedure bundle."
+        );
       }
       toast.success(`Deleted "${deleteTarget.procedure_name}".`);
       setDeleteTarget(null);
       await onRefresh();
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete procedure bundle."
+        getSafeErrorMessage(error, "Unable to delete procedure bundle.")
       );
     } finally {
       setDeleting(false);
@@ -244,7 +245,7 @@ export function ProceduresPanel({
               Curriculum Procedure Bundles
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              Sorted by target_year_level &amp; target_trimester
+              Sorted by year level and trimester
             </p>
           </div>
 
@@ -524,7 +525,7 @@ export function ProceduresPanel({
                       {inventoryOptions.map((opt) => (
                         <option key={opt.id} value={String(opt.id)}>
                           {opt.sku_code} &mdash; {opt.item_name} (
-                          {opt.available_quantity} avail)
+                          {opt.available_quantity} available)
                         </option>
                       ))}
                     </select>
@@ -553,7 +554,7 @@ export function ProceduresPanel({
                       variant="outline"
                       disabled={equipmentRows.length <= 1}
                       onClick={() => removeEquipmentRow(index)}
-                      aria-label={`Remove apparatus row ${index + 1}`}
+                      aria-label={`Remove apparatus item ${index + 1}`}
                       className="border-[#CBD5E1] bg-white text-[#991B1B]"
                     >
                       <X className="h-3 w-3" />

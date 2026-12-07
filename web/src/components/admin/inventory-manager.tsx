@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { InventoryItem } from "@/db/schema";
+import {
+  UserFacingError,
+  formatShortDate,
+  getSafeErrorMessage,
+} from "@/lib/format";
 import type { InventorySummary } from "@/lib/inventory";
 import {
   compressInventoryImage,
@@ -156,7 +161,9 @@ export function InventoryManager({
         error?: string;
       };
       if (!response.ok || !data.items || !data.summary) {
-        throw new Error(data.error ?? "Failed to load inventory ledger.");
+        throw new UserFacingError(
+          data.error ?? "Unable to load inventory list."
+        );
       }
       setItems(data.items);
       setSummary(data.summary);
@@ -164,9 +171,7 @@ export function InventoryManager({
       router.refresh();
     } catch (error) {
       setListError(
-        error instanceof Error
-          ? error.message
-          : "Unable to refresh inventory ledger."
+        getSafeErrorMessage(error, "Unable to refresh inventory list.")
       );
     } finally {
       setLoadingList(false);
@@ -259,16 +264,13 @@ export function InventoryManager({
         URL.revokeObjectURL(compressedResult.previewUrl);
       }
       setCompressedResult(result);
-      toast.success(
-        `Compressed photo: ${formatKb(result.originalBytes)} → ${formatKb(
-          result.compressedBytes
-        )}`
-      );
+      toast.success("Apparatus photo is ready to upload.");
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Unable to compress the selected image."
+        getSafeErrorMessage(
+          error,
+          "Unable to prepare the selected photo. Please try a different image."
+        )
       );
     } finally {
       setCompressing(false);
@@ -313,8 +315,9 @@ export function InventoryManager({
           error?: string;
         };
         if (!uploadResponse.ok || !uploadJson.image_url) {
-          throw new Error(
-            uploadJson.error ?? "Failed to upload compressed apparatus image."
+          throw new UserFacingError(
+            uploadJson.error ??
+              "Unable to upload the apparatus photo. Please try again."
           );
         }
         resolvedImageUrl = uploadJson.image_url;
@@ -350,7 +353,9 @@ export function InventoryManager({
       };
 
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to save apparatus record.");
+        throw new UserFacingError(
+          data.error ?? "Unable to save apparatus details."
+        );
       }
 
       toast.success(
@@ -362,9 +367,7 @@ export function InventoryManager({
       await refreshInventory();
     } catch (error) {
       setFormError(
-        error instanceof Error
-          ? error.message
-          : "Unable to save apparatus record."
+        getSafeErrorMessage(error, "Unable to save apparatus details.")
       );
     } finally {
       setSaving(false);
@@ -380,15 +383,13 @@ export function InventoryManager({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to delete apparatus.");
+        throw new UserFacingError(data.error ?? "Unable to delete apparatus.");
       }
       toast.success(`Deleted ${deleteTarget.sku_code}.`);
       setDeleteTarget(null);
       await refreshInventory();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to delete apparatus."
-      );
+      toast.error(getSafeErrorMessage(error, "Unable to delete apparatus."));
     } finally {
       setDeleting(false);
     }
@@ -606,7 +607,7 @@ export function InventoryManager({
                     colSpan={9}
                     className="px-6 py-10 text-center text-sm text-[#52525B]"
                   >
-                    No apparatus records match the current filter.
+                    No apparatus match the current filter.
                   </td>
                 </tr>
               ) : (
@@ -697,7 +698,7 @@ export function InventoryManager({
                                   : "text-[#3F4756]"
                             }
                           >
-                            {item.calibration_due_at}
+                            {formatShortDate(item.calibration_due_at)}
                             {isCalOverdue
                               ? " (Overdue)"
                               : isCalSoon
@@ -705,7 +706,7 @@ export function InventoryManager({
                                 : ""}
                           </span>
                         ) : (
-                          <span className="text-[#52525B]">N/A</span>
+                          <span className="text-[#52525B]">Not set</span>
                         )}
                       </td>
                       <td className="px-2 py-2.5 whitespace-nowrap">
@@ -769,8 +770,8 @@ export function InventoryManager({
               {editingItem ? "Edit Apparatus" : "Add New Apparatus"}
             </SheetTitle>
             <SheetDescription className="text-xs text-[#52525B]">
-              Manage master stock levels, low-stock threshold, calibration
-              date, and compressed reference photo (~100 KB WebP/JPEG).
+              Manage stock counts, low-stock threshold, calibration due date,
+              and apparatus photo.
             </SheetDescription>
           </SheetHeader>
 
@@ -1000,7 +1001,7 @@ export function InventoryManager({
               </label>
             </div>
 
-            {/* HTML5 Canvas Compressed Image Uploader */}
+            {/* Apparatus Image Uploader */}
             <div className="space-y-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <label
@@ -1010,7 +1011,7 @@ export function InventoryManager({
                   Apparatus Reference Photo
                 </label>
                 <span className="text-[11px] text-[#52525B]">
-                  Auto-compressed via HTML5 Canvas (&le;100 KB)
+                  Automatically optimized for fast loading
                 </span>
               </div>
 
@@ -1040,17 +1041,12 @@ export function InventoryManager({
                   {compressing ? (
                     <p className="flex items-center gap-1.5 text-xs text-[#005C8A]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Compressing photo via HTML5 Canvas...</span>
+                      <span>Optimizing photo...</span>
                     </p>
                   ) : compressedResult ? (
                     <p className="text-xs font-medium text-[#166534] tabular-nums">
-                      Ready: {formatKb(compressedResult.originalBytes)} &rarr;{" "}
-                      {formatKb(compressedResult.compressedBytes)} (
-                      {compressedResult.mimeType === "image/webp"
-                        ? "WebP"
-                        : "JPEG"}
-                      , {compressedResult.width}&times;{compressedResult.height}
-                      )
+                      Photo ready to upload (
+                      {formatKb(compressedResult.compressedBytes)})
                     </p>
                   ) : form.image_url ? (
                     <p className="truncate text-xs text-[#52525B]">
@@ -1117,7 +1113,7 @@ export function InventoryManager({
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-serif text-lg font-bold text-[#18181B]">
-              Delete Apparatus Record?
+              Delete Apparatus?
             </DialogTitle>
             <DialogDescription className="text-sm text-[#52525B]">
               Are you sure you want to delete{" "}

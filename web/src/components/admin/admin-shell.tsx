@@ -77,8 +77,8 @@ const ROUTE_TITLES: Record<string, string> = {
   "/admin/inventory": "Master Inventory & Clearance Manager",
   "/admin/terms-procedures":
     "Academic Terms, Clinical Procedures & CI Accounts",
-  "/admin/analytics": "Stock Data Analytics & SES Forecasting",
-  "/admin/sync": "Offline PWA & IndexedDB Sync Queue",
+  "/admin/analytics": "Stock Data Analytics & Shortage Forecasting",
+  "/admin/sync": "Offline Mode & Sync Queue",
 };
 
 export function AdminShell({

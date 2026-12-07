@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, reservations } from "@/db";
 import { requireRole } from "@/lib/auth/server";
+import { formatShortDate } from "@/lib/format";
 import {
   createNotification,
   notifyUsers,
@@ -11,7 +12,10 @@ import {
   formatReservationCode,
   listHydratedReservations,
 } from "@/lib/reservations";
-import { reviewReservationSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  reviewReservationSchema,
+} from "@/lib/validations";
 
 interface RouteContext {
   params: { id: string };
@@ -37,9 +41,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the CSR decision and remarks.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the CSR decision and remarks."
+          ),
         },
         { status: 400 }
       );
@@ -81,12 +86,12 @@ export async function POST(request: Request, context: RouteContext) {
         const names = unavailableItems
           .map(
             (i) =>
-              `${i.item_name} (need ${i.quantity}, live avail ${i.available_quantity})`
+              `${i.item_name} (requested ${i.quantity}, available ${i.available_quantity})`
           )
           .join("; ");
         return NextResponse.json(
           {
-            error: `Cannot approve due to insufficient live inventory: ${names}.`,
+            error: `Cannot approve due to insufficient stock: ${names}.`,
           },
           { status: 409 }
         );
@@ -112,7 +117,7 @@ export async function POST(request: Request, context: RouteContext) {
           notification_type: "RESERVATION_CSR_APPROVED",
           channel: "Both",
           emailSubject: `SupplyTrack: Reservation ${code} Approved`,
-          message: `Your reservation ${code} for ${existing.reserved_date} (${existing.time_slot}) has been approved by the CSR Custodian. Present your personal QR code at the counter during pickup.${remarksNote}`,
+          message: `Your reservation ${code} for ${formatShortDate(existing.reserved_date)} (${existing.time_slot}) has been approved by the CSR Custodian. Present your personal QR code at the counter during pickup.${remarksNote}`,
         },
       ];
 
@@ -123,7 +128,7 @@ export async function POST(request: Request, context: RouteContext) {
           notification_type: "RESERVATION_CSR_APPROVED",
           channel: "In-App",
           emailSubject: `SupplyTrack: Endorsed Request ${code} Approved`,
-          message: `CSR Custodian approved ${existing.requester.full_name}'s request ${code} (${existing.reserved_date}, ${existing.time_slot}).${remarksNote}`,
+          message: `CSR Custodian approved ${existing.requester.full_name}'s request ${code} (${formatShortDate(existing.reserved_date)}, ${existing.time_slot}).${remarksNote}`,
         });
       }
 
@@ -148,7 +153,7 @@ export async function POST(request: Request, context: RouteContext) {
         notification_type: "RESERVATION_CSR_DECLINED",
         channel: "Both",
         emailSubject: `SupplyTrack: Reservation ${code} Declined by CSR`,
-        message: `Your reservation ${code} for ${existing.reserved_date} (${existing.time_slot}) was declined by the CSR Custodian.${remarksNote}`,
+        message: `Your reservation ${code} for ${formatShortDate(existing.reserved_date)} (${existing.time_slot}) was declined by the CSR Custodian.${remarksNote}`,
       });
     }
 

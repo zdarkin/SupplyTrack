@@ -3,9 +3,9 @@ import { ModulePlaceholder } from "@/components/admin/module-placeholder";
 export default function SyncPlaceholderPage() {
   return (
     <ModulePlaceholder
-      title="Offline PWA & IndexedDB Sync Queue"
-      description="Inspect cached offline catalogs, pending chronological FIFO checkout and return mutations in SupplyTrack_Offline_DB, and server sync audit logs."
-      sliceLabel="Scheduled for Slice 4"
+      title="Offline Mode & Sync Queue"
+      description="Review offline equipment availability, pending counter checkouts and returns waiting to sync, and completed sync history."
+      statusLabel="Coming Soon"
     />
   );
 }

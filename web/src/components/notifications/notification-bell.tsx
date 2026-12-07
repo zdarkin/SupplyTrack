@@ -8,6 +8,7 @@ import {
   Mail,
   RefreshCw,
 } from "lucide-react";
+import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type { NotificationItemDto } from "@/lib/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,13 +69,15 @@ export function NotificationBell({
         error?: string;
       };
       if (!response.ok || !data.notifications) {
-        throw new Error(data.error ?? "Unable to load notifications.");
+        throw new UserFacingError(
+          data.error ?? "Unable to load notifications right now."
+        );
       }
       setItems(data.notifications);
       setUnreadCount(data.unreadCount ?? 0);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to load notifications."
+        getSafeErrorMessage(err, "Unable to load notifications right now.")
       );
     } finally {
       setLoading(false);

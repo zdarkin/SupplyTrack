@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div className="space-y-4">
-            <HtuSeal className="h-20 w-20" />
+            <HtuSeal priority className="h-20 w-20" />
             <p className="max-w-sm text-sm leading-relaxed text-[#E0F2FE]">
               Digital Logbook &amp; Stock Analytics System for Nursing
               Department Central Supply Room.
@@ -90,7 +90,7 @@ export default function AdminLoginPage() {
       <section className="flex items-center justify-center bg-[#DCDFE4] px-4 py-10 sm:px-8 lg:col-span-7">
         <div className="w-full max-w-[460px] rounded-2xl border border-[#CBD5E1] bg-white p-7 shadow-sm sm:p-10">
           <div className="flex flex-col items-center text-center">
-            <CnhsSeal className="h-20 w-20" />
+            <CnhsSeal priority className="h-20 w-20" />
             <h2 className="mt-4 font-serif text-2xl font-bold text-[#18181B]">
               CSR Staff Log In
             </h2>
@@ -215,7 +215,7 @@ export default function AdminLoginPage() {
               </Link>
             </p>
             <p className="text-[11px] text-[#52525B]">
-              Secured with bcrypt authentication &amp; HTTP-only session tokens
+              Protected HTU CNHS Central Supply Room staff sign-in
             </p>
           </div>
         </div>

@@ -10,7 +10,10 @@ import {
 import { requireRole } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
 import { cleanupLocalInventoryImage } from "@/lib/inventory";
-import { updateInventoryItemSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  updateInventoryItemSchema,
+} from "@/lib/validations";
 
 function parsePositiveId(raw: string): number | null {
   const num = Number(raw);
@@ -56,9 +59,10 @@ export async function PATCH(
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the apparatus details.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the apparatus details."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -166,14 +170,14 @@ export async function DELETE(
         reasons.push(`${procCount} clinical procedure bundle(s)`);
       }
       if (resCount > 0) {
-        reasons.push(`${resCount} reservation record(s)`);
+        reasons.push(`${resCount} reservation(s)`);
       }
       if (borCount > 0) {
         reasons.push(`${borCount} borrowing transaction(s)`);
       }
       return NextResponse.json(
         {
-          error: `Cannot delete ${existing.sku_code} because it is referenced by ${reasons.join(", ")}.`,
+          error: `Cannot delete ${existing.sku_code} because it is used in ${reasons.join(", ")}.`,
         },
         { status: 409 }
       );

@@ -4,7 +4,10 @@ import { eq, or, sql } from "drizzle-orm";
 import { db, roles, users } from "@/db";
 import { setSessionCookie } from "@/lib/auth/server";
 import { isDuplicateKeyError } from "@/lib/db-errors";
-import { studentSignupSchema } from "@/lib/validations";
+import {
+  getFirstValidationMessage,
+  studentSignupSchema,
+} from "@/lib/validations";
 
 export async function POST(request: Request) {
   try {
@@ -13,9 +16,10 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error:
-            parsed.error.issues[0]?.message ??
-            "Please review the registration fields.",
+          error: getFirstValidationMessage(
+            parsed.error,
+            "Please review the registration fields."
+          ),
           fieldErrors: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
@@ -60,7 +64,10 @@ export async function POST(request: Request) {
 
     if (!studentRole) {
       return NextResponse.json(
-        { error: "Student role configuration is missing in database." },
+        {
+          error:
+            "Account registration is temporarily unavailable. Please contact the CSR Custodian.",
+        },
         { status: 500 }
       );
     }

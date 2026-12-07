@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     if (!(fileEntry instanceof File)) {
       return NextResponse.json(
-        { error: "Upload a compressed WebP or JPEG image file." },
+        { error: "Select an apparatus photo to upload." },
         { status: 400 }
       );
     }
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Compressed image must be larger than 0 bytes and at most 150 KB.",
+            "The photo is empty or too large. Please choose a different image.",
         },
         { status: 400 }
       );
@@ -59,7 +59,10 @@ export async function POST(request: Request) {
       fileEntry.type !== "image/jpeg"
     ) {
       return NextResponse.json(
-        { error: "Only WebP and JPEG images are accepted." },
+        {
+          error:
+            "Please upload a standard image file (JPG, PNG, or WebP).",
+        },
         { status: 400 }
       );
     }
@@ -70,7 +73,10 @@ export async function POST(request: Request) {
 
     if (!detectedExt) {
       return NextResponse.json(
-        { error: "File signature does not match a valid WebP or JPEG image." },
+        {
+          error:
+            "This file does not appear to be a valid image. Please select another photo.",
+        },
         { status: 400 }
       );
     }
