@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { pluralize } from "@/lib/format";
 import {
   AlertCircle,
   BookOpenCheck,
@@ -410,19 +411,19 @@ export function CiShell({
 
   return (
     <main className="min-h-screen bg-[#DCDFE4] sm:py-6">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-hidden bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
         {/* Clinical Instructor Mobile Header */}
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
-                HTU CNHS &bull; Clinical Instructor
+              <p className="text-[11px] font-semibold text-[#8EC5EA]">
+                HTU CNHS Clinical Instructor
               </p>
               <h1 className="mt-1 font-serif text-xl font-bold leading-snug text-white">
                 {user.full_name}
               </h1>
               <p className="mt-0.5 text-xs text-[#E0F2FE] tabular-nums">
-                {user.id_number} &bull;{" "}
+                {user.id_number},{" "}
                 {user.department ?? "College of Nursing and Health Sciences"}
               </p>
             </div>
@@ -445,7 +446,7 @@ export function CiShell({
             </Badge>
             {activeTerm ? (
               <span className="text-[11px] font-medium text-[#E0F2FE] tabular-nums">
-                AY {activeTerm.school_year} &bull; Tri {activeTerm.trimester}
+                AY {activeTerm.school_year}, Tri {activeTerm.trimester}
               </span>
             ) : null}
           </div>
@@ -517,7 +518,7 @@ export function CiShell({
                   </div>
                   <CardDescription className="text-xs text-[#52525B] tabular-nums">
                     {activeTerm
-                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
+                      ? `AY ${activeTerm.school_year}, Trimester ${activeTerm.trimester}, CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
                       : "No active academic term configured yet."}
                   </CardDescription>
                 </CardHeader>
@@ -575,8 +576,8 @@ export function CiShell({
                             `Class Kit (${tx.items.length} apparatus)`}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
-                          Due: {formatDateTimeLabel(tx.due_at)} &bull;{" "}
-                          {tx.total_quantity} unit(s)
+                          Due: {formatDateTimeLabel(tx.due_at)},{" "}
+                          {pluralize(tx.total_quantity, "unit")}
                         </p>
                       </div>
                     ))}
@@ -616,7 +617,7 @@ export function CiShell({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold text-[#18181B]">
-                              {req.requester.full_name} &bull; Level{" "}
+                              {req.requester.full_name}, Level{" "}
                               {req.requester.year_level ?? "—"}
                             </p>
                             <p className="mt-0.5 text-xs font-medium text-[#3F4756]">
@@ -627,7 +628,7 @@ export function CiShell({
                           <ReservationStatusBadge status={req.status} />
                         </div>
                         <p className="text-xs text-[#52525B] tabular-nums">
-                          {req.items.length} items &bull;{" "}
+                          {req.items.length} items,{" "}
                           {formatShortDate(req.reserved_date)}, {req.time_slot}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
@@ -746,7 +747,7 @@ export function CiShell({
                             {req.code}
                           </span>
                           <h3 className="mt-0.5 text-sm font-bold text-[#18181B]">
-                            {req.requester.full_name} &bull; Level{" "}
+                            {req.requester.full_name}, Level{" "}
                             {req.requester.year_level ?? "—"}
                           </h3>
                           <p className="text-[11px] text-[#52525B] tabular-nums">
@@ -761,8 +762,8 @@ export function CiShell({
                           "Ad-Hoc Apparatus Request"}
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
-                        {req.items.length} item(s) ({req.total_quantity} units)
-                        &bull; {formatShortDate(req.reserved_date)} &bull;{" "}
+                        {pluralize(req.items.length, "item")} ({req.total_quantity} units)
+                        , {formatShortDate(req.reserved_date)},{" "}
                         {req.time_slot}
                       </p>
 
@@ -870,7 +871,7 @@ export function CiShell({
                       <div className="st-field space-y-1.5">
                         <label
                           htmlFor="ci-class-section"
-                          className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                          className="block text-xs font-semibold text-[#3F4756]"
                         >
                           Class Section
                         </label>
@@ -889,7 +890,7 @@ export function CiShell({
                       </div>
 
                       <fieldset className="space-y-1.5">
-                        <legend className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <legend className="text-xs font-semibold text-[#3F4756]">
                           Request Type
                         </legend>
                         <div className="grid grid-cols-2 gap-2">
@@ -923,7 +924,7 @@ export function CiShell({
                           <div className="st-field space-y-1.5">
                             <label
                               htmlFor="ci-procedure-select"
-                              className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                              className="block text-xs font-semibold text-[#3F4756]"
                             >
                               Clinical Procedure Bundle
                             </label>
@@ -938,7 +939,7 @@ export function CiShell({
                             >
                               {initialCatalog.procedures.map((proc) => (
                                 <option key={proc.id} value={proc.id}>
-                                  Level {proc.target_year_level} ·{" "}
+                                  Level {proc.target_year_level},{" "}
                                   {proc.procedure_name} ({proc.equipment.length}{" "}
                                   items)
                                 </option>
@@ -984,7 +985,7 @@ export function CiShell({
 
                           {selectedProcedure ? (
                             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                              <p className="text-[11px] font-bold uppercase tracking-wide text-[#52525B] tabular-nums">
+                              <p className="text-[11px] font-bold text-[#52525B] tabular-nums">
                                 Kit Preview ({classDraftItems.length} SKUs for{" "}
                                 {groupSets} set{groupSets === 1 ? "" : "s"})
                               </p>
@@ -1021,7 +1022,7 @@ export function CiShell({
                                     {item.item_name}
                                   </p>
                                   <p className="text-[11px] text-[#52525B] tabular-nums">
-                                    {item.sku_code} &bull;{" "}
+                                    {item.sku_code},{" "}
                                     {item.available_quantity} avail
                                   </p>
                                 </div>
@@ -1060,7 +1061,7 @@ export function CiShell({
                         <div className="st-field space-y-1.5">
                           <label
                             htmlFor="ci-class-date"
-                            className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-xs font-semibold text-[#3F4756]"
                           >
                             Date
                           </label>
@@ -1079,7 +1080,7 @@ export function CiShell({
                         <div className="st-field space-y-1.5">
                           <label
                             htmlFor="ci-class-slot"
-                            className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-xs font-semibold text-[#3F4756]"
                           >
                             Time Slot
                           </label>
@@ -1155,8 +1156,8 @@ export function CiShell({
                               `Ad-Hoc Class Kit (${req.items.length} items)`}
                           </p>
                           <p className="text-xs text-[#52525B] tabular-nums">
-                            {formatShortDate(req.reserved_date)} &bull;{" "}
-                            {req.time_slot} &bull; {req.total_quantity} total
+                            {formatShortDate(req.reserved_date)},{" "}
+                            {req.time_slot}, {req.total_quantity} total
                             units
                           </p>
                           {req.csr_remarks ? (
@@ -1334,7 +1335,7 @@ export function CiShell({
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
                         BS Nursing Level{" "}
-                        {selectedRequest.requester.year_level ?? "—"} &bull; ID{" "}
+                        {selectedRequest.requester.year_level ?? "—"}, ID{" "}
                         {selectedRequest.requester.id_number}
                       </p>
                     </div>
@@ -1351,8 +1352,8 @@ export function CiShell({
                     </Badge>
                   </div>
                   <p className="mt-2.5 text-xs font-medium text-[#3F4756] tabular-nums">
-                    Slot: {formatShortDate(selectedRequest.reserved_date)}{" "}
-                    &bull; {selectedRequest.time_slot}
+                    Slot: {formatShortDate(selectedRequest.reserved_date)},{" "}
+                    {selectedRequest.time_slot}
                   </p>
                 </div>
 

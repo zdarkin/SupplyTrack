@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import { pluralize } from "@/lib/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -492,7 +493,7 @@ export function CounterCheckout({
       const totalUnits = checklist.reduce((sum, row) => sum + row.quantity, 0);
       await enqueueOfflineMutation({
         action_type: "CHECKOUT",
-        summary: `Release ${totalUnits} unit(s) to ${borrowerLabel}`,
+        summary: `Release ${pluralize(totalUnits, "unit")} to ${borrowerLabel}`,
         data: checkoutPayload,
       });
 
@@ -584,7 +585,7 @@ export function CounterCheckout({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+          <h1 className="text-2xl font-bold text-[#18181B]">
             Webcam QR Scanner &amp; Counter Checkout
           </h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
@@ -624,8 +625,7 @@ export function CounterCheckout({
                 {releasedTx.borrower_name}
               </p>
               <p className="mt-0.5 text-xs tabular-nums">
-                {releasedTx.items.length} SKU(s) ({releasedTx.total_quantity}{" "}
-                unit(s)) &bull; Due back{" "}
+                {pluralize(releasedTx.items.length, "item type")}, {pluralize(releasedTx.total_quantity, "unit")}. Due back{" "}
                 {formatDateTimeLabel(releasedTx.due_at)}
               </p>
             </div>
@@ -818,7 +818,7 @@ export function CounterCheckout({
                       {/* Approved Reservations Auto-Load List */}
                       <div className="space-y-2 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#3F4756]">
+                          <p className="flex items-center gap-1.5 text-xs font-bold text-[#3F4756]">
                             <ClipboardList className="h-3.5 w-3.5 text-[#006CA7]" />
                             <span>
                               CSR-Approved Reservations (
@@ -867,8 +867,7 @@ export function CounterCheckout({
                                   </p>
                                   <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
                                     {formatShortDate(res.reserved_date)} &bull;{" "}
-                                    {res.time_slot} &bull; {res.total_quantity}{" "}
-                                    unit(s)
+                                    {res.time_slot} &bull; {pluralize(res.total_quantity, "unit")}
                                   </p>
                                 </button>
                               );
@@ -931,7 +930,7 @@ export function CounterCheckout({
                     >
                       <p
                         id="walkin-register-heading"
-                        className="text-xs font-bold uppercase tracking-wide text-[#3F4756]"
+                        className="text-xs font-bold text-[#3F4756]"
                       >
                         Register Walk-In Borrower
                       </p>
@@ -948,7 +947,7 @@ export function CounterCheckout({
                         <div className="st-field space-y-1">
                           <label
                             htmlFor="walkin-id-number"
-                            className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-[11px] font-semibold text-[#3F4756]"
                           >
                             ID Number
                           </label>
@@ -971,7 +970,7 @@ export function CounterCheckout({
                         <div className="st-field space-y-1">
                           <label
                             htmlFor="walkin-full-name"
-                            className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-[11px] font-semibold text-[#3F4756]"
                           >
                             Full Name
                           </label>
@@ -991,7 +990,7 @@ export function CounterCheckout({
                       </div>
 
                       <fieldset className="space-y-1">
-                        <legend className="text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <legend className="text-[11px] font-semibold text-[#3F4756]">
                           Borrower Type
                         </legend>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -1024,7 +1023,7 @@ export function CounterCheckout({
                         <div className="st-field space-y-1">
                           <label
                             htmlFor="walkin-department"
-                            className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-[11px] font-semibold text-[#3F4756]"
                           >
                             Department / Unit
                           </label>
@@ -1045,7 +1044,7 @@ export function CounterCheckout({
                         <div className="st-field space-y-1">
                           <label
                             htmlFor="walkin-contact"
-                            className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                            className="block text-[11px] font-semibold text-[#3F4756]"
                           >
                             Contact Number
                           </label>
@@ -1196,7 +1195,7 @@ export function CounterCheckout({
                 <div className="space-y-1">
                   <label
                     htmlFor="checkout-procedure-fill"
-                    className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="block text-[11px] font-semibold text-[#3F4756]"
                   >
                     Load Procedure Bundle
                   </label>
@@ -1218,7 +1217,7 @@ export function CounterCheckout({
                 <div className="space-y-1">
                   <label
                     htmlFor="checkout-add-item"
-                    className="block text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="block text-[11px] font-semibold text-[#3F4756]"
                   >
                     Add Individual Apparatus
                   </label>
@@ -1253,7 +1252,7 @@ export function CounterCheckout({
               {/* Checklist Rows */}
               <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#3F4756]">
+                  <p className="text-xs font-bold text-[#3F4756]">
                     Items to Release ({checklist.length})
                   </p>
                   {checklist.length > 0 ? (
@@ -1351,7 +1350,7 @@ export function CounterCheckout({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="checkout-due-at"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Return Due Date &amp; Time
                   </label>

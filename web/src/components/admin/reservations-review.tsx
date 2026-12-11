@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import { pluralize } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -205,7 +206,7 @@ export function ReservationsReview({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+            <h1 className="text-2xl font-bold text-[#18181B]">
               Reservations Review &amp; Two-Tier Approval
             </h1>
             <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
@@ -237,7 +238,7 @@ export function ReservationsReview({
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Pending CSR Review
             </p>
             <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
@@ -248,7 +249,7 @@ export function ReservationsReview({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Waiting on CI
             </p>
             <p className="mt-1 text-2xl font-bold text-[#92400E] tabular-nums">
@@ -259,7 +260,7 @@ export function ReservationsReview({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Approved
             </p>
             <p className="mt-1 text-2xl font-bold text-[#166534] tabular-nums">
@@ -270,7 +271,7 @@ export function ReservationsReview({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Declined / Cancelled
             </p>
             <p className="mt-1 text-2xl font-bold text-[#991B1B] tabular-nums">
@@ -405,25 +406,25 @@ export function ReservationsReview({
             <Table>
               <TableHeader className="bg-[#F8FAFC]">
                 <TableRow>
-                  <TableHead className="w-[105px] text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="w-[105px] text-xs font-semibold text-[#52525B]">
                     Req ID
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-xs font-semibold text-[#52525B]">
                     Requester
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-xs font-semibold text-[#52525B]">
                     Procedure / Items
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-xs font-semibold text-[#52525B]">
                     CI Review
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-xs font-semibold text-[#52525B]">
                     Slot
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-xs font-semibold text-[#52525B]">
                     Stock
                   </TableHead>
-                  <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#52525B]">
+                  <TableHead className="text-right text-xs font-semibold text-[#52525B]">
                     Action
                   </TableHead>
                 </TableRow>
@@ -453,7 +454,7 @@ export function ReservationsReview({
                           "Ad-Hoc Apparatus Request"}
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
-                        {res.items.length} item(s) &bull; {res.total_quantity}{" "}
+                        {pluralize(res.items.length, "item")} &bull; {res.total_quantity}{" "}
                         units &bull;{" "}
                         {res.procedure ? "Bundle" : "Individual"}
                       </p>
@@ -540,7 +541,7 @@ export function ReservationsReview({
               <SheetHeader className="border-b border-[#CBD5E1] bg-white px-6 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
                   <div>
-                    <SheetTitle className="font-serif text-lg font-bold text-[#18181B]">
+                    <SheetTitle className="text-lg font-bold text-[#18181B]">
                       Review {selected.code}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-[#52525B]">
@@ -646,7 +647,7 @@ export function ReservationsReview({
                 {/* Stock Sufficiency Check */}
                 <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#3F4756]">
+                    <p className="text-xs font-bold text-[#3F4756]">
                       Stock Sufficiency Check
                     </p>
                     {selected.stock_sufficient ? (

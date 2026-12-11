@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { pluralize } from "@/lib/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -548,8 +549,8 @@ export function ReturnInspection({
 
       toast.success(
         data.freezeApplied
-          ? `${data.borrowing.code} recorded (${data.restockedTotal ?? 0} unit(s) restocked). Clearance Freeze applied.`
-          : `${data.borrowing.code} returned (${data.restockedTotal ?? 0} usable unit(s) restocked).`
+          ? `${data.borrowing.code} recorded (${data.restockedTotal ?? 0} ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked). Clearance Freeze applied.`
+          : `${data.borrowing.code} returned (${data.restockedTotal ?? 0} usable ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked).`
       );
       setInspectingTx(null);
       await refreshData();
@@ -610,7 +611,7 @@ export function ReturnInspection({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+          <h1 className="text-2xl font-bold text-[#18181B]">
             Return &amp; Condition Inspection
           </h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
@@ -676,19 +677,19 @@ export function ReturnInspection({
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Awaiting Return
             </p>
             <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
               {pendingReturns.length}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {metrics.active_units_out} unit(s) out
+              {pluralize(metrics.active_units_out, "unit")} out
             </p>
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Overdue
             </p>
             <p
@@ -706,7 +707,7 @@ export function ReturnInspection({
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Damaged Holds
             </p>
             <p
@@ -722,7 +723,7 @@ export function ReturnInspection({
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Clearance Freezes
             </p>
             <p
@@ -918,37 +919,37 @@ export function ReturnInspection({
                 <TableRow className="border-b border-[#E2E8F0]">
                   <TableHead
                     scope="col"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Borrowing ID
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Borrower
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Borrowed Items
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Due / Returned
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-xs font-semibold text-[#3F4756]"
                   >
                     Status
                   </TableHead>
                   <TableHead
                     scope="col"
-                    className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="text-right text-xs font-semibold text-[#3F4756]"
                   >
                     Action
                   </TableHead>
@@ -1001,8 +1002,7 @@ export function ReturnInspection({
                             {tx.procedure_name ?? "Counter Apparatus Kit"}
                           </p>
                           <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                            {tx.items.length} SKU(s) &bull; {tx.total_quantity}{" "}
-                            unit(s)
+                            {pluralize(tx.items.length, "item type")}, {pluralize(tx.total_quantity, "unit")}
                             {tx.total_damaged_quantity > 0 ? (
                               <span className="ml-1.5 font-semibold text-[#991B1B]">
                                 &bull; {tx.total_damaged_quantity} damaged/lost
@@ -1073,7 +1073,7 @@ export function ReturnInspection({
               <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
                 <div className="flex items-center justify-between gap-2 pr-8">
                   <div>
-                    <SheetTitle className="font-serif text-lg font-bold text-[#18181B] tabular-nums">
+                    <SheetTitle className="text-lg font-bold text-[#18181B] tabular-nums">
                       Inspect Return {inspectingTx.code}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-[#52525B]">
@@ -1204,7 +1204,7 @@ export function ReturnInspection({
                           disabled={!canSubmitInspection}
                           className="space-y-1.5"
                         >
-                          <legend className="text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]">
+                          <legend className="text-[11px] font-semibold text-[#3F4756]">
                             Return Condition Grade
                           </legend>
                           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -1247,7 +1247,7 @@ export function ReturnInspection({
                             <div className="space-y-1">
                               <label
                                 htmlFor={`damaged-qty-${item.id}`}
-                                className="block text-[11px] font-semibold uppercase tracking-wide text-[#991B1B]"
+                                className="block text-[11px] font-semibold text-[#991B1B]"
                               >
                                 {draft.return_condition} Qty
                               </label>
@@ -1273,13 +1273,13 @@ export function ReturnInspection({
                                 id={`damaged-qty-hint-${item.id}`}
                                 className="text-[10px] text-[#991B1B] tabular-nums"
                               >
-                                Max {item.quantity} unit(s)
+                                Max {pluralize(item.quantity, "unit")}
                               </p>
                             </div>
                             <div className="space-y-1 sm:col-span-2">
                               <label
                                 htmlFor={`notes-${item.id}`}
-                                className="block text-[11px] font-semibold uppercase tracking-wide text-[#991B1B]"
+                                className="block text-[11px] font-semibold text-[#991B1B]"
                               >
                                 Condition Notes
                               </label>
@@ -1301,7 +1301,7 @@ export function ReturnInspection({
                           <div className="space-y-1">
                             <label
                               htmlFor={`notes-${item.id}`}
-                              className="block text-[11px] font-semibold uppercase tracking-wide text-[#52525B]"
+                              className="block text-[11px] font-semibold text-[#52525B]"
                             >
                               Inspection Notes (optional)
                             </label>
@@ -1418,7 +1418,7 @@ export function ReturnInspection({
           {selectedHold ? (
             <>
               <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
-                <SheetTitle className="font-serif text-lg font-bold text-[#18181B]">
+                <SheetTitle className="text-lg font-bold text-[#18181B]">
                   Lift Clearance Freeze
                 </SheetTitle>
                 <SheetDescription className="text-xs text-[#52525B]">

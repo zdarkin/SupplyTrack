@@ -301,7 +301,7 @@ export function ProceduresPanel({
           className="mt-3 overflow-x-auto rounded-lg border border-[#E2E8F0]"
         >
           <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#3F4756]">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semiboldr text-[#3F4756]">
               <tr>
                 <th className="px-3 py-2.5">Procedure Name</th>
                 <th className="px-3 py-2.5">Year</th>
@@ -382,7 +382,7 @@ export function ProceduresPanel({
           className="w-full overflow-y-auto bg-white sm:max-w-lg"
         >
           <SheetHeader className="border-b border-[#E2E8F0] pb-4">
-            <SheetTitle className="font-serif text-xl font-bold text-[#18181B]">
+            <SheetTitle className="text-xl font-bold text-[#18181B]">
               {editingProc
                 ? "Edit Clinical Procedure Bundle"
                 : "New Clinical Procedure Bundle"}
@@ -407,7 +407,7 @@ export function ProceduresPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="proc-name"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Procedure Name
               </label>
@@ -426,7 +426,7 @@ export function ProceduresPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="proc-desc"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Clinical Description
               </label>
@@ -446,7 +446,7 @@ export function ProceduresPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="proc-year"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Target Year Level
                 </label>
@@ -466,7 +466,7 @@ export function ProceduresPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="proc-tri"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Target Trimester
                 </label>
@@ -486,7 +486,7 @@ export function ProceduresPanel({
             {/* Equipment Checklist Builder */}
             <div className="space-y-2.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                <p className="text-xs font-semibold text-[#3F4756]">
                   Standard Equipment Checklist ({equipmentRows.length})
                 </p>
                 <Button
@@ -603,7 +603,7 @@ export function ProceduresPanel({
       >
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-[#18181B]">
+            <DialogTitle className="text-lg font-bold text-[#18181B]">
               Delete Clinical Procedure Bundle?
             </DialogTitle>
             <DialogDescription className="text-sm text-[#52525B]">

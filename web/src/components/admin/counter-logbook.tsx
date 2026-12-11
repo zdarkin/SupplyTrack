@@ -19,7 +19,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
+import { UserFacingError, getSafeErrorMessage, pluralize } from "@/lib/format";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -209,16 +209,20 @@ export function CounterLogbook({
   return (
     <div className="mx-auto max-w-7xl space-y-5">
       {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-[#18181B]">
-            Counter Dashboard &amp; Digital Logbook
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-[#18181B]">
+            Counter logbook
           </h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
-            Live borrowing transactions, approved counter releases, overdue
-            alerts, and borrower clearance holds.
-            {activeTermLabel ? ` · ${activeTermLabel}` : ""}
+            Live borrowings, counter releases, overdue returns, and clearance
+            holds.
           </p>
+          {activeTermLabel ? (
+            <p className="mt-0.5 text-sm text-[#52525B] tabular-nums">
+              {activeTermLabel}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -269,19 +273,19 @@ export function CounterLogbook({
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Active Borrowings
             </p>
             <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
               {metrics.active_borrowings}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {metrics.active_units_out} unit(s) currently out
+              {pluralize(metrics.active_units_out, "unit")} currently out
             </p>
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Overdue Returns
             </p>
             <p
@@ -294,12 +298,12 @@ export function CounterLogbook({
               {metrics.overdue_returns}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              {metrics.damaged_holds} damaged hold(s)
+              {pluralize(metrics.damaged_holds, "damaged hold")}
             </p>
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Clearance Freezes
             </p>
             <p
@@ -317,7 +321,7 @@ export function CounterLogbook({
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Approved Pickups
             </p>
             <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
@@ -332,8 +336,8 @@ export function CounterLogbook({
 
       {/* Search & Filter Toolbar */}
       <Card className="border-[#CBD5E1] bg-white p-4 shadow-sm">
-        <search className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
+        <search className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[240px] flex-1">
               <label htmlFor="logbook-search" className="sr-only">
                 Search borrowing logbook
@@ -348,7 +352,7 @@ export function CounterLogbook({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search #BR- ID, #RES- ID, borrower name/ID, or apparatus..."
+                placeholder="Search by borrowing ID, borrower, or apparatus"
                 className="h-9 border-[#CBD5E1] bg-white pl-9 text-sm text-[#18181B]"
               />
             </div>
@@ -364,7 +368,7 @@ export function CounterLogbook({
               }
               className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-semibold text-[#18181B]"
             >
-              <option value="all">All Borrower Types</option>
+              <option value="all">All borrower types</option>
               <option value="Nursing Student">Nursing Students</option>
               <option value="Clinical Instructor">Clinical Instructors</option>
               <option value="Walk-In">Walk-In Borrowers</option>
@@ -455,37 +459,37 @@ export function CounterLogbook({
               <TableRow className="border-b border-[#E2E8F0]">
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Borrowing ID
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Borrower
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Procedure / Apparatus Kit
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Schedule
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Status
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-right text-xs font-semibold text-[#3F4756]"
                 >
                   Actions
                 </TableHead>
@@ -559,8 +563,7 @@ export function CounterLogbook({
                           {tx.procedure_name ?? "Ad-Hoc Counter Kit"}
                         </p>
                         <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                          {tx.items.length} SKU(s) &bull; {tx.total_quantity}{" "}
-                          unit(s)
+                          {pluralize(tx.items.length, "item type")}, {pluralize(tx.total_quantity, "unit")}
                           {tx.total_damaged_quantity > 0 ? (
                             <span className="ml-1.5 font-semibold text-[#991B1B]">
                               &bull; {tx.total_damaged_quantity} damaged/lost
@@ -653,7 +656,7 @@ export function CounterLogbook({
                 Master Inventory
               </p>
               <p className="text-xs text-[#52525B] tabular-nums">
-                {lowStockCount} low-stock alert(s)
+                {pluralize(lowStockCount, "low-stock alert")}
               </p>
             </div>
           </div>
@@ -697,7 +700,7 @@ export function CounterLogbook({
               <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
                 <div className="flex items-center justify-between gap-2 pr-8">
                   <div>
-                    <SheetTitle className="font-serif text-lg font-bold text-[#18181B] tabular-nums">
+                    <SheetTitle className="text-lg font-bold text-[#18181B] tabular-nums">
                       Borrowing {selectedTx.code}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-[#52525B]">
@@ -841,7 +844,7 @@ export function CounterLogbook({
           className="flex w-full flex-col gap-0 border-l border-[#CBD5E1] bg-[#F8FAFC] p-0 sm:max-w-lg"
         >
           <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
-            <SheetTitle className="font-serif text-lg font-bold text-[#18181B]">
+            <SheetTitle className="text-lg font-bold text-[#18181B]">
               Active Clearance Holds ({clearanceHolds.length})
             </SheetTitle>
             <SheetDescription className="text-xs text-[#52525B]">

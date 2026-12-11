@@ -72,7 +72,7 @@ export function TermsProceduresWorkspace({
     <div className="mx-auto max-w-7xl space-y-5">
       {/* Header matching Figma Admin 6 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+        <h1 className="text-2xl font-bold text-[#18181B]">
           Academic Terms, Clinical Procedures &amp; CI Accounts
         </h1>
 

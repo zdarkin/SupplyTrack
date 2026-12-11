@@ -165,7 +165,7 @@ function AdminShellInner({
 
   const renderGroup = (label: string, items: NavItem[]) => (
     <SidebarGroup>
-      <SidebarGroupLabel className="px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8EC5EA]">
+      <SidebarGroupLabel className="px-3 text-[11px] font-semibold text-[#8EC5EA]">
         {label}
       </SidebarGroupLabel>
       <SidebarGroupContent>
@@ -229,7 +229,7 @@ function AdminShellInner({
                 SupplyTrack
               </p>
               <p className="truncate text-[11px] font-medium text-[#8EC5EA]">
-                HTU CNHS &bull; CSR Desk
+                HTU CNHS CSR Desk
               </p>
             </div>
           </Link>
@@ -290,11 +290,10 @@ function AdminShellInner({
                       : "border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] tabular-nums hover:bg-[#FEF3C7]"
                   }
                 >
-                  AY {activeTerm.school_year} &bull; Tri {activeTerm.trimester}{" "}
-                  &bull;{" "}
+                  AY {activeTerm.school_year}, Trimester {activeTerm.trimester}:{" "}
                   {activeTerm.reservation_intake_open
-                    ? "Intake Open"
-                    : "Intake Closed"}
+                    ? "intake open"
+                    : "intake closed"}
                 </Badge>
               </Link>
             ) : (
@@ -310,7 +309,7 @@ function AdminShellInner({
                   <CloudOff className="h-3 w-3" />
                   <span>
                     {pendingCount > 0
-                      ? `Offline · ${pendingCount} Queued`
+                      ? `Offline, ${pendingCount} queued`
                       : "Offline Mode"}
                   </span>
                 </Badge>

@@ -76,7 +76,7 @@ export default function StudentSignupPage() {
             className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-[#E0F2FE] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Log In</span>
+            <span>Back to sign in</span>
           </Link>
 
           <div className="mt-4 flex items-start justify-between gap-4">
@@ -86,8 +86,8 @@ export default function StudentSignupPage() {
                 <br />
                 Account
               </h1>
-              <p className="mt-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
-                SUPPLYTRACK &bull; CNHS STUDENT PORTAL
+              <p className="mt-2.5 text-sm text-[#8EC5EA]">
+                For CNHS nursing students
               </p>
             </div>
             <HtuSeal priority className="h-16 w-16" />
@@ -111,7 +111,7 @@ export default function StudentSignupPage() {
               <div className="st-field space-y-1.5">
                 <label
                   htmlFor="signup-student-id"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Student ID
                 </label>
@@ -138,7 +138,7 @@ export default function StudentSignupPage() {
               <div className="st-field space-y-1.5">
                 <label
                   htmlFor="signup-year-level"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Year Level (1&ndash;4)
                 </label>
@@ -161,7 +161,7 @@ export default function StudentSignupPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="signup-full-name"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Full Name
               </label>
@@ -187,7 +187,7 @@ export default function StudentSignupPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="signup-email"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 HTU Email
               </label>
@@ -213,7 +213,7 @@ export default function StudentSignupPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="signup-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Password
               </label>
@@ -279,7 +279,7 @@ export default function StudentSignupPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="h-12 w-full rounded-full bg-[#0070A8] text-base font-semibold text-white hover:bg-[#005C8A]"
+              className="h-12 w-full rounded-xl bg-[#0070A8] text-base font-semibold text-white hover:bg-[#005C8A]"
             >
               {submitting ? (
                 <>

@@ -402,7 +402,7 @@ export function InventoryManager({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+          <h1 className="text-2xl font-bold text-[#18181B]">
             Master Inventory &amp; Condition Ledger
           </h1>
           <Badge className="border border-[#CBD5E1] bg-white text-[#3F4756] tabular-nums hover:bg-white">
@@ -424,7 +424,7 @@ export function InventoryManager({
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Total Tracked SKUs
             </p>
             <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
@@ -432,7 +432,7 @@ export function InventoryManager({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Low Stock Alerts
             </p>
             <p
@@ -444,7 +444,7 @@ export function InventoryManager({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Calibration Due (&le;30d)
             </p>
             <p
@@ -458,7 +458,7 @@ export function InventoryManager({
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Condition Holds
             </p>
             <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
@@ -561,7 +561,7 @@ export function InventoryManager({
           className="mt-4 overflow-x-auto rounded-lg border border-[#E2E8F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
         >
           <table className="w-full border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#3F4756]">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semiboldr text-[#3F4756]">
               <tr>
                 <th scope="col" className="px-2 py-2.5">
                   SKU
@@ -766,7 +766,7 @@ export function InventoryManager({
           className="w-full overflow-y-auto bg-white sm:max-w-lg"
         >
           <SheetHeader className="border-b border-[#E2E8F0] pb-4">
-            <SheetTitle className="font-serif text-xl font-bold text-[#18181B]">
+            <SheetTitle className="text-xl font-bold text-[#18181B]">
               {editingItem ? "Edit Apparatus" : "Add New Apparatus"}
             </SheetTitle>
             <SheetDescription className="text-xs text-[#52525B]">
@@ -790,7 +790,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-sku"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   SKU Code
                 </label>
@@ -812,7 +812,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-category"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Category
                 </label>
@@ -839,7 +839,7 @@ export function InventoryManager({
             <div className="space-y-1.5">
               <label
                 htmlFor="inv-name"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Apparatus Name
               </label>
@@ -861,7 +861,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-total"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Total Qty
                 </label>
@@ -884,7 +884,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-available"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Available Qty
                 </label>
@@ -907,7 +907,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-threshold"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Min Threshold
                 </label>
@@ -932,7 +932,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-condition"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Condition Status
                 </label>
@@ -958,7 +958,7 @@ export function InventoryManager({
               <div className="space-y-1.5">
                 <label
                   htmlFor="inv-calibration"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Calibration Due Date
                 </label>
@@ -1006,7 +1006,7 @@ export function InventoryManager({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="inv-photo"
-                  className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="text-xs font-semibold text-[#3F4756]"
                 >
                   Apparatus Reference Photo
                 </label>
@@ -1112,7 +1112,7 @@ export function InventoryManager({
       >
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-[#18181B]">
+            <DialogTitle className="text-lg font-bold text-[#18181B]">
               Delete Apparatus?
             </DialogTitle>
             <DialogDescription className="text-sm text-[#52525B]">

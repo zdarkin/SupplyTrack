@@ -38,6 +38,7 @@ import {
   formatShortDate,
   getSafeErrorMessage,
 } from "@/lib/format";
+import { pluralize } from "@/lib/format";
 import { CnhsSeal, HtuSeal } from "@/components/brand/seals";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -204,11 +205,11 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         {/* Page Header & Controls */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+            <h1 className="text-2xl font-bold text-[#18181B]">
               Stock Data Analysis &amp; Shortage Forecasting
             </h1>
             <p className="mt-0.5 text-sm text-[#52525B] tabular-nums">
-              {report.active_term_label} &bull; Updated{" "}
+              {report.active_term_label}. Updated{" "}
               {formatDateTimeLabel(report.generated_at_iso)}
             </p>
           </div>
@@ -298,7 +299,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         <Card className="border-[#CBD5E1] bg-white shadow-sm">
           <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+              <p className="text-xs font-medium text-[#52525B]">
                 Shortage Alerts
               </p>
               <p
@@ -316,7 +317,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             </div>
 
             <div className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+              <p className="text-xs font-medium text-[#52525B]">
                 Units Borrowed
               </p>
               <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
@@ -328,7 +329,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             </div>
 
             <div className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+              <p className="text-xs font-medium text-[#52525B]">
                 Peak Borrowing Window
               </p>
               <p className="mt-1 text-xl font-bold text-[#18181B] tabular-nums">
@@ -340,7 +341,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             </div>
 
             <div className="p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+              <p className="text-xs font-medium text-[#52525B]">
                 Overall Damage Rate
               </p>
               <p
@@ -367,25 +368,25 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
           <TabsList className="h-auto flex-wrap gap-1 bg-white p-1 border border-[#CBD5E1]">
             <TabsTrigger
               value="forecast"
-              className="data-[state=active]:bg-[#006CA7] data-[state=active]:text-white"
+              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
             >
               Shortage Forecast
             </TabsTrigger>
             <TabsTrigger
               value="demand"
-              className="data-[state=active]:bg-[#006CA7] data-[state=active]:text-white"
+              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
             >
               Demand &amp; Peak Hours
             </TabsTrigger>
             <TabsTrigger
               value="condition"
-              className="data-[state=active]:bg-[#006CA7] data-[state=active]:text-white"
+              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
             >
               Damage &amp; Calibration
             </TabsTrigger>
             <TabsTrigger
               value="daily"
-              className="data-[state=active]:bg-[#006CA7] data-[state=active]:text-white"
+              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
             >
               Daily Summary
             </TabsTrigger>
@@ -396,7 +397,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             <Card className="border-[#CBD5E1] bg-white shadow-sm">
               <CardHeader className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
                     <TrendingUp
                       className="h-4 w-4 text-[#006CA7]"
                       aria-hidden="true"
@@ -415,11 +416,11 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                     aria-label="Select apparatus for demand trend chart"
                     value={selectedForecastItem?.item_id ?? 0}
                     onChange={(e) => setSelectedItemId(Number(e.target.value))}
-                    className="h-9 max-w-xs rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#18181B]"
+                    className="h-9 w-full max-w-sm rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#18181B]"
                   >
                     {report.shortage_forecasts.map((row) => (
                       <option key={row.item_id} value={row.item_id}>
-                        {row.sku_code} &mdash; {row.item_name}
+                        {row.item_name} ({row.sku_code})
                       </option>
                     ))}
                   </select>
@@ -433,13 +434,13 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                       <span>
                         Next-week forecast:{" "}
                         <strong className="text-[#005C8A]">
-                          {selectedForecastItem.ses_forecast} units
+                          {pluralize(selectedForecastItem.ses_forecast, "unit")}
                         </strong>{" "}
-                        &bull; Upcoming 7-day reserved:{" "}
+                        <span className="ml-3 border-l border-[#CBD5E1] pl-3">Reserved for the next 7 days:</span>{" "}
                         <strong className="text-[#18181B]">
-                          {selectedForecastItem.upcoming_reserved} units
+                          {pluralize(selectedForecastItem.upcoming_reserved, "unit")}
                         </strong>{" "}
-                        &bull; Available stock:{" "}
+                        <span className="ml-3 border-l border-[#CBD5E1] pl-3">In stock:</span>{" "}
                         <strong className="text-[#18181B]">
                           {selectedForecastItem.available_quantity}
                         </strong>
@@ -517,7 +518,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             <Card className="border-[#CBD5E1] bg-white shadow-sm">
               <CardHeader className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Shortage Forecast &amp; Procurement Recommendations
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
@@ -560,28 +561,28 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                 <Table>
                   <TableHeader className="bg-[#F8FAFC]">
                     <TableRow>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-xs font-semibold text-[#3F4756]">
                         SKU
                       </TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-xs font-semibold text-[#3F4756]">
                         Apparatus
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Available
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Weekly Forecast
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Reserved (7d)
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Deficit
                       </TableHead>
-                      <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Suggested Restock
                       </TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                      <TableHead className="text-xs font-semibold text-[#3F4756]">
                         Status
                       </TableHead>
                     </TableRow>
@@ -611,7 +612,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                               {row.item_name}
                             </p>
                             <p className="text-xs text-[#52525B]">
-                              {row.category} &bull;{" "}
+                              {row.category},{" "}
                               {row.is_disposable ? "Disposable" : "Reusable"}
                             </p>
                           </TableCell>
@@ -657,7 +658,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="pb-3">
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Counter Activity by Day of Week
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
@@ -716,7 +717,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
 
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="pb-3">
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Peak Operational Hours
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
@@ -776,7 +777,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="border-b border-[#E2E8F0] pb-3">
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Most Borrowed Apparatus
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
@@ -792,19 +793,19 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                   <Table>
                     <TableHeader className="bg-[#F8FAFC]">
                       <TableRow>
-                        <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="w-12 text-xs font-semibold text-[#3F4756]">
                           Rank
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Apparatus
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Units
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Checkouts
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Turnover
                         </TableHead>
                       </TableRow>
@@ -830,7 +831,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                                 {item.item_name}
                               </p>
                               <p className="text-xs text-[#52525B] tabular-nums">
-                                {item.sku_code} &bull; {item.available_quantity}{" "}
+                                {item.sku_code}, {item.available_quantity}{" "}
                                 available
                               </p>
                             </TableCell>
@@ -853,7 +854,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
 
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="border-b border-[#E2E8F0] pb-3">
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Idle &amp; Underutilized Apparatus
                   </CardTitle>
                   <CardDescription className="text-xs text-[#52525B]">
@@ -870,16 +871,16 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                   <Table>
                     <TableHeader className="bg-[#F8FAFC]">
                       <TableRow>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           SKU
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Apparatus
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Stock
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Turnover
                         </TableHead>
                       </TableRow>
@@ -929,7 +930,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="border-b border-[#E2E8F0] pb-3">
-                  <CardTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
                     <ShieldAlert
                       className="h-4 w-4 text-[#991B1B]"
                       aria-hidden="true"
@@ -950,16 +951,16 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                   <Table>
                     <TableHeader className="bg-[#F8FAFC]">
                       <TableRow>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Apparatus
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Borrowed
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Damaged
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Rate
                         </TableHead>
                       </TableRow>
@@ -982,7 +983,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                                 {row.item_name}
                               </p>
                               <p className="text-xs text-[#52525B] tabular-nums">
-                                {row.sku_code} &bull; {row.condition_status}
+                                {row.sku_code}, {row.condition_status}
                               </p>
                             </TableCell>
                             <TableCell className="text-right text-sm text-[#3F4756] tabular-nums">
@@ -1020,7 +1021,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
 
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="border-b border-[#E2E8F0] pb-3">
-                  <CardTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
                     <Wrench
                       className="h-4 w-4 text-[#006CA7]"
                       aria-hidden="true"
@@ -1041,13 +1042,13 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                   <Table>
                     <TableHeader className="bg-[#F8FAFC]">
                       <TableRow>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Apparatus
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Due Date
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Status
                         </TableHead>
                       </TableRow>
@@ -1070,7 +1071,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                                 {row.item_name}
                               </p>
                               <p className="text-xs text-[#52525B] tabular-nums">
-                                {row.sku_code} &bull; {row.category}
+                                {row.sku_code}, {row.category}
                               </p>
                             </TableCell>
                             <TableCell className="text-sm text-[#3F4756] tabular-nums whitespace-nowrap">
@@ -1258,7 +1259,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
             {report.daily_summary.morning_briefing.slots.length > 0 ? (
               <Card className="border-[#CBD5E1] bg-white shadow-sm">
                 <CardHeader className="border-b border-[#E2E8F0] pb-3">
-                  <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  <CardTitle className="text-lg font-bold text-[#18181B]">
                     Today&apos;s Scheduled Pickups (
                     {report.daily_summary.today_label})
                   </CardTitle>
@@ -1272,19 +1273,19 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                   <Table>
                     <TableHeader className="bg-[#F8FAFC]">
                       <TableRow>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Code
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Borrower
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Time Slot
                         </TableHead>
-                        <TableHead className="text-right text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                           Units
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                        <TableHead className="text-xs font-semibold text-[#3F4756]">
                           Status
                         </TableHead>
                       </TableRow>
@@ -1339,10 +1340,10 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         <header className="flex items-center justify-between border-b-2 border-[#18181B] pb-4">
           <HtuSeal className="h-16 w-16" />
           <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
+            <p className="text-xs font-semiboldr text-[#52525B]">
               Holy Trinity University &bull; College of Nursing and Health Sciences
             </p>
-            <h1 className="font-serif text-xl font-bold text-[#18181B]">
+            <h1 className="text-xl font-bold text-[#18181B]">
               Central Supply Room Stock Analysis &amp; Procurement Report
             </h1>
             <p className="text-xs text-[#52525B] tabular-nums">
@@ -1382,7 +1383,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         </div>
 
         <div className="space-y-2">
-          <h2 className="font-serif text-base font-bold">
+          <h2 className="text-base font-bold">
             1. Shortage Forecast &amp; Restock Recommendations
           </h2>
           <table className="w-full border-collapse border border-[#CBD5E1] text-left text-xs tabular-nums">
@@ -1443,7 +1444,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         </div>
 
         <div className="space-y-2">
-          <h2 className="font-serif text-base font-bold">
+          <h2 className="text-base font-bold">
             2. Calibration &amp; Condition Summary
           </h2>
           <table className="w-full border-collapse border border-[#CBD5E1] text-left text-xs tabular-nums">

@@ -379,7 +379,7 @@ export function OfflineSyncProvider({
       >
         <DialogContent className="border-[#CBD5E1] bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
               <ShieldCheck className="h-5 w-5 text-[#006CA7]" />
               <span>Re-Authenticate CSR Custodian</span>
             </DialogTitle>

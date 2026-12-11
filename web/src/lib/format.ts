@@ -15,6 +15,15 @@ export function getSafeErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** "1 unit", "5 units". Pass a plural when it is not just "s" added. */
+export function pluralize(
+  count: number,
+  singular: string,
+  plural = `${singular}s`
+): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export function formatShortDate(
   dateIso: string | null | undefined,
   emptyLabel = "Not set"

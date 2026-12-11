@@ -62,12 +62,12 @@ export default function PortalLoginPage() {
                 SupplyTrack
               </p>
               <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-white">
-                Log In to
+                Sign in to
                 <br />
                 Your Account
               </h1>
-              <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
-                SUPPLYTRACK &bull; CNHS PORTAL
+              <p className="mt-3 text-sm text-[#8EC5EA]">
+                For CNHS students and Clinical Instructors
               </p>
             </div>
             <HtuSeal priority className="mt-2 h-16 w-16" />
@@ -94,7 +94,7 @@ export default function PortalLoginPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="portal-identifier"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Student / Faculty ID or HTU Email
               </label>
@@ -121,7 +121,7 @@ export default function PortalLoginPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="portal-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Password
               </label>
@@ -161,15 +161,15 @@ export default function PortalLoginPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="mt-2 h-12 w-full rounded-full bg-[#0070A8] text-base font-semibold text-white hover:bg-[#005C8A]"
+              className="mt-2 h-12 w-full rounded-xl bg-[#0070A8] text-base font-semibold text-white hover:bg-[#005C8A]"
             >
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Logging In...</span>
+                  <span>Signing in...</span>
                 </>
               ) : (
-                "Log In"
+                "Sign in"
               )}
             </Button>
           </form>
@@ -181,7 +181,7 @@ export default function PortalLoginPage() {
                 href="/signup"
                 className="font-semibold text-[#005C8A] hover:underline"
               >
-                Create Account
+                Create an account
               </Link>
             </p>
             <div className="border-t border-[#CBD5E1] pt-3 text-xs">
@@ -189,7 +189,7 @@ export default function PortalLoginPage() {
                 href="/admin/login"
                 className="font-medium text-[#3F4756] hover:text-[#005C8A] hover:underline"
               >
-                CSR Custodian Staff Workstation Login &rarr;
+                CSR Custodian sign in
               </Link>
             </div>
           </div>

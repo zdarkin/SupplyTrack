@@ -63,13 +63,10 @@ export default function AdminLoginPage() {
               SupplyTrack
             </p>
             <h1 className="font-serif text-4xl font-bold leading-tight text-white">
-              Log In to
+              Central Supply
               <br />
-              Staff Portal
+              Room desk
             </h1>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
-              SUPPLYTRACK &bull; CSR STAFF PORTAL
-            </p>
           </div>
 
           <div className="space-y-4">
@@ -92,10 +89,10 @@ export default function AdminLoginPage() {
           <div className="flex flex-col items-center text-center">
             <CnhsSeal priority className="h-20 w-20" />
             <h2 className="mt-4 font-serif text-2xl font-bold text-[#18181B]">
-              CSR Staff Log In
+              Sign in to the desk
             </h2>
             <p className="mt-1.5 text-sm text-[#52525B]">
-              Enter your custodian credentials to access the workstation
+              Use your CSR Custodian credentials.
             </p>
           </div>
 
@@ -113,7 +110,7 @@ export default function AdminLoginPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="admin-identifier"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Staff ID / HTU Email
               </label>
@@ -144,7 +141,7 @@ export default function AdminLoginPage() {
             <div className="st-field space-y-1.5">
               <label
                 htmlFor="admin-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Password
               </label>
@@ -188,7 +185,7 @@ export default function AdminLoginPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="mt-2 h-11 w-full rounded-full bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
+              className="mt-2 h-11 w-full rounded-lg bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
             >
               {submitting ? (
                 <>
@@ -198,7 +195,7 @@ export default function AdminLoginPage() {
               ) : (
                 <>
                   <KeyRound className="h-4 w-4" />
-                  <span>Log In to Workstation</span>
+                  <span>Sign in</span>
                 </>
               )}
             </Button>
@@ -211,11 +208,8 @@ export default function AdminLoginPage() {
                 href="/login"
                 className="font-semibold text-[#005C8A] hover:underline"
               >
-                Open Borrower &amp; Faculty Portal
+                Go to the student and instructor sign in
               </Link>
-            </p>
-            <p className="text-[11px] text-[#52525B]">
-              Protected HTU CNHS Central Supply Room staff sign-in
             </p>
           </div>
         </div>

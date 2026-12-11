@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { pluralize } from "@/lib/format";
 import {
   AlertCircle,
   CalendarDays,
@@ -494,19 +495,19 @@ export function StudentShell({
 
   return (
     <main className="min-h-screen bg-[#DCDFE4] sm:py-6">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-hidden bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
         {/* Student Mobile Header */}
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8EC5EA]">
-                HTU CNHS &bull; Nursing Student
+              <p className="text-[11px] font-semibold text-[#8EC5EA]">
+                HTU CNHS Nursing Student
               </p>
               <h1 className="mt-1 font-serif text-2xl font-bold leading-snug text-white">
                 Hello, {user.full_name.split(" ")[0]}
               </h1>
               <p className="mt-0.5 text-xs text-[#E0F2FE] tabular-nums">
-                {user.id_number} &bull; Level {studentLevel} (
+                {user.id_number}, Level {studentLevel} (
                 {user.department ?? "BS Nursing"})
               </p>
             </div>
@@ -542,7 +543,7 @@ export function StudentShell({
 
             {activeTerm ? (
               <span className="text-[11px] font-medium text-[#E0F2FE] tabular-nums">
-                AY {activeTerm.school_year} &bull; Tri {activeTerm.trimester}
+                AY {activeTerm.school_year}, Tri {activeTerm.trimester}
               </span>
             ) : null}
           </div>
@@ -594,14 +595,14 @@ export function StudentShell({
                   </div>
                   <CardDescription className="text-xs text-[#52525B] tabular-nums">
                     {activeTerm
-                      ? `AY ${activeTerm.school_year} · Trimester ${activeTerm.trimester} · CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
+                      ? `AY ${activeTerm.school_year}, Trimester ${activeTerm.trimester}, CSR Hours ${formatOperatingHours(activeTerm.operating_hours_start, activeTerm.operating_hours_end)}`
                       : "No active academic term configured yet."}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-0">
                   <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-center">
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
+                      <p className="text-[10px] font-semibold text-[#52525B]">
                         Pending CI
                       </p>
                       <p className="mt-0.5 text-lg font-bold text-[#92400E] tabular-nums">
@@ -609,7 +610,7 @@ export function StudentShell({
                       </p>
                     </div>
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
+                      <p className="text-[10px] font-semibold text-[#52525B]">
                         Pending CSR
                       </p>
                       <p className="mt-0.5 text-lg font-bold text-[#005C8A] tabular-nums">
@@ -617,7 +618,7 @@ export function StudentShell({
                       </p>
                     </div>
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-[#52525B]">
+                      <p className="text-[10px] font-semibold text-[#52525B]">
                         Approved
                       </p>
                       <p className="mt-0.5 text-lg font-bold text-[#166534] tabular-nums">
@@ -673,8 +674,8 @@ export function StudentShell({
                           {proc.procedure_name}
                         </p>
                         <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                          {proc.equipment.length} items &bull; Level{" "}
-                          {proc.target_year_level} · Tri {proc.target_trimester}
+                          {proc.equipment.length} items, Level{" "}
+                          {proc.target_year_level}, Tri {proc.target_trimester}
                         </p>
                       </div>
                       <Button
@@ -751,8 +752,8 @@ export function StudentShell({
                             `Counter Kit (${tx.items.length} apparatus)`}
                         </p>
                         <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
-                          Due: {formatDateTimeLabel(tx.due_at)} &bull;{" "}
-                          {tx.total_quantity} unit(s)
+                          Due: {formatDateTimeLabel(tx.due_at)},{" "}
+                          {pluralize(tx.total_quantity, "unit")}
                         </p>
                       </div>
                     ))}
@@ -805,7 +806,7 @@ export function StudentShell({
                             `Ad-Hoc Kit (${res.items.length} items)`}
                         </p>
                         <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                          {formatShortDate(res.reserved_date)} &bull;{" "}
+                          {formatShortDate(res.reserved_date)},{" "}
                           {res.time_slot}
                         </p>
                       </button>
@@ -876,7 +877,7 @@ export function StudentShell({
                           <p className="text-xs font-semibold text-[#18181B]">
                             {showAllLevels
                               ? "All Year Levels & Trimesters"
-                              : `Default: Level ${studentLevel} · Trimester ${activeTerm?.trimester ?? 1}`}
+                              : `Default: Level ${studentLevel}, Trimester ${activeTerm?.trimester ?? 1}`}
                           </p>
                           <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
                             {showAllLevels
@@ -935,7 +936,7 @@ export function StudentShell({
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
-                                  Level {proc.target_year_level} &bull; Tri{" "}
+                                  Level {proc.target_year_level}, Tri{" "}
                                   {proc.target_trimester}
                                 </Badge>
                                 {!proc.matches_default_curriculum ? (
@@ -1250,8 +1251,8 @@ export function StudentShell({
                         </div>
 
                         <p className="text-xs text-[#52525B] tabular-nums">
-                          {formatShortDate(res.reserved_date)} &bull;{" "}
-                          {res.time_slot} &bull; {res.items.length} item(s) (
+                          {formatShortDate(res.reserved_date)},{" "}
+                          {res.time_slot}, {pluralize(res.items.length, "item")} (
                           {res.total_quantity} units)
                         </p>
 
@@ -1283,7 +1284,7 @@ export function StudentShell({
                             <p className="font-semibold">
                               CI Remarks
                               {res.ci_reviewed_at
-                                ? ` · ${formatDateTimeLabel(res.ci_reviewed_at)}`
+                                ? `, ${formatDateTimeLabel(res.ci_reviewed_at)}`
                                 : ""}
                             </p>
                             <p className="mt-0.5">{res.ci_remarks}</p>
@@ -1295,7 +1296,7 @@ export function StudentShell({
                             <p className="font-semibold">
                               CSR Custodian Remarks
                               {res.csr_reviewed_at
-                                ? ` · ${formatDateTimeLabel(res.csr_reviewed_at)}`
+                                ? `, ${formatDateTimeLabel(res.csr_reviewed_at)}`
                                 : ""}
                             </p>
                             <p className="mt-0.5">{res.csr_remarks}</p>
@@ -1322,7 +1323,7 @@ export function StudentShell({
                             ) : (
                               <>
                                 <ChevronDown className="h-3.5 w-3.5" />
-                                <span>View {res.items.length} item(s)</span>
+                                <span>View {pluralize(res.items.length, "item")}</span>
                               </>
                             )}
                           </button>
@@ -1474,7 +1475,7 @@ export function StudentShell({
             </SheetTitle>
             <SheetDescription className="text-xs text-[#52525B]">
               {bookingProcedure
-                ? `Level ${bookingProcedure.target_year_level} · Trimester ${bookingProcedure.target_trimester} Clinical Procedure Bundle`
+                ? `Level ${bookingProcedure.target_year_level}, Trimester ${bookingProcedure.target_trimester} Clinical Procedure Bundle`
                 : "Custom individual apparatus and supply booking"}
             </SheetDescription>
           </SheetHeader>
@@ -1500,7 +1501,7 @@ export function StudentShell({
 
               {/* Checklist */}
               <fieldset className="space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-3.5">
-                <legend className="px-1 text-xs font-bold uppercase tracking-wide text-[#3F4756]">
+                <legend className="px-1 text-xs font-bold text-[#3F4756]">
                   Equipment Checklist ({draftItems.length} items)
                 </legend>
                 <div className="divide-y divide-[#E2E8F0]">
@@ -1518,7 +1519,7 @@ export function StudentShell({
                           <span className="truncate">{item.item_name}</span>
                         </p>
                         <p className="mt-0.5 pl-5 text-[11px] text-[#52525B] tabular-nums">
-                          {item.sku_code} &bull; {item.available_quantity}{" "}
+                          {item.sku_code}, {item.available_quantity}{" "}
                           available
                         </p>
                       </div>
@@ -1592,7 +1593,7 @@ export function StudentShell({
                 <div className="st-field space-y-1.5">
                   <label
                     htmlFor="student-reserved-date"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="block text-xs font-semibold text-[#3F4756]"
                   >
                     Pickup Date
                   </label>
@@ -1611,7 +1612,7 @@ export function StudentShell({
                 <div className="st-field space-y-1.5">
                   <label
                     htmlFor="student-time-slot"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="block text-xs font-semibold text-[#3F4756]"
                   >
                     Pickup Time Slot
                   </label>
@@ -1634,7 +1635,7 @@ export function StudentShell({
                 <div className="st-field space-y-1.5">
                   <label
                     htmlFor="student-ci-select"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                    className="block text-xs font-semibold text-[#3F4756]"
                   >
                     Endorsing Clinical Instructor
                   </label>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { pluralize } from "@/lib/format";
 import QRCode from "qrcode";
 import {
   AlertTriangle,
@@ -140,7 +141,7 @@ export function BorrowerQrPass({
         <CardContent className="flex flex-col items-center space-y-4 pb-5">
           {approvedReservations.length > 0 ? (
             <div className="w-full space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#3F4756]">
+              <p className="text-[11px] font-semibold text-[#3F4756]">
                 Pass Mode
               </p>
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -166,7 +167,7 @@ export function BorrowerQrPass({
                         : "border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756]"
                     }`}
                   >
-                    {res.code} &bull;{" "}
+                    {res.code},{" "}
                     {res.procedure?.procedure_name ?? "Ad-Hoc Kit"}
                   </button>
                 ))}
@@ -237,7 +238,7 @@ export function BorrowerQrPass({
               </Badge>
             </div>
             <p className="text-xs font-semibold text-[#005C8A] tabular-nums">
-              ID: {user.id_number} &bull;{" "}
+              ID: {user.id_number},{" "}
               {user.role === "Nursing Student"
                 ? `Level ${user.year_level ?? 1}`
                 : "Verified Faculty"}
@@ -290,7 +291,7 @@ export function BorrowerQrPass({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#005C8A] tabular-nums">
                       {tx.code}
-                      {tx.reservation_code ? ` · ${tx.reservation_code}` : ""}
+                      {tx.reservation_code ? `, ${tx.reservation_code}` : ""}
                     </span>
                     <Badge
                       className={
@@ -319,8 +320,8 @@ export function BorrowerQrPass({
                       />
                     )}
                     <span>
-                      Due: {formatDateTimeLabel(tx.due_at)} &bull;{" "}
-                      {tx.total_quantity} unit(s)
+                      Due: {formatDateTimeLabel(tx.due_at)},{" "}
+                      {pluralize(tx.total_quantity, "unit")}
                     </span>
                   </p>
                 </div>

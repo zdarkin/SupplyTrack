@@ -27,7 +27,7 @@ export function ModulePlaceholder({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[#006CA7]">
               <Layers className="h-5 w-5" />
-              <span className="text-xs font-semibold uppercase tracking-wider">
+              <span className="text-xs font-semiboldr">
                 CSR Custodian Workstation
               </span>
             </div>
@@ -35,7 +35,7 @@ export function ModulePlaceholder({
               {statusLabel}
             </Badge>
           </div>
-          <CardTitle className="font-serif text-xl font-bold text-[#18181B]">
+          <CardTitle className="text-xl font-bold text-[#18181B]">
             {title}
           </CardTitle>
           <CardDescription className="text-sm text-[#52525B]">

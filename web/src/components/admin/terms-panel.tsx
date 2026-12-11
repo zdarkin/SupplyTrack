@@ -399,7 +399,7 @@ export function TermsPanel({
             className="mt-4 overflow-x-auto rounded-lg border border-[#E2E8F0]"
           >
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-semibold uppercase tracking-wider text-[#3F4756]">
+              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-semiboldr text-[#3F4756]">
                 <tr>
                   <th className="px-3 py-2.5">Term</th>
                   <th className="px-3 py-2.5">Dates</th>
@@ -500,7 +500,7 @@ export function TermsPanel({
           className="w-full overflow-y-auto bg-white sm:max-w-md"
         >
           <SheetHeader className="border-b border-[#E2E8F0] pb-4">
-            <SheetTitle className="flex items-center gap-2 font-serif text-xl font-bold text-[#18181B]">
+            <SheetTitle className="flex items-center gap-2 text-xl font-bold text-[#18181B]">
               <CalendarClock className="h-5 w-5 text-[#006CA7]" />
               <span>
                 {editingTerm ? "Edit Academic Term" : "New Academic Term"}
@@ -527,7 +527,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-sy"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   School Year
                 </label>
@@ -550,7 +550,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-tri"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Trimester
                 </label>
@@ -573,7 +573,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-start"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Start Date
                 </label>
@@ -592,7 +592,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-end"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   End Date
                 </label>
@@ -613,7 +613,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-open"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   CSR Opens
                 </label>
@@ -635,7 +635,7 @@ export function TermsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="term-close"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   CSR Closes
                 </label>
@@ -738,7 +738,7 @@ export function TermsPanel({
       >
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-[#18181B]">
+            <DialogTitle className="text-lg font-bold text-[#18181B]">
               Delete Academic Term?
             </DialogTitle>
             <DialogDescription className="text-sm text-[#52525B]">

@@ -347,7 +347,7 @@ export function InstructorsPanel({
           className="w-full overflow-y-auto bg-white sm:max-w-md"
         >
           <SheetHeader className="border-b border-[#E2E8F0] pb-4">
-            <SheetTitle className="flex items-center gap-2 font-serif text-xl font-bold text-[#18181B]">
+            <SheetTitle className="flex items-center gap-2 text-xl font-bold text-[#18181B]">
               <CheckCircle2 className="h-5 w-5 text-[#006CA7]" />
               <span>
                 {editingCi
@@ -375,7 +375,7 @@ export function InstructorsPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="ci-id-number"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Faculty ID Number
               </label>
@@ -395,7 +395,7 @@ export function InstructorsPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="ci-full-name"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 Full Name
               </label>
@@ -414,7 +414,7 @@ export function InstructorsPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="ci-email"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 HTU Email
               </label>
@@ -434,7 +434,7 @@ export function InstructorsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="ci-department"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Department
                 </label>
@@ -450,7 +450,7 @@ export function InstructorsPanel({
               <div className="space-y-1.5">
                 <label
                   htmlFor="ci-status"
-                  className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                  className="block text-xs font-semibold text-[#3F4756]"
                 >
                   Verification Status
                 </label>
@@ -479,7 +479,7 @@ export function InstructorsPanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="ci-password"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#3F4756]"
+                className="block text-xs font-semibold text-[#3F4756]"
               >
                 {editingCi ? "Reset Password (Optional)" : "Temporary Password"}
               </label>
@@ -557,7 +557,7 @@ export function InstructorsPanel({
       >
         <DialogContent className="bg-white sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg font-bold text-[#18181B]">
+            <DialogTitle className="text-lg font-bold text-[#18181B]">
               Delete Clinical Instructor Account?
             </DialogTitle>
             <DialogDescription className="text-sm text-[#52525B]">

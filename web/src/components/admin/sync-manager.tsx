@@ -115,7 +115,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#18181B]">
+          <h1 className="text-2xl font-bold text-[#18181B]">
             Offline Mode &amp; Sync Queue
           </h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
@@ -160,7 +160,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Connection Status
             </p>
             <p
@@ -181,7 +181,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Pending Counter Actions
             </p>
             <p
@@ -197,7 +197,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Saved Offline Items
             </p>
             <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
@@ -209,7 +209,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
           </div>
 
           <div className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#52525B]">
+            <p className="text-xs font-medium text-[#52525B]">
               Completed Syncs
             </p>
             <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
@@ -225,7 +225,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
       {/* Saved Offline Data Snapshot Breakdown */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <CardHeader className="pb-3">
-          <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+          <CardTitle className="text-lg font-bold text-[#18181B]">
             Saved Offline Data
           </CardTitle>
           <CardDescription className="text-xs text-[#52525B]">
@@ -279,7 +279,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
         {/* Pending Counter Actions */}
         <Card className="border-[#CBD5E1] bg-white shadow-sm">
           <CardHeader className="border-b border-[#E2E8F0] pb-3">
-            <CardTitle className="flex items-center gap-2 font-serif text-lg font-bold text-[#18181B]">
+            <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
               <Clock className="h-4 w-4 text-[#006CA7]" aria-hidden="true" />
               <span>Pending Counter Actions</span>
             </CardTitle>
@@ -352,7 +352,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
         <Card className="border-[#CBD5E1] bg-white shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
             <div>
-              <CardTitle className="font-serif text-lg font-bold text-[#18181B]">
+              <CardTitle className="text-lg font-bold text-[#18181B]">
                 Sync History
               </CardTitle>
               <CardDescription className="text-xs text-[#52525B]">
@@ -384,16 +384,16 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
             <Table>
               <TableHeader className="bg-[#F8FAFC]">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead className="text-xs font-semibold text-[#3F4756]">
                     Time
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead className="text-xs font-semibold text-[#3F4756]">
                     Action
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead className="text-xs font-semibold text-[#3F4756]">
                     Staff
                   </TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-[#3F4756]">
+                  <TableHead className="text-xs font-semibold text-[#3F4756]">
                     Status
                   </TableHead>
                 </TableRow>
