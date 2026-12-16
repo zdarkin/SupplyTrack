@@ -1,4 +1,4 @@
-const CACHE_NAME = "supplytrack-csr-v1";
+const CACHE_NAME = "supplytrack-csr-v2";
 const PRECACHE_URLS = [
   "/manifest.json",
   "/brand/htu-seal.png",

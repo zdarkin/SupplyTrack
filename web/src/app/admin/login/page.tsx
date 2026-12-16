@@ -44,7 +44,18 @@ export default function AdminLoginPage() {
         return;
       }
 
-      router.push(data.redirectTo ?? "/admin");
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const safeNext =
+        nextParam &&
+        nextParam.startsWith("/admin") &&
+        !nextParam.startsWith("//")
+          ? nextParam
+          : null;
+
+      router.push(safeNext ?? data.redirectTo ?? "/admin");
       router.refresh();
     } catch {
       setErrorMessage("Network error while signing in. Please try again.");
@@ -78,7 +89,7 @@ export default function AdminLoginPage() {
           </div>
         </div>
 
-        <p className="mt-10 text-xs font-medium text-[#8EC5EA]">
+        <p className="mt-10 text-xs font-medium text-[#D6EEFA]">
           Authorized Custodian &amp; Laboratory Staff Access Only
         </p>
       </section>
@@ -127,7 +138,7 @@ export default function AdminLoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="e.g., CSR-2026-001 or csr.custodian@htu.edu.ph"
-                data-error="admin-identifier-error"
+                aria-describedby="admin-identifier-error"
                 className="h-11 rounded-lg border-[#CBD5E1] bg-white px-3.5 text-sm text-[#18181B]"
               />
               <p
@@ -157,7 +168,7 @@ export default function AdminLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  data-error="admin-password-error"
+                  aria-describedby="admin-password-error"
                   className="h-11 rounded-lg border-[#CBD5E1] bg-white px-3.5 pr-11 text-sm text-[#18181B]"
                 />
                 <button

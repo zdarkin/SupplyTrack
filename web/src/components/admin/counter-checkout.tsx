@@ -45,6 +45,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
   CardContent,
@@ -621,7 +622,7 @@ export function CounterCheckout({
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="text-sm font-bold tabular-nums">
-                Checkout Released: {releasedTx.code} &mdash;{" "}
+                Checkout Released: {releasedTx.code} -{" "}
                 {releasedTx.borrower_name}
               </p>
               <p className="mt-0.5 text-xs tabular-nums">
@@ -657,15 +658,19 @@ export function CounterCheckout({
                 <span>1. Identify Borrower</span>
               </CardTitle>
               <CardDescription className="text-xs text-[#52525B]">
-                Choose Registered Borrower (QR / ID) or Walk-In Borrower.
+                Choose Registered Borrower (QR / ID) or Walk-in Borrower.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Tabs
                 value={borrowerTab}
                 onValueChange={(val) => {
-                  setBorrowerTab(val as BorrowerTab);
+                  const nextTab = val as BorrowerTab;
+                  setBorrowerTab(nextTab);
                   setCheckoutError(null);
+                  if (nextTab === "walk_in") {
+                    setSelectedReservationId(null);
+                  }
                 }}
               >
                 <TabsList className="grid h-10 w-full grid-cols-2 rounded-lg bg-[#F4F4F5] p-1">
@@ -679,7 +684,7 @@ export function CounterCheckout({
                     value="walk_in"
                     className="rounded-md text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
                   >
-                    Walk-In Borrower
+                    Walk-in Borrower
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -1199,19 +1204,22 @@ export function CounterCheckout({
                   >
                     Load Procedure Bundle
                   </label>
-                  <select
+                  <SearchableCombobox
                     id="checkout-procedure-fill"
+                    name="checkout_procedure_fill"
                     value={selectedProcedureId}
-                    onChange={(e) => handleApplyProcedureBundle(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#18181B]"
-                  >
-                    <option value="">Select procedure kit...</option>
-                    {procedures.map((proc) => (
-                      <option key={proc.id} value={proc.id}>
-                        Level {proc.target_year_level} · {proc.procedure_name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => handleApplyProcedureBundle(val)}
+                    placeholder="Select procedure kit..."
+                    searchPlaceholder="Search procedure..."
+                    emptyMessage="No matching bundles."
+                    allowClear
+                    options={procedures.map((proc) => ({
+                      value: String(proc.id),
+                      label: proc.procedure_name,
+                      meta: `Level ${proc.target_year_level}`,
+                      keywords: `Level ${proc.target_year_level} Tri ${proc.target_trimester}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -1222,26 +1230,27 @@ export function CounterCheckout({
                     Add Individual Apparatus
                   </label>
                   <div className="flex gap-1.5">
-                    <select
+                    <SearchableCombobox
                       id="checkout-add-item"
+                      name="checkout_add_item"
                       value={extraItemId}
-                      onChange={(e) => setExtraItemId(e.target.value)}
-                      className="h-10 min-w-0 flex-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#18181B]"
-                    >
-                      <option value="">Select item...</option>
-                      {availableAddItems.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.sku_code} · {item.item_name} (
-                          {item.available_quantity} avail)
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setExtraItemId}
+                      placeholder="Search apparatus..."
+                      searchPlaceholder="Search by name or SKU..."
+                      emptyMessage="No matching apparatus."
+                      options={availableAddItems.map((item) => ({
+                        value: String(item.id),
+                        label: item.item_name,
+                        meta: `${item.available_quantity} avail`,
+                        keywords: `${item.sku_code} ${item.category}`,
+                      }))}
+                    />
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleAddInventoryItem}
                       disabled={!extraItemId}
-                      className="h-10 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
+                      className="min-h-11 shrink-0 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
                     >
                       Add
                     </Button>
@@ -1303,7 +1312,8 @@ export function CounterCheckout({
                                 ok ? "text-[#52525B]" : "font-semibold text-[#991B1B]"
                               }`}
                             >
-                              {row.sku_code} &bull; {avail} available ({cond})
+                              {avail} available
+                              {cond !== "Available" ? ` (${cond})` : ""}
                             </p>
                           </div>
 

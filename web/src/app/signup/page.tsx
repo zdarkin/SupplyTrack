@@ -72,21 +72,21 @@ export default function StudentSignupPage() {
         <header className="px-6 pt-5 pb-6 text-white">
           <Link
             href="/login"
-            aria-label="Back to log in"
-            className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-[#E0F2FE] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            aria-label="Back to sign in"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-xs font-medium text-[#E0F2FE] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to sign in</span>
           </Link>
 
-          <div className="mt-4 flex items-start justify-between gap-4">
+          <div className="mt-2 flex items-start justify-between gap-4">
             <div>
               <h1 className="font-serif text-3xl font-bold leading-tight text-white">
                 Create Your
                 <br />
                 Account
               </h1>
-              <p className="mt-2.5 text-sm text-[#8EC5EA]">
+              <p className="mt-2.5 text-sm text-[#D6EEFA]">
                 For CNHS nursing students
               </p>
             </div>
@@ -140,7 +140,7 @@ export default function StudentSignupPage() {
                   htmlFor="signup-year-level"
                   className="block text-xs font-semibold text-[#3F4756]"
                 >
-                  Year Level (1&ndash;4)
+                  Year Level (1 to 4)
                 </label>
                 <select
                   id="signup-year-level"
@@ -255,26 +255,23 @@ export default function StudentSignupPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-3">
-              <label
-                htmlFor="privacy-consent"
-                className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#3F4756]"
-              >
-                <input
-                  id="privacy-consent"
-                  name="privacy_consent"
-                  type="checkbox"
-                  required
-                  checked={privacyConsent}
-                  onChange={(e) => setPrivacyConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#CBD5E1] accent-[#0070A8]"
-                />
-                <span>
-                  I agree to RA 10173 data collection for CSR equipment
-                  borrowing.
-                </span>
-              </label>
-            </div>
+            <label
+              htmlFor="privacy-consent"
+              className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-3 text-xs leading-relaxed text-[#3F4756]"
+            >
+              <input
+                id="privacy-consent"
+                name="privacy_consent"
+                type="checkbox"
+                required
+                checked={privacyConsent}
+                onChange={(e) => setPrivacyConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#CBD5E1] accent-[#0070A8]"
+              />
+              <span>
+                I agree to RA 10173 data collection for CSR equipment borrowing.
+              </span>
+            </label>
 
             <Button
               type="submit"
@@ -292,13 +289,13 @@ export default function StudentSignupPage() {
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-sm text-[#3F4756]">
+          <p className="mt-4 text-center text-sm text-[#3F4756]">
             Already have an account?{" "}
             <Link
               href="/login"
-              className="font-semibold text-[#005C8A] hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-[#005C8A] hover:underline"
             >
-              Log In
+              Sign in
             </Link>
           </p>
         </section>

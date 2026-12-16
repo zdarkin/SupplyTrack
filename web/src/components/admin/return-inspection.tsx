@@ -1179,21 +1179,20 @@ export function ReturnInspection({
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-sm font-bold text-[#18181B]">
                               {item.item_name}
                             </p>
-                            <p className="text-xs text-[#52525B] tabular-nums">
-                              {item.sku_code} &bull; Borrowed: &times;
-                              {item.quantity} &bull;{" "}
-                              {item.is_disposable ? "Disposable" : "Reusable"}
+                            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                              Qty {item.quantity}
+                              {item.is_disposable ? " · Disposable" : ""}
                             </p>
                           </div>
                           <Badge
                             className={
                               restockUnits > 0
-                                ? "bg-[#DCFCE7] text-[#166534] tabular-nums"
-                                : "bg-[#F4F4F5] text-[#52525B] tabular-nums"
+                                ? "shrink-0 bg-[#DCFCE7] text-[#166534] tabular-nums"
+                                : "shrink-0 bg-[#F4F4F5] text-[#52525B] tabular-nums"
                             }
                           >
                             +{restockUnits} restock
@@ -1207,7 +1206,7 @@ export function ReturnInspection({
                           <legend className="text-[11px] font-semibold text-[#3F4756]">
                             Return Condition Grade
                           </legend>
-                          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {gradeOptions.map((grade) => {
                               const checked = draft.return_condition === grade;
                               return (

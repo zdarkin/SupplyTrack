@@ -508,6 +508,8 @@ export function InventoryManager({
             <div className="relative min-w-[200px] flex-1 sm:flex-initial">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#52525B]" />
               <Input
+                id="inventory-search"
+                name="inventory_search"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -518,6 +520,8 @@ export function InventoryManager({
             </div>
 
             <select
+              id="inventory-category-filter"
+              name="inventory_category"
               aria-label="Filter by category"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
@@ -561,7 +565,7 @@ export function InventoryManager({
           className="mt-4 overflow-x-auto rounded-lg border border-[#E2E8F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
         >
           <table className="w-full border-collapse text-left text-xs">
-            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semiboldr text-[#3F4756]">
+            <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#3F4756]">
               <tr>
                 <th scope="col" className="px-2 py-2.5">
                   SKU

@@ -18,7 +18,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white">
         <header className="flex items-center justify-between gap-6 bg-[#006CA7] px-6 py-7 text-white sm:px-8">
           <div className="min-w-0">
-            <p className="text-sm text-[#8EC5EA]">
+            <p className="text-sm text-[#D6EEFA]">
               Holy Trinity University, College of Nursing and Health Sciences
             </p>
             <h1 className="mt-1 font-serif text-3xl font-bold leading-tight">

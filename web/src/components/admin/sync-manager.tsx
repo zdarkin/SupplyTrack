@@ -365,6 +365,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
               variant="outline"
               disabled={!isOnline || loadingLogs}
               onClick={() => void reloadLogs()}
+              aria-label="Refresh sync history"
               className="h-8 border-[#CBD5E1] bg-white text-xs"
             >
               {loadingLogs ? (

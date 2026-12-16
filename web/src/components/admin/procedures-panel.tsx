@@ -10,6 +10,7 @@ import type {
 } from "@/lib/terms-procedures";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -47,6 +48,7 @@ export function ProceduresPanel({
   inventoryOptions,
   onRefresh,
 }: ProceduresPanelProps) {
+  const [searchQuery, setSearchQuery] = useState("");
   const [yearFilter, setYearFilter] = useState("all");
   const [trimesterFilter, setTrimesterFilter] = useState("all");
 
@@ -66,6 +68,7 @@ export function ProceduresPanel({
   const [deleting, setDeleting] = useState(false);
 
   const filteredProcedures = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return procedures.filter((proc) => {
       if (
         yearFilter !== "all" &&
@@ -79,9 +82,13 @@ export function ProceduresPanel({
       ) {
         return false;
       }
+      if (q) {
+        const hay = `${proc.procedure_name} ${proc.description}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [procedures, yearFilter, trimesterFilter]);
+  }, [procedures, searchQuery, yearFilter, trimesterFilter]);
 
   function openCreateSheet() {
     setEditingProc(null);
@@ -263,7 +270,20 @@ export function ProceduresPanel({
 
         {/* Filters */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            id="proc-search"
+            name="proc_search"
+            type="search"
+            aria-label="Search clinical procedure bundles"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search procedures..."
+            className="h-8 w-44 border-[#CBD5E1] bg-white text-xs"
+          />
+
           <select
+            id="proc-year-filter"
+            name="proc_year_filter"
             aria-label="Filter procedures by year level"
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value)}
@@ -277,6 +297,8 @@ export function ProceduresPanel({
           </select>
 
           <select
+            id="proc-trimester-filter"
+            name="proc_trimester_filter"
             aria-label="Filter procedures by trimester"
             value={trimesterFilter}
             onChange={(e) => setTrimesterFilter(e.target.value)}
@@ -301,7 +323,7 @@ export function ProceduresPanel({
           className="mt-3 overflow-x-auto rounded-lg border border-[#E2E8F0]"
         >
           <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semiboldr text-[#3F4756]">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#3F4756]">
               <tr>
                 <th className="px-3 py-2.5">Procedure Name</th>
                 <th className="px-3 py-2.5">Year</th>
@@ -508,29 +530,33 @@ export function ProceduresPanel({
                     key={index}
                     className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-white p-2"
                   >
-                    <select
-                      aria-label={`Checklist apparatus ${index + 1}`}
+                    <SearchableCombobox
+                      id={`proc-item-${index}`}
+                      name={`proc_item_${index}`}
+                      ariaLabel={`Checklist apparatus ${index + 1}`}
                       value={row.item_id}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEquipmentRows((prev) =>
                           prev.map((item, idx) =>
-                            idx === index
-                              ? { ...item, item_id: e.target.value }
-                              : item
+                            idx === index ? { ...item, item_id: val } : item
                           )
                         )
                       }
-                      className="h-8 min-w-0 flex-1 rounded-md border border-[#CBD5E1] bg-white px-2 text-xs text-[#18181B]"
-                    >
-                      {inventoryOptions.map((opt) => (
-                        <option key={opt.id} value={String(opt.id)}>
-                          {opt.sku_code} &mdash; {opt.item_name} (
-                          {opt.available_quantity} available)
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select apparatus..."
+                      searchPlaceholder="Search apparatus or SKU..."
+                      emptyMessage="No matching apparatus."
+                      triggerClassName="min-h-9 py-1.5 text-xs"
+                      options={inventoryOptions.map((opt) => ({
+                        value: String(opt.id),
+                        label: opt.item_name,
+                        meta: opt.sku_code,
+                        keywords: opt.sku_code,
+                      }))}
+                    />
 
                     <Input
+                      id={`proc-qty-${index}`}
+                      name={`proc_qty_${index}`}
                       type="number"
                       min={1}
                       required
@@ -545,7 +571,7 @@ export function ProceduresPanel({
                           )
                         )
                       }
-                      className="h-8 w-16 border-[#CBD5E1] bg-white text-center text-xs tabular-nums"
+                      className="h-9 w-16 shrink-0 border-[#CBD5E1] bg-white text-center text-xs tabular-nums"
                     />
 
                     <Button

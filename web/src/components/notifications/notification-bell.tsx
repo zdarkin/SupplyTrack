@@ -59,6 +59,9 @@ export function NotificationBell({
   const [markingAll, setMarkingAll] = useState(false);
 
   const loadNotifications = useCallback(async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -88,7 +91,10 @@ export function NotificationBell({
     void loadNotifications();
 
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
+      if (
+        document.visibilityState === "visible" &&
+        (typeof navigator === "undefined" || navigator.onLine)
+      ) {
         void loadNotifications();
       }
     }, 15000);
@@ -148,34 +154,36 @@ export function NotificationBell({
 
   const triggerClass =
     variant === "on-blue"
-      ? "relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-white/25 bg-[#005A8C] text-white transition-colors hover:bg-[#004C78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-      : "relative inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#3F4756] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]";
+      ? "relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/25 bg-[#005A8C] text-white transition-colors hover:bg-[#004C78] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      : "relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#3F4756] transition-colors hover:bg-[#F4F4F5] hover:text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]";
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-          void loadNotifications();
-        }}
-        aria-label={
-          unreadCount > 0
-            ? `Notifications (${unreadCount} unread)`
-            : "Notifications"
-        }
-        className={triggerClass}
-      >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+      <span className="relative inline-flex shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            void loadNotifications();
+          }}
+          aria-label={
+            unreadCount > 0
+              ? `Notifications (${unreadCount} unread)`
+              : "Notifications"
+          }
+          className={triggerClass}
+        >
+          <Bell className="h-4 w-4" aria-hidden="true" />
+        </button>
         {unreadCount > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold leading-4 text-white tabular-nums shadow-sm"
+            className="pointer-events-none absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold leading-4 text-white tabular-nums shadow-sm"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         ) : null}
-      </button>
+      </span>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
@@ -203,7 +211,7 @@ export function NotificationBell({
                   onClick={() => void loadNotifications()}
                   disabled={loading}
                   aria-label="Refresh notifications"
-                  className="h-8 border-[#CBD5E1] bg-white px-2.5 text-xs text-[#3F4756]"
+                  className="min-h-10 min-w-10 border-[#CBD5E1] bg-white px-2.5 text-xs text-[#3F4756]"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -217,7 +225,7 @@ export function NotificationBell({
                     size="sm"
                     onClick={() => void markAllRead()}
                     disabled={markingAll}
-                    className="h-8 border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#005C8A]"
+                    className="min-h-10 border-[#CBD5E1] bg-white px-3 text-xs font-medium text-[#005C8A]"
                   >
                     {markingAll ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -580,7 +580,7 @@ export function ReservationsReview({
                       <p className="text-[#52525B] tabular-nums">
                         {selected.requester.id_number} &bull;{" "}
                         {selected.request_type === "Student"
-                          ? `BS Nursing Level ${selected.requester.year_level ?? "—"}`
+                          ? `BS Nursing Level ${selected.requester.year_level ?? "-"}`
                           : selected.class_section ?? "Class Section"}
                       </p>
                     </div>
@@ -638,7 +638,7 @@ export function ReservationsReview({
                     </p>
                     <p className="mt-1">
                       Class Section:{" "}
-                      <strong>{selected.class_section ?? "—"}</strong>. Sent
+                      <strong>{selected.class_section ?? "-"}</strong>. Sent
                       directly to the CSR Custodian for class-section approval.
                     </p>
                   </div>
@@ -678,9 +678,10 @@ export function ReservationsReview({
                             {item.item_name}
                           </p>
                           <p className="text-[11px] text-[#52525B] tabular-nums">
-                            {item.sku_code} &bull; {item.available_quantity} in
-                            stock &bull; {item.committed_same_day} reserved
-                            today
+                            {item.projected_available} available for this date
+                            {!item.sufficient
+                              ? ` (${item.available_quantity} in stock, ${item.committed_same_day} already reserved)`
+                              : ""}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">

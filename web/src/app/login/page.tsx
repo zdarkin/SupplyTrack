@@ -42,7 +42,16 @@ export default function PortalLoginPage() {
         return;
       }
 
-      router.push(data.redirectTo ?? "/student");
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const safeNext =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : null;
+
+      router.push(safeNext ?? data.redirectTo ?? "/student");
       router.refresh();
     } catch {
       setErrorMessage("Network error while signing in. Please try again.");
@@ -58,7 +67,7 @@ export default function PortalLoginPage() {
         <header className="px-6 pt-8 pb-7 text-white">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-serif text-lg font-bold text-[#8EC5EA]">
+              <p className="font-serif text-lg font-bold text-[#D6EEFA]">
                 SupplyTrack
               </p>
               <h1 className="mt-2 font-serif text-3xl font-bold leading-tight text-white">
@@ -66,7 +75,7 @@ export default function PortalLoginPage() {
                 <br />
                 Your Account
               </h1>
-              <p className="mt-3 text-sm text-[#8EC5EA]">
+              <p className="mt-3 text-sm text-[#D6EEFA]">
                 For CNHS students and Clinical Instructors
               </p>
             </div>
@@ -174,20 +183,20 @@ export default function PortalLoginPage() {
             </Button>
           </form>
 
-          <div className="mt-5 space-y-3 text-center text-sm text-[#3F4756]">
+          <div className="mt-4 space-y-1 text-center text-sm text-[#3F4756]">
             <p>
               Don&apos;t have an account?{" "}
               <Link
                 href="/signup"
-                className="font-semibold text-[#005C8A] hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-[#005C8A] hover:underline"
               >
                 Create an account
               </Link>
             </p>
-            <div className="border-t border-[#CBD5E1] pt-3 text-xs">
+            <div className="border-t border-[#CBD5E1] pt-1 text-xs">
               <Link
                 href="/admin/login"
-                className="font-medium text-[#3F4756] hover:text-[#005C8A] hover:underline"
+                className="inline-flex min-h-11 items-center font-medium text-[#3F4756] hover:text-[#005C8A] hover:underline"
               >
                 CSR Custodian sign in
               </Link>

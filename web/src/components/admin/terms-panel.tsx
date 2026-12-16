@@ -399,7 +399,7 @@ export function TermsPanel({
             className="mt-4 overflow-x-auto rounded-lg border border-[#E2E8F0]"
           >
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-semiboldr text-[#3F4756]">
+              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] font-semibold text-[#3F4756]">
                 <tr>
                   <th className="px-3 py-2.5">Term</th>
                   <th className="px-3 py-2.5">Dates</th>
@@ -415,11 +415,11 @@ export function TermsPanel({
                       AY {term.school_year} &bull; Trimester {term.trimester}
                     </td>
                     <td className="px-3 py-2.5 text-[#3F4756] tabular-nums">
-                      {formatShortDate(term.start_date)} &ndash;{" "}
+                      {formatShortDate(term.start_date)} to{" "}
                       {formatShortDate(term.end_date)}
                     </td>
                     <td className="px-3 py-2.5 text-[#3F4756] tabular-nums">
-                      {formatTime12Hour(term.operating_hours_start)} &ndash;{" "}
+                      {formatTime12Hour(term.operating_hours_start)} to{" "}
                       {formatTime12Hour(term.operating_hours_end)}
                     </td>
                     <td className="px-3 py-2.5">

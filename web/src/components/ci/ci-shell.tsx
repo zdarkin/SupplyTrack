@@ -14,6 +14,7 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  Search,
   UserRound,
   XCircle,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
   CardContent,
@@ -111,6 +113,7 @@ export function CiShell({
   );
   const [groupSets, setGroupSets] = useState(1);
   const [adHocCart, setAdHocCart] = useState<Record<number, number>>({});
+  const [classItemSearch, setClassItemSearch] = useState("");
   const [classDate, setClassDate] = useState(defaultTomorrowIso);
   const [classTimeSlot, setClassTimeSlot] = useState<string>(
     RESERVATION_TIME_SLOTS[0]
@@ -122,6 +125,32 @@ export function CiShell({
   const activeTerm = initialCatalog.activeTerm;
   const intakeOpen = Boolean(activeTerm?.reservation_intake_open);
   const isFrozen = userStatus === "Clearance Freeze";
+  const isTermWindowClosed = Boolean(
+    activeTerm && defaultTodayIso > activeTerm.end_date
+  );
+  const minClassDate = activeTerm
+    ? defaultTodayIso > activeTerm.start_date
+      ? defaultTodayIso
+      : activeTerm.start_date
+    : defaultTodayIso;
+  const maxClassDate = activeTerm?.end_date;
+
+  const filteredClassInventory = useMemo(() => {
+    const q = classItemSearch.trim().toLowerCase();
+    if (!q) return initialCatalog.inventory;
+    return initialCatalog.inventory.filter(
+      (item) =>
+        item.item_name.toLowerCase().includes(q) ||
+        item.sku_code.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+    );
+  }, [initialCatalog.inventory, classItemSearch]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [activeTab]);
 
   const refreshReservations = useCallback(async () => {
     setLoadingList(true);
@@ -416,7 +445,7 @@ export function CiShell({
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#8EC5EA]">
+              <p className="text-[11px] font-semibold text-[#D6EEFA]">
                 HTU CNHS Clinical Instructor
               </p>
               <h1 className="mt-1 font-serif text-xl font-bold leading-snug text-white">
@@ -618,7 +647,7 @@ export function CiShell({
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold text-[#18181B]">
                               {req.requester.full_name}, Level{" "}
-                              {req.requester.year_level ?? "—"}
+                              {req.requester.year_level ?? "-"}
                             </p>
                             <p className="mt-0.5 text-xs font-medium text-[#3F4756]">
                               {req.procedure?.procedure_name ??
@@ -748,7 +777,7 @@ export function CiShell({
                           </span>
                           <h3 className="mt-0.5 text-sm font-bold text-[#18181B]">
                             {req.requester.full_name}, Level{" "}
-                            {req.requester.year_level ?? "—"}
+                            {req.requester.year_level ?? "-"}
                           </h3>
                           <p className="text-[11px] text-[#52525B] tabular-nums">
                             {req.requester.id_number}
@@ -762,9 +791,9 @@ export function CiShell({
                           "Ad-Hoc Apparatus Request"}
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
-                        {pluralize(req.items.length, "item")} ({req.total_quantity} units)
-                        , {formatShortDate(req.reserved_date)},{" "}
-                        {req.time_slot}
+                        {pluralize(req.items.length, "item")} (
+                        {req.total_quantity} units),{" "}
+                        {formatShortDate(req.reserved_date)}, {req.time_slot}
                       </p>
 
                       {req.ci_remarks ? (
@@ -928,23 +957,21 @@ export function CiShell({
                             >
                               Clinical Procedure Bundle
                             </label>
-                            <select
+                            <SearchableCombobox
                               id="ci-procedure-select"
                               name="procedure_id"
                               value={selectedProcedureId}
-                              onChange={(e) =>
-                                setSelectedProcedureId(e.target.value)
-                              }
-                              className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-base text-[#18181B]"
-                            >
-                              {initialCatalog.procedures.map((proc) => (
-                                <option key={proc.id} value={proc.id}>
-                                  Level {proc.target_year_level},{" "}
-                                  {proc.procedure_name} ({proc.equipment.length}{" "}
-                                  items)
-                                </option>
-                              ))}
-                            </select>
+                              onChange={setSelectedProcedureId}
+                              placeholder="Select clinical procedure..."
+                              searchPlaceholder="Search procedure or year level..."
+                              emptyMessage="No matching clinical procedures."
+                              options={initialCatalog.procedures.map((proc) => ({
+                                value: String(proc.id),
+                                label: proc.procedure_name,
+                                meta: `Level ${proc.target_year_level} · ${proc.equipment.length} items`,
+                                keywords: `Level ${proc.target_year_level} Trimester ${proc.target_trimester}`,
+                              }))}
+                            />
                           </div>
 
                           <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
@@ -963,7 +990,7 @@ export function CiShell({
                                 onClick={() =>
                                   setGroupSets((s) => Math.max(1, s - 1))
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
+                                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
                               >
                                 <Minus className="h-3.5 w-3.5" />
                               </button>
@@ -976,7 +1003,7 @@ export function CiShell({
                                 onClick={() =>
                                   setGroupSets((s) => Math.min(20, s + 1))
                                 }
-                                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0070A8] text-white"
+                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </button>
@@ -986,74 +1013,118 @@ export function CiShell({
                           {selectedProcedure ? (
                             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                               <p className="text-[11px] font-bold text-[#52525B] tabular-nums">
-                                Kit Preview ({classDraftItems.length} SKUs for{" "}
-                                {groupSets} set{groupSets === 1 ? "" : "s"})
+                                Kit Preview (
+                                {pluralize(classDraftItems.length, "item")} for{" "}
+                                {pluralize(groupSets, "set")})
                               </p>
-                              <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-xs">
-                                {classDraftItems.map((item) => (
-                                  <li
-                                    key={item.item_id}
-                                    className="flex items-center justify-between gap-2"
-                                  >
-                                    <span className="truncate text-[#18181B]">
-                                      {item.item_name}
-                                    </span>
-                                    <span className="shrink-0 font-semibold text-[#005C8A] tabular-nums">
-                                      &times;{item.quantity} (avail{" "}
-                                      {item.available_quantity})
-                                    </span>
-                                  </li>
-                                ))}
+                              <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto text-xs">
+                                {classDraftItems.map((item) => {
+                                  const isShort =
+                                    item.quantity > item.available_quantity;
+                                  return (
+                                    <li
+                                      key={item.item_id}
+                                      className="flex items-center justify-between gap-2"
+                                    >
+                                      <span className="truncate text-[#18181B]">
+                                        {item.item_name}
+                                      </span>
+                                      <span
+                                        className={`shrink-0 font-semibold tabular-nums ${
+                                          isShort
+                                            ? "text-[#991B1B]"
+                                            : "text-[#005C8A]"
+                                        }`}
+                                      >
+                                        &times;{item.quantity}
+                                        {isShort
+                                          ? ` (${item.available_quantity} in stock)`
+                                          : ""}
+                                      </span>
+                                    </li>
+                                  );
+                                })}
                               </ul>
                             </div>
                           ) : null}
                         </div>
                       ) : (
-                        <div className="max-h-60 space-y-2 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                          {initialCatalog.inventory.map((item) => {
-                            const qty = adHocCart[item.id] ?? 0;
-                            return (
-                              <div
-                                key={item.id}
-                                className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2.5"
-                              >
-                                <div className="min-w-0">
-                                  <p className="truncate text-xs font-semibold text-[#18181B]">
-                                    {item.item_name}
-                                  </p>
-                                  <p className="text-[11px] text-[#52525B] tabular-nums">
-                                    {item.sku_code},{" "}
-                                    {item.available_quantity} avail
-                                  </p>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-1">
-                                  <button
-                                    type="button"
-                                    aria-label={`Decrease ${item.item_name}`}
-                                    onClick={() =>
-                                      adjustClassAdHocCart(item.id, -1)
-                                    }
-                                    className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white"
+                        <div className="space-y-2">
+                          <div className="relative">
+                            <label
+                              htmlFor="ci-class-item-search"
+                              className="sr-only"
+                            >
+                              Search equipment items
+                            </label>
+                            <Search
+                              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#52525B]"
+                              aria-hidden="true"
+                            />
+                            <Input
+                              id="ci-class-item-search"
+                              name="class_item_search"
+                              type="search"
+                              value={classItemSearch}
+                              onChange={(e) =>
+                                setClassItemSearch(e.target.value)
+                              }
+                              placeholder="Search equipment..."
+                              className="min-h-11 rounded-lg border-[#CBD5E1] bg-white pl-9 text-sm text-[#18181B]"
+                            />
+                          </div>
+
+                          <div className="max-h-72 space-y-2 overflow-y-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                            {filteredClassInventory.length === 0 ? (
+                              <p className="py-6 text-center text-xs text-[#52525B]">
+                                No matching equipment items.
+                              </p>
+                            ) : (
+                              filteredClassInventory.map((item) => {
+                                const qty = adHocCart[item.id] ?? 0;
+                                return (
+                                  <div
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-white p-2.5"
                                   >
-                                    <Minus className="h-3 w-3" />
-                                  </button>
-                                  <span className="min-w-6 text-center text-xs font-bold tabular-nums">
-                                    {qty}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={`Increase ${item.item_name}`}
-                                    onClick={() =>
-                                      adjustClassAdHocCart(item.id, 1)
-                                    }
-                                    className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0070A8] text-white"
-                                  >
-                                    <Plus className="h-3 w-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate text-xs font-semibold text-[#18181B]">
+                                        {item.item_name}
+                                      </p>
+                                      <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
+                                        {item.available_quantity} available
+                                      </p>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1">
+                                      <button
+                                        type="button"
+                                        aria-label={`Decrease ${item.item_name}`}
+                                        onClick={() =>
+                                          adjustClassAdHocCart(item.id, -1)
+                                        }
+                                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
+                                      >
+                                        <Minus className="h-3.5 w-3.5" />
+                                      </button>
+                                      <span className="min-w-6 text-center text-xs font-bold tabular-nums">
+                                        {qty}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        aria-label={`Increase ${item.item_name}`}
+                                        onClick={() =>
+                                          adjustClassAdHocCart(item.id, 1)
+                                        }
+                                        className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white"
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -1070,10 +1141,12 @@ export function CiShell({
                             name="reserved_date"
                             type="date"
                             required
-                            min={defaultTodayIso}
+                            min={minClassDate}
+                            max={maxClassDate}
+                            disabled={isTermWindowClosed}
                             value={classDate}
                             onChange={(e) => setClassDate(e.target.value)}
-                            className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
+                            className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
                           />
                         </div>
 
@@ -1109,7 +1182,12 @@ export function CiShell({
 
                       <Button
                         type="submit"
-                        disabled={submittingClass || !intakeOpen || isFrozen}
+                        disabled={
+                          submittingClass ||
+                          !intakeOpen ||
+                          isFrozen ||
+                          isTermWindowClosed
+                        }
                         className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
                       >
                         {submittingClass ? (
@@ -1335,7 +1413,7 @@ export function CiShell({
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
                         BS Nursing Level{" "}
-                        {selectedRequest.requester.year_level ?? "—"}, ID{" "}
+                        {selectedRequest.requester.year_level ?? "-"}, ID{" "}
                         {selectedRequest.requester.id_number}
                       </p>
                     </div>

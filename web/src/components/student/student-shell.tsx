@@ -51,6 +51,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
   CardContent,
@@ -150,6 +151,27 @@ export function StudentShell({
   const activeTerm = catalog.activeTerm;
   const intakeOpen = Boolean(activeTerm?.reservation_intake_open);
   const isFrozen = userStatus === "Clearance Freeze";
+  const isTermWindowClosed = Boolean(
+    activeTerm && defaultTodayIso > activeTerm.end_date
+  );
+  const minPickupDate = activeTerm
+    ? defaultTodayIso > activeTerm.start_date
+      ? defaultTodayIso
+      : activeTerm.start_date
+    : defaultTodayIso;
+  const maxPickupDate = activeTerm?.end_date;
+  const clampedDefaultPickupDate = (() => {
+    let candidate = defaultTomorrowIso;
+    if (candidate < minPickupDate) candidate = minPickupDate;
+    if (maxPickupDate && candidate > maxPickupDate) candidate = maxPickupDate;
+    return candidate;
+  })();
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [activeTab]);
 
   const refreshReservations = useCallback(async () => {
     setLoadingReservations(true);
@@ -326,7 +348,7 @@ export function StudentShell({
     );
     setExtraItemId("");
     setBookingError(null);
-    setReservedDate(defaultTomorrowIso);
+    setReservedDate(clampedDefaultPickupDate);
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -349,7 +371,7 @@ export function StudentShell({
     );
     setExtraItemId("");
     setBookingError(null);
-    setReservedDate(defaultTomorrowIso);
+    setReservedDate(clampedDefaultPickupDate);
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -500,7 +522,7 @@ export function StudentShell({
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#8EC5EA]">
+              <p className="text-[11px] font-semibold text-[#D6EEFA]">
                 HTU CNHS Nursing Student
               </p>
               <h1 className="mt-1 font-serif text-2xl font-bold leading-snug text-white">
@@ -652,7 +674,7 @@ export function StudentShell({
                     <button
                       type="button"
                       onClick={() => setActiveTab("browse")}
-                      className="text-xs font-semibold text-[#005C8A] hover:underline"
+                      className="inline-flex min-h-10 items-center px-1 text-xs font-semibold text-[#005C8A] hover:underline"
                     >
                       Browse all
                     </button>
@@ -674,8 +696,7 @@ export function StudentShell({
                           {proc.procedure_name}
                         </p>
                         <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                          {proc.equipment.length} items, Level{" "}
-                          {proc.target_year_level}, Tri {proc.target_trimester}
+                          {pluralize(proc.equipment.length, "item")}
                         </p>
                       </div>
                       <Button
@@ -683,7 +704,7 @@ export function StudentShell({
                         size="sm"
                         disabled={!intakeOpen || isFrozen}
                         onClick={() => openProcedureBooking(proc)}
-                        className="min-h-9 shrink-0 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
+                        className="min-h-11 shrink-0 bg-[#0070A8] px-3.5 text-xs font-semibold text-white hover:bg-[#005C8A]"
                       >
                         Reserve
                       </Button>
@@ -882,7 +903,7 @@ export function StudentShell({
                           <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
                             {showAllLevels
                               ? `Showing ${filteredProcedures.length} of ${catalog.totalProcedureCount} curriculum kits (sorted by year level)`
-                              : `Showing ${filteredProcedures.length} kits for your level (${catalog.totalProcedureCount} total across Levels I–IV)`}
+                              : `Showing ${filteredProcedures.length} kits for your level (${catalog.totalProcedureCount} total across Levels I to IV)`}
                           </p>
                         </div>
                         {loadingCatalog ? (
@@ -932,53 +953,33 @@ export function StudentShell({
                         className="border-[#CBD5E1] bg-white shadow-sm"
                       >
                         <CardContent className="space-y-3 p-4">
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
-                                  Level {proc.target_year_level}, Tri{" "}
-                                  {proc.target_trimester}
-                                </Badge>
-                                {!proc.matches_default_curriculum ? (
-                                  <Badge className="bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]">
-                                    Cross-Level
-                                  </Badge>
-                                ) : null}
-                              </div>
-                              <h2 className="mt-1.5 text-base font-bold text-[#18181B]">
+                              <h2 className="text-base font-bold leading-snug text-[#18181B]">
                                 {proc.procedure_name}
                               </h2>
+                              <p className="mt-1 text-xs text-[#52525B] tabular-nums">
+                                {pluralize(proc.equipment.length, "item")}
+                                {showAllLevels
+                                  ? ` · Level ${proc.target_year_level}`
+                                  : ""}
+                                {showAllLevels &&
+                                proc.target_year_level !== studentLevel
+                                  ? " (Cross-Level)"
+                                  : ""}
+                              </p>
                             </div>
                             <Badge
                               className={
                                 proc.all_items_in_stock
-                                  ? "shrink-0 bg-[#DCFCE7] text-[#166534] tabular-nums hover:bg-[#DCFCE7]"
-                                  : "shrink-0 bg-[#FEF3C7] text-[#92400E] tabular-nums hover:bg-[#FEF3C7]"
+                                  ? "shrink-0 bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]"
+                                  : "shrink-0 bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]"
                               }
                             >
-                              {proc.equipment.length} items
+                              {proc.all_items_in_stock
+                                ? "In stock"
+                                : "Low stock"}
                             </Badge>
-                          </div>
-
-                          <p className="text-xs leading-relaxed text-[#52525B]">
-                            {proc.description}
-                          </p>
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {proc.equipment.slice(0, 4).map((eqItem) => (
-                              <span
-                                key={eqItem.id}
-                                className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#3F4756]"
-                              >
-                                {eqItem.item_name} &times;
-                                {eqItem.standard_quantity}
-                              </span>
-                            ))}
-                            {proc.equipment.length > 4 ? (
-                              <span className="rounded-md bg-[#EDF4F8] px-2 py-0.5 text-[11px] font-medium text-[#005C8A] tabular-nums">
-                                +{proc.equipment.length - 4} more
-                              </span>
-                            ) : null}
                           </div>
 
                           <Button
@@ -987,7 +988,7 @@ export function StudentShell({
                             onClick={() => openProcedureBooking(proc)}
                             className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
                           >
-                            Reserve Bundle ({proc.equipment.length} items)
+                            Reserve kit
                           </Button>
                         </CardContent>
                       </Card>
@@ -1051,86 +1052,101 @@ export function StudentShell({
                     </Card>
                   ) : null}
 
-                  {filteredInventory.map((item) => {
-                    const qty = adHocCart[item.id] ?? 0;
-                    const available =
-                      item.condition_status === "Available" &&
-                      item.available_quantity > 0;
-                    return (
-                      <Card
-                        key={item.id}
-                        className="border-[#CBD5E1] bg-white shadow-sm"
-                      >
-                        <CardContent className="flex items-center justify-between gap-3 p-3.5">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] font-semibold text-[#52525B] tabular-nums">
-                                {item.sku_code}
-                              </span>
-                              <Badge
-                                className={
+                  {filteredInventory.length === 0 ? (
+                    <Card className="border-[#CBD5E1] bg-white shadow-sm">
+                      <CardContent className="p-5 text-center">
+                        <p className="text-sm font-semibold text-[#18181B]">
+                          No matching equipment items
+                        </p>
+                        <p className="mt-1 text-xs text-[#52525B]">
+                          Try a different search term or reset your category
+                          filter.
+                        </p>
+                        {catalogSearch || selectedCategory !== "all" ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                              setCatalogSearch("");
+                              setSelectedCategory("all");
+                            }}
+                            className="mt-3 min-h-11 border-[#CBD5E1] bg-white px-4 text-xs font-semibold text-[#005C8A]"
+                          >
+                            Clear filters
+                          </Button>
+                        ) : null}
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    filteredInventory.map((item) => {
+                      const qty = adHocCart[item.id] ?? 0;
+                      const available =
+                        item.condition_status === "Available" &&
+                        item.available_quantity > 0;
+                      return (
+                        <Card
+                          key={item.id}
+                          className="border-[#CBD5E1] bg-white shadow-sm"
+                        >
+                          <CardContent className="flex items-center justify-between gap-3 p-3.5">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold leading-snug text-[#18181B]">
+                                {item.item_name}
+                              </p>
+                              <p
+                                className={`mt-1 text-xs font-medium tabular-nums ${
                                   available
-                                    ? "bg-[#DCFCE7] text-[#166534] tabular-nums hover:bg-[#DCFCE7]"
-                                    : "bg-[#FEE2E2] text-[#991B1B] tabular-nums hover:bg-[#FEE2E2]"
-                                }
+                                    ? "text-[#166534]"
+                                    : "text-[#991B1B]"
+                                }`}
                               >
-                                {item.available_quantity} /{" "}
-                                {item.total_quantity} avail
-                              </Badge>
-                              {item.is_disposable ? (
-                                <Badge className="bg-[#F4F4F5] text-[#52525B] hover:bg-[#F4F4F5]">
-                                  Disposable
-                                </Badge>
-                              ) : null}
+                                {available
+                                  ? `${item.available_quantity} available`
+                                  : "Out of stock"}
+                              </p>
                             </div>
-                            <p className="mt-1 text-sm font-semibold text-[#18181B]">
-                              {item.item_name}
-                            </p>
-                            <p className="text-[11px] text-[#52525B]">
-                              {item.category}
-                            </p>
-                          </div>
 
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {qty > 0 ? (
-                              <>
-                                <button
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {qty > 0 ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    aria-label={`Decrease quantity of ${item.item_name}`}
+                                    onClick={() => adjustAdHocCart(item.id, -1)}
+                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B] hover:bg-[#F4F4F5]"
+                                  >
+                                    <Minus className="h-3.5 w-3.5" />
+                                  </button>
+                                  <span className="min-w-6 text-center text-sm font-bold text-[#18181B] tabular-nums">
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Increase quantity of ${item.item_name}`}
+                                    onClick={() => adjustAdHocCart(item.id, 1)}
+                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-[#0070A8] text-white hover:bg-[#005C8A]"
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              ) : (
+                                <Button
                                   type="button"
-                                  aria-label={`Decrease quantity of ${item.item_name}`}
-                                  onClick={() => adjustAdHocCart(item.id, -1)}
-                                  className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B] hover:bg-[#F4F4F5]"
-                                >
-                                  <Minus className="h-3.5 w-3.5" />
-                                </button>
-                                <span className="min-w-6 text-center text-sm font-bold text-[#18181B] tabular-nums">
-                                  {qty}
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-label={`Increase quantity of ${item.item_name}`}
+                                  variant="outline"
+                                  disabled={!available || !intakeOpen || isFrozen}
                                   onClick={() => adjustAdHocCart(item.id, 1)}
-                                  className="flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white hover:bg-[#005C8A]"
+                                  className="min-h-11 border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#005C8A] hover:bg-[#E7F2F8]"
                                 >
-                                  <Plus className="h-3.5 w-3.5" />
-                                </button>
-                              </>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={!available || !intakeOpen || isFrozen}
-                                onClick={() => adjustAdHocCart(item.id, 1)}
-                                className="min-h-10 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A] hover:bg-[#E7F2F8]"
-                              >
-                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Add</span>
-                              </Button>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <span>Add</span>
+                                </Button>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })
+                  )}
                 </div>
               )}
             </div>
@@ -1500,7 +1516,7 @@ export function StudentShell({
               ) : null}
 
               {/* Checklist */}
-              <fieldset className="space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-3.5">
+              <fieldset className="min-w-0 space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-3.5">
                 <legend className="px-1 text-xs font-bold text-[#3F4756]">
                   Equipment Checklist ({draftItems.length} items)
                 </legend>
@@ -1519,8 +1535,7 @@ export function StudentShell({
                           <span className="truncate">{item.item_name}</span>
                         </p>
                         <p className="mt-0.5 pl-5 text-[11px] text-[#52525B] tabular-nums">
-                          {item.sku_code}, {item.available_quantity}{" "}
-                          available
+                          {item.available_quantity} available
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
@@ -1528,9 +1543,9 @@ export function StudentShell({
                           type="button"
                           aria-label={`Decrease ${item.item_name}`}
                           onClick={() => adjustDraftItemQty(item.item_id, -1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white text-[#18181B]"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B]"
                         >
-                          <Minus className="h-3 w-3" />
+                          <Minus className="h-3.5 w-3.5" />
                         </button>
                         <span className="min-w-6 text-center text-xs font-bold tabular-nums">
                           {item.quantity}
@@ -1539,17 +1554,17 @@ export function StudentShell({
                           type="button"
                           aria-label={`Increase ${item.item_name}`}
                           onClick={() => adjustDraftItemQty(item.item_id, 1)}
-                          className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white text-[#18181B]"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B]"
                         >
-                          <Plus className="h-3 w-3" />
+                          <Plus className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Remove ${item.item_name}`}
                           onClick={() => removeDraftItem(item.item_id)}
-                          className="ml-1 flex h-8 w-8 items-center justify-center rounded-md text-[#991B1B] hover:bg-[#FEE2E2]"
+                          className="ml-0.5 flex h-10 w-10 items-center justify-center rounded-lg text-[#991B1B] hover:bg-[#FEE2E2]"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </div>
@@ -1561,26 +1576,27 @@ export function StudentShell({
                     <label htmlFor="student-add-extra-item" className="sr-only">
                       Add extra equipment item
                     </label>
-                    <select
+                    <SearchableCombobox
                       id="student-add-extra-item"
                       value={extraItemId}
-                      onChange={(e) => setExtraItemId(e.target.value)}
-                      className="h-10 min-w-0 flex-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#18181B]"
-                    >
-                      <option value="">+ Add another item...</option>
-                      {availableExtraItems.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.item_name} ({item.available_quantity} avail)
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setExtraItemId}
+                      placeholder="Add another item..."
+                      searchPlaceholder="Search equipment..."
+                      emptyMessage="No matching items."
+                      options={availableExtraItems.map((item) => ({
+                        value: String(item.id),
+                        label: item.item_name,
+                        meta: `${item.available_quantity} avail`,
+                        keywords: `${item.sku_code} ${item.category}`,
+                      }))}
+                    />
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={handleAddExtraItem}
                       disabled={!extraItemId}
-                      className="h-10 border-[#CBD5E1] bg-white text-xs font-semibold text-[#005C8A]"
+                      className="min-h-11 shrink-0 border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#005C8A]"
                     >
                       Add
                     </Button>
@@ -1602,11 +1618,19 @@ export function StudentShell({
                     name="reserved_date"
                     type="date"
                     required
-                    min={defaultTodayIso}
+                    min={minPickupDate}
+                    max={maxPickupDate}
+                    disabled={isTermWindowClosed}
                     value={reservedDate}
                     onChange={(e) => setReservedDate(e.target.value)}
-                    className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
+                    className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
                   />
+                  {isTermWindowClosed ? (
+                    <p className="text-xs font-medium text-[#991B1B]">
+                      The active academic term has ended. Reservations resume
+                      once the CSR Custodian activates the next term.
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="st-field space-y-1.5">
@@ -1639,21 +1663,20 @@ export function StudentShell({
                   >
                     Endorsing Clinical Instructor
                   </label>
-                  <select
+                  <SearchableCombobox
                     id="student-ci-select"
                     name="instructor_id"
-                    required
                     value={instructorId}
-                    onChange={(e) => setInstructorId(e.target.value)}
-                    className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-base text-[#18181B]"
-                  >
-                    <option value="">Select Clinical Instructor...</option>
-                    {catalog.instructors.map((ci) => (
-                      <option key={ci.id} value={ci.id}>
-                        {ci.full_name} ({ci.id_number})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setInstructorId}
+                    placeholder="Select Clinical Instructor..."
+                    searchPlaceholder="Search instructor by name or ID..."
+                    emptyMessage="No matching Clinical Instructor."
+                    options={catalog.instructors.map((ci) => ({
+                      value: String(ci.id),
+                      label: ci.full_name,
+                      meta: ci.id_number,
+                    }))}
+                  />
                 </div>
 
                 <div className="rounded-lg bg-[#E7F2F8] p-3 text-xs text-[#005C8A]">
@@ -1667,7 +1690,7 @@ export function StudentShell({
             <SheetFooter className="border-t border-[#CBD5E1] bg-white px-5 py-4">
               <Button
                 type="submit"
-                disabled={submitting || !intakeOpen || isFrozen}
+                disabled={submitting || !intakeOpen || isFrozen || isTermWindowClosed}
                 className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
               >
                 {submitting ? (

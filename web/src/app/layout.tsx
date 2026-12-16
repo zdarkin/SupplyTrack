@@ -18,7 +18,7 @@ const merriweather = Merriweather({
 });
 
 export const metadata: Metadata = {
-  title: "SupplyTrack — HTU CNHS Central Supply Room",
+  title: "SupplyTrack - HTU CNHS Central Supply Room",
   description:
     "Web App Digital Logbook with Stock Data Analysis for Holy Trinity University CNHS Central Supply Room Equipment",
   manifest: "/manifest.json",

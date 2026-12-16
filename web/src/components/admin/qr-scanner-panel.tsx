@@ -267,7 +267,7 @@ export function QrScannerPanel({
             }`}
           />
           {!cameraActive ? (
-            <div className="flex flex-col items-center px-4 py-6 text-center text-[#E4E4F7]">
+            <div className="flex flex-col items-center px-4 py-6 text-center text-[#E4E4E7]">
               <QrCode
                 className="h-9 w-9 text-[#8EC5EA]"
                 aria-hidden="true"
@@ -378,10 +378,11 @@ export function QrScannerPanel({
           <Button
             type="submit"
             disabled={searching || !manualQuery.trim()}
+            aria-label={searching ? "Looking up borrower" : "Look Up"}
             className="h-10 bg-[#0070A8] px-4 text-xs font-semibold text-white hover:bg-[#005C8A]"
           >
             {searching ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
               "Look Up"
             )}

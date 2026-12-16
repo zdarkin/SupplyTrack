@@ -42,6 +42,7 @@ import { pluralize } from "@/lib/format";
 import { CnhsSeal, HtuSeal } from "@/components/brand/seals";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
   CardContent,
@@ -215,9 +216,14 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#3F4756]">
+            <label
+              htmlFor="analytics-window"
+              className="flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#3F4756]"
+            >
               <span>Window</span>
               <select
+                id="analytics-window"
+                name="analytics_window"
                 aria-label="Lookback window"
                 value={days}
                 disabled={loading}
@@ -230,9 +236,14 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
               </select>
             </label>
 
-            <label className="flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#3F4756]">
+            <label
+              htmlFor="analytics-alpha"
+              className="flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-medium text-[#3F4756]"
+            >
               <span>Sensitivity</span>
               <select
+                id="analytics-alpha"
+                name="analytics_alpha"
                 aria-label="Forecast sensitivity"
                 value={alpha}
                 disabled={loading}
@@ -412,18 +423,31 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                 </div>
 
                 {report.shortage_forecasts.length > 0 ? (
-                  <select
-                    aria-label="Select apparatus for demand trend chart"
-                    value={selectedForecastItem?.item_id ?? 0}
-                    onChange={(e) => setSelectedItemId(Number(e.target.value))}
-                    className="h-9 w-full max-w-sm rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#18181B]"
-                  >
-                    {report.shortage_forecasts.map((row) => (
-                      <option key={row.item_id} value={row.item_id}>
-                        {row.item_name} ({row.sku_code})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="w-full max-w-sm">
+                    <SearchableCombobox
+                      id="analytics-apparatus-select"
+                      name="analytics_apparatus"
+                      ariaLabel="Select apparatus for demand trend chart"
+                      value={String(selectedForecastItem?.item_id ?? "")}
+                      onChange={(val) => setSelectedItemId(Number(val))}
+                      placeholder="Select apparatus..."
+                      searchPlaceholder="Search apparatus or SKU..."
+                      emptyMessage="No matching apparatus."
+                      triggerClassName="min-h-9 py-1.5 text-xs"
+                      options={report.shortage_forecasts.map((row) => ({
+                        value: String(row.item_id),
+                        label: row.item_name,
+                        meta: row.sku_code,
+                        keywords: `${row.sku_code} ${row.risk_level}`,
+                        tone:
+                          row.risk_level === "Deficit Alert"
+                            ? "danger"
+                            : row.risk_level === "Watch"
+                              ? "warning"
+                              : "default",
+                      }))}
+                    />
+                  </div>
                 ) : null}
               </CardHeader>
 
@@ -529,6 +553,8 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Input
+                    id="analytics-shortage-search"
+                    name="analytics_shortage_search"
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -537,6 +563,8 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                     className="h-9 w-52 border-[#CBD5E1] bg-white text-xs"
                   />
                   <select
+                    id="analytics-risk-filter"
+                    name="analytics_risk_filter"
                     aria-label="Filter by forecast status"
                     value={riskFilter}
                     onChange={(e) =>
@@ -1340,7 +1368,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         <header className="flex items-center justify-between border-b-2 border-[#18181B] pb-4">
           <HtuSeal className="h-16 w-16" />
           <div className="text-center">
-            <p className="text-xs font-semiboldr text-[#52525B]">
+            <p className="text-xs font-semibold text-[#52525B]">
               Holy Trinity University &bull; College of Nursing and Health Sciences
             </p>
             <h1 className="text-xl font-bold text-[#18181B]">

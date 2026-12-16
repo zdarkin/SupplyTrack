@@ -13,7 +13,7 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 | `--primary-action` | `#0070A8` | Primary CTA buttons (`Reserve equipment`, `Confirm & Release`, `Approve`) |
 | `--primary-deep` | `#005C8A` | Active tab labels, timestamps, high-contrast link text |
 | `--primary-tint` | `#E7F2F8` / `#EDF4F8` | Active nav pill fill, icon container tint, soft info banner |
-| `--primary-muted-text` | `#8EC5EA` | Subtitle text inside `#006CA7` mobile headers |
+| `--primary-muted-text` | `#D6EEFA` | Subtitle text inside `#006CA7` headers (passes WCAG AA 4.5:1 contrast) |
 | `--surface-canvas` | `#DCDFE4` | Desktop main workspace background and mobile content sheet (matching `Admin 0` and Student Home) |
 | `--surface-sidebar` | `#006CA7` | HTU Clinical Blue CSR desktop sidebar (`#FFFFFF` active nav pill, `#E0F2FE` / `#8EC5EA` labels, `#005A8C` footer card) |
 | `--surface-card` | `#FFFFFF` | Cards, tables, sheets, topbar, bottom navigation |

@@ -451,7 +451,7 @@ export function CounterLogbook({
           aria-label="Digital Borrowing Logbook Table"
           className="max-h-[600px] overflow-auto"
         >
-          <Table>
+          <Table className="[&_td]:px-2 [&_th]:px-2 xl:[&_td]:px-3.5 xl:[&_th]:px-3.5">
             <TableCaption className="sr-only">
               CSR Counter Digital Borrowing Logbook
             </TableCaption>
@@ -477,7 +477,7 @@ export function CounterLogbook({
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="text-xs font-semibold text-[#3F4756]"
+                  className="hidden text-xs font-semibold text-[#3F4756] xl:table-cell"
                 >
                   Schedule
                 </TableHead>
@@ -570,9 +570,18 @@ export function CounterLogbook({
                             </span>
                           ) : null}
                         </p>
+                        <p
+                          className={`mt-0.5 text-[11px] tabular-nums xl:hidden ${
+                            tx.is_overdue && tx.status !== "Returned"
+                              ? "font-semibold text-[#991B1B]"
+                              : "text-[#52525B]"
+                          }`}
+                        >
+                          Due: {formatDateTimeLabel(tx.due_at)}
+                        </p>
                       </TableCell>
 
-                      <TableCell className="align-top text-xs tabular-nums">
+                      <TableCell className="hidden align-top text-xs tabular-nums xl:table-cell">
                         <p className="text-[#3F4756]">
                           Out: {formatDateTimeLabel(tx.borrowed_at)}
                         </p>
