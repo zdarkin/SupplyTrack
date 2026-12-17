@@ -166,6 +166,17 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
     );
   }
 
+  const sortedForecastComboboxOptions = useMemo(
+    () =>
+      [...report.shortage_forecasts].sort((a, b) =>
+        a.item_name.localeCompare(b.item_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [report.shortage_forecasts]
+  );
+
   const selectedForecastItem = useMemo(() => {
     return (
       report.shortage_forecasts.find((row) => row.item_id === selectedItemId) ??
@@ -434,7 +445,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                       searchPlaceholder="Search apparatus or SKU..."
                       emptyMessage="No matching apparatus."
                       triggerClassName="min-h-9 py-1.5 text-xs"
-                      options={report.shortage_forecasts.map((row) => ({
+                      options={sortedForecastComboboxOptions.map((row) => ({
                         value: String(row.item_id),
                         label: row.item_name,
                         meta: row.sku_code,

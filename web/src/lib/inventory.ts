@@ -51,6 +51,7 @@ export function computeInventorySummary(
 export async function listInventoryWithSummary(filters?: {
   q?: string;
   category?: string;
+  itemType?: string;
   filter?: string;
 }) {
   const allItems = await db
@@ -66,6 +67,7 @@ export async function listInventoryWithSummary(filters?: {
   const cutoffDate = getTodayPlusDaysIso(30);
   const q = filters?.q?.trim().toLowerCase() ?? "";
   const category = filters?.category?.trim() ?? "";
+  const itemType = filters?.itemType?.trim() ?? "all";
   const filter = filters?.filter?.trim() ?? "all";
 
   const filtered = allItems.filter((item) => {
@@ -78,6 +80,13 @@ export async function listInventoryWithSummary(filters?: {
     }
 
     if (category && category !== "all" && item.category !== category) {
+      return false;
+    }
+
+    if (itemType === "consumable" && !item.is_disposable) {
+      return false;
+    }
+    if (itemType === "non_consumable" && item.is_disposable) {
       return false;
     }
 

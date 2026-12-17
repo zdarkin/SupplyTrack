@@ -27,6 +27,7 @@ import {
   enqueueOfflineMutation,
   lookupOfflineBorrower,
 } from "@/lib/offline-db";
+import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
 import type {
   BorrowingTransactionRecord,
   CounterBorrowerSummary,
@@ -118,6 +119,7 @@ export function CounterCheckout({
   const [lookupResult, setLookupResult] = useState<CounterLookupResult | null>(
     null
   );
+  const [loadedQrToken, setLoadedQrToken] = useState<string | null>(null);
   const [selectedReservationId, setSelectedReservationId] = useState<
     number | null
   >(null);
@@ -182,6 +184,20 @@ export function CounterCheckout({
 
   const performLookup = useCallback(
     async (rawQuery: string, options?: { preserveReceipt?: boolean }) => {
+      const cleaned = rawQuery.trim();
+      const parsedQr = parseBorrowerQrPayload(cleaned);
+      if (
+        parsedQr.kind === "user" &&
+        loadedQrToken &&
+        cleaned === loadedQrToken
+      ) {
+        const dupMsg =
+          "This Personal Identity QR has already been scanned and loaded for checkout. Complete or clear the current release before scanning again.";
+        setLookupError(dupMsg);
+        toast.warning("Personal Identity QR already scanned and loaded.");
+        return;
+      }
+
       setSearchingBorrower(true);
       setLookupError(null);
       if (!options?.preserveReceipt) {
@@ -193,12 +209,12 @@ export function CounterCheckout({
         let usedOffline = false;
 
         if (typeof navigator !== "undefined" && !navigator.onLine) {
-          data = await lookupOfflineBorrower(rawQuery);
+          data = await lookupOfflineBorrower(cleaned);
           usedOffline = true;
         } else {
           try {
             const response = await fetch(
-              `/api/admin/borrowers/lookup?q=${encodeURIComponent(rawQuery)}`,
+              `/api/admin/borrowers/lookup?q=${encodeURIComponent(cleaned)}`,
               { cache: "no-store" }
             );
             const json = (await response.json()) as CounterLookupResult & {
@@ -214,7 +230,7 @@ export function CounterCheckout({
             if (networkErr instanceof UserFacingError) {
               throw networkErr;
             }
-            data = await lookupOfflineBorrower(rawQuery);
+            data = await lookupOfflineBorrower(cleaned);
             usedOffline = true;
           }
         }
@@ -228,6 +244,7 @@ export function CounterCheckout({
         setLookupResult(data);
 
         if (data.matchedBorrower) {
+          setLoadedQrToken(data.scannedQrToken ?? null);
           if (data.approvedReservations.length > 0) {
             const preferred =
               (data.suggestedReservationId
@@ -240,11 +257,13 @@ export function CounterCheckout({
             setSelectedReservationId(null);
           }
         } else if (data.qrError) {
+          setLoadedQrToken(null);
           setLookupError(data.qrError);
           setSelectedReservationId(null);
         } else if (data.matches.length === 0) {
+          setLoadedQrToken(null);
           setLookupError(
-            `No Nursing Student or Clinical Instructor matched "${rawQuery}".`
+            `No Nursing Student or Clinical Instructor matched "${cleaned}".`
           );
           setSelectedReservationId(null);
         }
@@ -259,7 +278,7 @@ export function CounterCheckout({
         setSearchingBorrower(false);
       }
     },
-    [applyReservationChecklist]
+    [applyReservationChecklist, loadedQrToken]
   );
 
   function handleSelectCandidate(candidate: CounterBorrowerSummary) {
@@ -282,13 +301,17 @@ export function CounterCheckout({
     for (const eqItem of proc.equipment) {
       const live = inventoryMap.get(eqItem.item_id);
       if (!live) continue;
+      const cappedQty =
+        live.available_quantity > 0
+          ? Math.min(eqItem.standard_quantity, live.available_quantity)
+          : eqItem.standard_quantity;
       nextRows.push({
         item_id: live.id,
         sku_code: live.sku_code,
         item_name: live.item_name,
         category: live.category,
         is_disposable: live.is_disposable,
-        quantity: eqItem.standard_quantity,
+        quantity: cappedQty,
         available_quantity: live.available_quantity,
         condition_status: live.condition_status,
       });
@@ -301,13 +324,22 @@ export function CounterCheckout({
     const idNum = Number(extraItemId);
     if (!idNum) return;
     const live = inventoryMap.get(idNum);
-    if (!live) return;
+    if (
+      !live ||
+      live.condition_status !== "Available" ||
+      live.available_quantity <= 0
+    ) {
+      return;
+    }
 
     setChecklist((prev) => {
       if (prev.some((row) => row.item_id === live.id)) {
         return prev.map((row) =>
           row.item_id === live.id
-            ? { ...row, quantity: row.quantity + 1 }
+            ? {
+                ...row,
+                quantity: Math.min(live.available_quantity, row.quantity + 1),
+              }
             : row
         );
       }
@@ -331,11 +363,16 @@ export function CounterCheckout({
 
   function adjustChecklistQty(itemId: number, delta: number) {
     setChecklist((prev) =>
-      prev.map((row) =>
-        row.item_id === itemId
-          ? { ...row, quantity: Math.max(1, row.quantity + delta) }
-          : row
-      )
+      prev.map((row) => {
+        if (row.item_id !== itemId) return row;
+        const live = inventoryMap.get(row.item_id);
+        const avail = live?.available_quantity ?? row.available_quantity;
+        if (delta > 0) {
+          if (row.quantity >= avail) return row;
+          return { ...row, quantity: Math.min(avail, row.quantity + delta) };
+        }
+        return { ...row, quantity: Math.max(1, row.quantity + delta) };
+      })
     );
   }
 
@@ -424,9 +461,27 @@ export function CounterCheckout({
     });
   }, [checklist, inventoryMap]);
 
+  const sortedProcedures = useMemo(
+    () =>
+      [...procedures].sort((a, b) =>
+        a.procedure_name.localeCompare(b.procedure_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [procedures]
+  );
+
   const availableAddItems = useMemo(() => {
     const inList = new Set(checklist.map((c) => c.item_id));
-    return inventory.filter((item) => !inList.has(item.id));
+    return inventory
+      .filter((item) => !inList.has(item.id))
+      .sort((a, b) =>
+        a.item_name.localeCompare(b.item_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
   }, [inventory, checklist]);
 
   async function handleConfirmRelease() {
@@ -518,6 +573,8 @@ export function CounterCheckout({
       setChecklist([]);
       setSelectedReservationId(null);
       setSelectedProcedureId("");
+      setLoadedQrToken(null);
+      setLookupResult(null);
     };
 
     try {
@@ -559,16 +616,13 @@ export function CounterCheckout({
 
       setReleasedTx(data.borrowing);
       toast.success(
-        `${data.borrowing.code} released to ${data.borrowing.borrower_name}.`
+        `${data.borrowing.code} released to ${data.borrowing.borrower_name}. Personal Identity QR has reset for return.`
       );
       setChecklist([]);
       setSelectedReservationId(null);
       setSelectedProcedureId("");
-      if (activeRegisteredBorrower) {
-        void performLookup(activeRegisteredBorrower.id_number, {
-          preserveReceipt: true,
-        });
-      }
+      setLoadedQrToken(null);
+      setLookupResult(null);
       router.refresh();
     } catch {
       try {
@@ -795,6 +849,29 @@ export function CounterCheckout({
                                 </Link>
                               </div>
                             </div>
+                          </div>
+                        ) : null}
+
+                        {lookupResult?.qrPhase === "return" &&
+                        lookupResult.approvedReservations.length === 0 &&
+                        lookupResult.activeBorrowings.length > 0 ? (
+                          <div className="mt-3 rounded-lg border border-[#FDE68A] bg-[#FEF3C7] p-3 text-xs text-[#92400E]">
+                            <p className="font-bold">
+                              Return-Mode Personal Identity QR Detected
+                            </p>
+                            <p className="mt-0.5">
+                              This borrower currently holds released equipment
+                              and has no pending approved reservations. If they
+                              are returning borrowed apparatus, inspect their
+                              return directly.
+                            </p>
+                            <Link
+                              href={`/admin/returns?id=${lookupResult.activeBorrowings[0].id}`}
+                              className="mt-1.5 inline-block font-bold underline"
+                            >
+                              Open Return Inspection for{" "}
+                              {lookupResult.activeBorrowings[0].code} &rarr;
+                            </Link>
                           </div>
                         ) : null}
 
@@ -1213,7 +1290,7 @@ export function CounterCheckout({
                     searchPlaceholder="Search procedure..."
                     emptyMessage="No matching bundles."
                     allowClear
-                    options={procedures.map((proc) => ({
+                    options={sortedProcedures.map((proc) => ({
                       value: String(proc.id),
                       label: proc.procedure_name,
                       meta: `Level ${proc.target_year_level}`,
@@ -1238,12 +1315,20 @@ export function CounterCheckout({
                       placeholder="Search apparatus..."
                       searchPlaceholder="Search by name or SKU..."
                       emptyMessage="No matching apparatus."
-                      options={availableAddItems.map((item) => ({
-                        value: String(item.id),
-                        label: item.item_name,
-                        meta: `${item.available_quantity} avail`,
-                        keywords: `${item.sku_code} ${item.category}`,
-                      }))}
+                      options={availableAddItems.map((item) => {
+                        const isAvail =
+                          item.condition_status === "Available" &&
+                          item.available_quantity > 0;
+                        return {
+                          value: String(item.id),
+                          label: item.item_name,
+                          meta: isAvail
+                            ? `${item.available_quantity} avail`
+                            : "Out of stock",
+                          keywords: `${item.sku_code} ${item.category}`,
+                          disabled: !isAvail,
+                        };
+                      })}
                     />
                     <Button
                       type="button"
@@ -1334,8 +1419,9 @@ export function CounterCheckout({
                             <button
                               type="button"
                               aria-label={`Increase ${row.item_name}`}
+                              disabled={cond !== "Available" || row.quantity >= avail}
                               onClick={() => adjustChecklistQty(row.item_id, 1)}
-                              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white"
+                              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <Plus className="h-3 w-3" />
                             </button>

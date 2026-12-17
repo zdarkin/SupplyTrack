@@ -1,29 +1,57 @@
+export type QrCyclePhase = "identity" | "return";
+
 export type ParsedQrPayload =
   | {
-      kind: "reservation";
-      reservationId: number;
+      kind: "user";
       idNumber: string;
+      cycleNonce: string;
+      phase: QrCyclePhase;
       signature: string;
     }
-  | { kind: "user"; idNumber: string; signature: string }
   | { kind: "invalid_qr"; reason: string; raw: string }
   | { kind: "reservation_code"; reservationId: number }
   | { kind: "manual"; query: string };
 
-const SIGNED_RES_QR_REGEX =
-  /^SUPPLYTRACK:RES:(\d+):([A-Za-z0-9._-]+):([0-9a-f]{32})$/i;
 const SIGNED_USER_QR_REGEX =
+  /^SUPPLYTRACK:USER:([A-Za-z0-9._-]+):(I\d+|R\d+\.[0-9]+(?:\.[0-9]+)*):([0-9a-f]{32})$/i;
+const LEGACY_STATIC_USER_QR_REGEX =
   /^SUPPLYTRACK:USER:([A-Za-z0-9._-]+):([0-9a-f]{32})$/i;
 
-export function buildBorrowerIdentityPayloadBody(idNumber: string): string {
-  return `SUPPLYTRACK:USER:${idNumber.trim().toUpperCase()}`;
+export function computeBorrowerQrCycleState(
+  txs: Array<{ id: number; status: string }>
+): {
+  cycleNonce: string;
+  phase: QrCyclePhase;
+  activeBorrowingIds: number[];
+} {
+  const totalCount = txs.length;
+  const activeIds = txs
+    .filter((t) => t.status === "Borrowed" || t.status === "Overdue")
+    .map((t) => t.id)
+    .sort((a, b) => a - b);
+
+  if (activeIds.length > 0) {
+    return {
+      cycleNonce: `R${totalCount}.${activeIds.join(".")}`,
+      phase: "return",
+      activeBorrowingIds: activeIds,
+    };
+  }
+
+  return {
+    cycleNonce: `I${totalCount}`,
+    phase: "identity",
+    activeBorrowingIds: [],
+  };
 }
 
-export function buildBorrowerReservationPayloadBody(
-  reservationId: number,
-  idNumber: string
+export function buildBorrowerIdentityPayloadBody(
+  idNumber: string,
+  cycleNonce = "I0"
 ): string {
-  return `SUPPLYTRACK:RES:${reservationId}:${idNumber.trim().toUpperCase()}`;
+  const cleanId = idNumber.trim().toUpperCase();
+  const cleanNonce = cycleNonce.trim().toUpperCase();
+  return `SUPPLYTRACK:USER:${cleanId}:${cleanNonce}`;
 }
 
 export function parseBorrowerQrPayload(raw: string): ParsedQrPayload {
@@ -32,32 +60,43 @@ export function parseBorrowerQrPayload(raw: string): ParsedQrPayload {
     return { kind: "manual", query: "" };
   }
 
-  const resQrMatch = SIGNED_RES_QR_REGEX.exec(trimmed);
-  if (resQrMatch) {
-    const reservationId = Number(resQrMatch[1]);
-    if (Number.isInteger(reservationId) && reservationId > 0) {
-      return {
-        kind: "reservation",
-        reservationId,
-        idNumber: resQrMatch[2].toUpperCase(),
-        signature: resQrMatch[3].toLowerCase(),
-      };
-    }
-  }
-
   const userQrMatch = SIGNED_USER_QR_REGEX.exec(trimmed);
   if (userQrMatch) {
+    const cycleNonce = userQrMatch[2].toUpperCase();
+    const phase: QrCyclePhase = cycleNonce.startsWith("R")
+      ? "return"
+      : "identity";
     return {
       kind: "user",
       idNumber: userQrMatch[1].toUpperCase(),
-      signature: userQrMatch[2].toLowerCase(),
+      cycleNonce,
+      phase,
+      signature: userQrMatch[3].toLowerCase(),
+    };
+  }
+
+  if (trimmed.toUpperCase().startsWith("SUPPLYTRACK:RES:")) {
+    return {
+      kind: "invalid_qr",
+      reason:
+        "Separate reservation QR passes are no longer used. Ask the borrower to present their Personal Identity QR.",
+      raw: trimmed,
+    };
+  }
+
+  if (LEGACY_STATIC_USER_QR_REGEX.test(trimmed)) {
+    return {
+      kind: "invalid_qr",
+      reason:
+        "This Personal Identity QR is outdated and has reset. Ask the borrower to refresh their My QR screen.",
+      raw: trimmed,
     };
   }
 
   if (trimmed.toUpperCase().startsWith("SUPPLYTRACK:")) {
     return {
       kind: "invalid_qr",
-      reason: "Unsigned or malformed SupplyTrack QR pass.",
+      reason: "Unsigned or malformed SupplyTrack Personal Identity QR.",
       raw: trimmed,
     };
   }
@@ -91,71 +130,66 @@ export function constantTimeEqualHex(a: string, b: string): boolean {
 
 export function verifyOfflineQrToken(
   raw: string,
-  cachedUsers: Array<{ id_number: string; qr_token?: string }>,
-  cachedReservations: Array<{
-    id: number;
+  cachedUsers: Array<{
+    id_number: string;
     qr_token?: string;
-    requester: { id_number: string };
+    qr_consumed_offline?: boolean;
   }>
 ):
-  | { ok: true; parsed: Extract<ParsedQrPayload, { kind: "user" | "reservation" }> }
+  | { ok: true; parsed: Extract<ParsedQrPayload, { kind: "user" }> }
   | { ok: false; reason: string } {
   const parsed = parseBorrowerQrPayload(raw);
   if (parsed.kind === "invalid_qr") {
     return { ok: false, reason: parsed.reason };
   }
-  if (parsed.kind !== "user" && parsed.kind !== "reservation") {
+  if (parsed.kind !== "user") {
     return {
       ok: false,
-      reason: "Not a signed SupplyTrack QR token.",
+      reason: "Not a signed SupplyTrack Personal Identity QR.",
     };
   }
 
-  if (parsed.kind === "user") {
-    const matchedUser = cachedUsers.find(
-      (u) => u.id_number.toUpperCase() === parsed.idNumber.toUpperCase()
-    );
-    if (!matchedUser || !matchedUser.qr_token) {
-      return {
-        ok: false,
-        reason:
-          "Borrower QR token could not be verified against offline snapshot.",
-      };
-    }
-    const expected = parseBorrowerQrPayload(matchedUser.qr_token);
-    if (
-      expected.kind !== "user" ||
-      !constantTimeEqualHex(parsed.signature, expected.signature)
-    ) {
-      return {
-        ok: false,
-        reason: "Invalid or tampered borrower QR signature.",
-      };
-    }
-    return { ok: true, parsed };
-  }
-
-  const matchedRes = cachedReservations.find(
-    (r) =>
-      r.id === parsed.reservationId &&
-      r.requester.id_number.toUpperCase() === parsed.idNumber.toUpperCase()
+  const matchedUser = cachedUsers.find(
+    (u) => u.id_number.toUpperCase() === parsed.idNumber.toUpperCase()
   );
-  if (!matchedRes || !matchedRes.qr_token) {
+  if (!matchedUser || !matchedUser.qr_token) {
     return {
       ok: false,
       reason:
-        "Reservation QR token could not be verified against offline snapshot.",
+        "Personal Identity QR could not be verified against the offline snapshot.",
     };
   }
-  const expectedRes = parseBorrowerQrPayload(matchedRes.qr_token);
-  if (
-    expectedRes.kind !== "reservation" ||
-    !constantTimeEqualHex(parsed.signature, expectedRes.signature)
-  ) {
+
+  if (matchedUser.qr_consumed_offline) {
     return {
       ok: false,
-      reason: "Invalid or tampered reservation QR signature.",
+      reason:
+        "This Personal Identity QR was already scanned in offline mode and cannot be double-scanned before sync.",
     };
   }
+
+  const expected = parseBorrowerQrPayload(matchedUser.qr_token);
+  if (expected.kind !== "user") {
+    return {
+      ok: false,
+      reason: "Saved offline QR snapshot is outdated. Reconnect to refresh.",
+    };
+  }
+
+  if (expected.cycleNonce.toUpperCase() !== parsed.cycleNonce.toUpperCase()) {
+    return {
+      ok: false,
+      reason:
+        "This Personal Identity QR has already been used and reset. Ask the borrower to display their updated Personal Identity QR.",
+    };
+  }
+
+  if (!constantTimeEqualHex(parsed.signature, expected.signature)) {
+    return {
+      ok: false,
+      reason: "Invalid or tampered Personal Identity QR signature.",
+    };
+  }
+
   return { ok: true, parsed };
 }

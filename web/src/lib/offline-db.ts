@@ -53,6 +53,7 @@ export interface CachedUserRecord {
   borrower_type?: "Faculty" | "Non-Nursing Student" | "External Staff";
   contact_number?: string;
   qr_token?: string;
+  qr_consumed_offline?: boolean;
 }
 
 export interface OfflineSnapshotDto {
@@ -370,6 +371,7 @@ export async function enqueueOfflineMutation(
       [
         OFFLINE_STORES.MUTATION_QUEUE,
         OFFLINE_STORES.INVENTORY,
+        OFFLINE_STORES.USERS,
         OFFLINE_STORES.RESERVATIONS,
         OFFLINE_STORES.ACTIVE_BORROWINGS,
       ],
@@ -377,6 +379,9 @@ export async function enqueueOfflineMutation(
     );
 
     tx.objectStore(OFFLINE_STORES.MUTATION_QUEUE).put(entry);
+
+    const userStore = tx.objectStore(OFFLINE_STORES.USERS);
+    const allUsers = await idbGetAll<CachedUserRecord>(userStore);
 
     if (entry.action_type === "CHECKOUT") {
       const invStore = tx.objectStore(OFFLINE_STORES.INVENTORY);
@@ -390,6 +395,9 @@ export async function enqueueOfflineMutation(
           invStore.put({
             ...item,
             available_quantity: Math.max(0, item.available_quantity - dec),
+            total_quantity: item.is_disposable
+              ? Math.max(0, item.total_quantity - dec)
+              : item.total_quantity,
           });
         }
       }
@@ -398,10 +406,83 @@ export async function enqueueOfflineMutation(
           entry.data.reservation_id
         );
       }
+      if (entry.data.borrower_id) {
+        const matchedUser = allUsers.find(
+          (u) => u.kind === "user" && u.numeric_id === entry.data.borrower_id
+        );
+        if (matchedUser) {
+          userStore.put({ ...matchedUser, qr_consumed_offline: true });
+        }
+      }
     } else {
-      tx.objectStore(OFFLINE_STORES.ACTIVE_BORROWINGS).delete(
-        entry.data.borrowing_id
-      );
+      const borStore = tx.objectStore(OFFLINE_STORES.ACTIVE_BORROWINGS);
+      const allBor = await idbGetAll<BorrowingTransactionRecord>(borStore);
+      const targetBor = allBor.find((b) => b.id === entry.data.borrowing_id);
+
+      if (targetBor) {
+        const invStore = tx.objectStore(OFFLINE_STORES.INVENTORY);
+        const allInv = await idbGetAll<InventoryItem>(invStore);
+        const restockByItemId = new Map<number, number>();
+
+        for (const inspected of entry.data.items) {
+          const borItem = targetBor.items.find(
+            (i) => i.id === inspected.borrowing_item_id
+          );
+          if (!borItem) continue;
+          let restockQty = 0;
+          if (borItem.is_disposable) {
+            restockQty =
+              inspected.return_condition === "Good" ||
+              inspected.return_condition === "Available"
+                ? borItem.quantity
+                : 0;
+          } else if (
+            inspected.return_condition === "Good" ||
+            inspected.return_condition === "Minor Wear" ||
+            inspected.return_condition === "Available"
+          ) {
+            restockQty = borItem.quantity;
+          } else if (inspected.return_condition === "Under Calibration") {
+            restockQty = 0;
+          } else {
+            restockQty = Math.max(
+              0,
+              borItem.quantity - inspected.damaged_quantity
+            );
+          }
+          if (restockQty > 0) {
+            restockByItemId.set(
+              borItem.item_id,
+              (restockByItemId.get(borItem.item_id) ?? 0) + restockQty
+            );
+          }
+        }
+
+        for (const item of allInv) {
+          const add = restockByItemId.get(item.id) ?? 0;
+          if (add > 0) {
+            invStore.put({
+              ...item,
+              available_quantity: Math.min(
+                item.total_quantity,
+                item.available_quantity + add
+              ),
+            });
+          }
+        }
+
+        if (targetBor.borrower_user_id) {
+          const matchedUser = allUsers.find(
+            (u) =>
+              u.kind === "user" && u.numeric_id === targetBor.borrower_user_id
+          );
+          if (matchedUser) {
+            userStore.put({ ...matchedUser, qr_consumed_offline: true });
+          }
+        }
+      }
+
+      borStore.delete(entry.data.borrowing_id);
     }
 
     await txComplete(tx);
@@ -517,12 +598,8 @@ export async function lookupOfflineBorrower(
       };
     }
 
-    if (parsed.kind === "user" || parsed.kind === "reservation") {
-      const verified = verifyOfflineQrToken(
-        rawQuery,
-        registeredUsers,
-        cachedReservations
-      );
+    if (parsed.kind === "user") {
+      const verified = verifyOfflineQrToken(rawQuery, registeredUsers);
       if (!verified.ok) {
         return {
           matchedBorrower: null,
@@ -535,7 +612,7 @@ export async function lookupOfflineBorrower(
       }
     }
 
-    if (parsed.kind === "reservation" || parsed.kind === "reservation_code") {
+    if (parsed.kind === "reservation_code") {
       suggestedReservationId = parsed.reservationId;
       const resHit = cachedReservations.find(
         (r) => r.id === parsed.reservationId
@@ -543,11 +620,6 @@ export async function lookupOfflineBorrower(
       if (resHit) {
         const userHit = registeredUsers.find(
           (u) => u.numeric_id === resHit.requester.id
-        );
-        if (userHit) matchedUser = toBorrowerSummary(userHit);
-      } else if (parsed.kind === "reservation") {
-        const userHit = registeredUsers.find(
-          (u) => u.id_number.toUpperCase() === parsed.idNumber.toUpperCase()
         );
         if (userHit) matchedUser = toBorrowerSummary(userHit);
       }
@@ -608,6 +680,8 @@ export async function lookupOfflineBorrower(
       approvedReservations,
       activeBorrowings,
       matches: [matchedUser],
+      qrPhase: parsed.kind === "user" ? parsed.phase : undefined,
+      scannedQrToken: parsed.kind === "user" ? rawQuery.trim() : undefined,
     };
   } finally {
     db.close();

@@ -26,6 +26,7 @@ import {
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
+import type { QrCyclePhase } from "@/lib/qr-protocol";
 import {
   UserFacingError,
   formatOperatingHours,
@@ -72,6 +73,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type StudentTab = "home" | "browse" | "qr" | "requests" | "profile";
 type BrowseMode = "procedures" | "items";
+type ItemConsumableFilter = "all" | "consumable" | "non_consumable";
 type RequestFilter =
   | "all"
   | "Pending CI Review"
@@ -92,6 +94,7 @@ interface BookingDraftItem {
 interface StudentShellProps {
   user: AuthenticatedUser;
   identityQrToken: string;
+  initialQrPhase: QrCyclePhase;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
   initialBorrowings: BorrowingTransactionRecord[];
@@ -102,6 +105,7 @@ interface StudentShellProps {
 export function StudentShell({
   user,
   identityQrToken,
+  initialQrPhase,
   initialCatalog,
   initialReservations,
   initialBorrowings,
@@ -116,6 +120,10 @@ export function StudentShell({
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedItemType, setSelectedItemType] =
+    useState<ItemConsumableFilter>("all");
+  const [liveQrToken, setLiveQrToken] = useState(identityQrToken);
+  const [liveQrPhase, setLiveQrPhase] = useState<QrCyclePhase>(initialQrPhase);
 
   // Ad-hoc cart map: item_id -> quantity
   const [adHocCart, setAdHocCart] = useState<Record<number, number>>({});
@@ -190,6 +198,8 @@ export function StudentShell({
         const borData = (await borResponse.json()) as {
           borrowings?: BorrowingTransactionRecord[];
           userStatus?: AuthenticatedUser["status"];
+          identityQrToken?: string;
+          qrPhase?: QrCyclePhase;
         };
         if (borData.borrowings) {
           setBorrowings(borData.borrowings);
@@ -197,11 +207,23 @@ export function StudentShell({
         if (borData.userStatus) {
           setUserStatus(borData.userStatus);
         }
+        if (borData.identityQrToken) {
+          setLiveQrToken(borData.identityQrToken);
+        }
+        if (borData.qrPhase) {
+          setLiveQrPhase(borData.qrPhase);
+        }
       }
     } finally {
       setLoadingReservations(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (activeTab === "qr") {
+      void refreshReservations();
+    }
+  }, [activeTab, refreshReservations]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -268,6 +290,12 @@ export function StudentShell({
   const filteredInventory = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     return catalog.inventory.filter((item) => {
+      if (selectedItemType === "consumable" && !item.is_disposable) {
+        return false;
+      }
+      if (selectedItemType === "non_consumable" && item.is_disposable) {
+        return false;
+      }
       if (selectedCategory !== "all" && item.category !== selectedCategory) {
         return false;
       }
@@ -278,7 +306,7 @@ export function StudentShell({
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [catalog.inventory, catalogSearch, selectedCategory]);
+  }, [catalog.inventory, catalogSearch, selectedCategory, selectedItemType]);
 
   const adHocEntries = useMemo(() => {
     const byId = new Map(catalog.inventory.map((i) => [i.id, i]));
@@ -342,7 +370,10 @@ export function StudentShell({
         item_name: eqItem.item_name,
         category: eqItem.category,
         is_disposable: eqItem.is_disposable,
-        quantity: eqItem.standard_quantity,
+        quantity:
+          eqItem.available_quantity > 0
+            ? Math.min(eqItem.standard_quantity, eqItem.available_quantity)
+            : eqItem.standard_quantity,
         available_quantity: eqItem.available_quantity,
       }))
     );
@@ -365,7 +396,10 @@ export function StudentShell({
         item_name: item.item_name,
         category: item.category,
         is_disposable: item.is_disposable,
-        quantity,
+        quantity:
+          item.available_quantity > 0
+            ? Math.min(quantity, item.available_quantity)
+            : quantity,
         available_quantity: item.available_quantity,
       }))
     );
@@ -380,11 +414,17 @@ export function StudentShell({
 
   function adjustDraftItemQty(itemId: number, delta: number) {
     setDraftItems((prev) =>
-      prev.map((item) =>
-        item.item_id === itemId
-          ? { ...item, quantity: Math.max(1, item.quantity + delta) }
-          : item
-      )
+      prev.map((item) => {
+        if (item.item_id !== itemId) return item;
+        if (delta > 0) {
+          if (item.quantity >= item.available_quantity) return item;
+          return {
+            ...item,
+            quantity: Math.min(item.available_quantity, item.quantity + delta),
+          };
+        }
+        return { ...item, quantity: Math.max(1, item.quantity + delta) };
+      })
     );
   }
 
@@ -396,12 +436,23 @@ export function StudentShell({
     const idNum = Number(extraItemId);
     if (!idNum) return;
     const found = catalog.inventory.find((i) => i.id === idNum);
-    if (!found) return;
+    if (
+      !found ||
+      found.condition_status !== "Available" ||
+      found.available_quantity <= 0
+    ) {
+      return;
+    }
 
     setDraftItems((prev) => {
       if (prev.some((i) => i.item_id === found.id)) {
         return prev.map((i) =>
-          i.item_id === found.id ? { ...i, quantity: i.quantity + 1 } : i
+          i.item_id === found.id
+            ? {
+                ...i,
+                quantity: Math.min(found.available_quantity, i.quantity + 1),
+              }
+            : i
         );
       }
       return [
@@ -421,8 +472,18 @@ export function StudentShell({
   }
 
   function adjustAdHocCart(itemId: number, delta: number) {
+    const item = catalog.inventory.find((i) => i.id === itemId);
+    const maxAvail =
+      item && item.condition_status === "Available"
+        ? item.available_quantity
+        : 0;
+
     setAdHocCart((prev) => {
-      const nextQty = Math.max(0, (prev[itemId] ?? 0) + delta);
+      const current = prev[itemId] ?? 0;
+      if (delta > 0 && current >= maxAvail) {
+        return prev;
+      }
+      const nextQty = Math.min(maxAvail, Math.max(0, current + delta));
       if (nextQty === 0) {
         const copy = { ...prev };
         delete copy[itemId];
@@ -512,7 +573,14 @@ export function StudentShell({
 
   const availableExtraItems = useMemo(() => {
     const selectedIds = new Set(draftItems.map((d) => d.item_id));
-    return catalog.inventory.filter((item) => !selectedIds.has(item.id));
+    return catalog.inventory
+      .filter((item) => !selectedIds.has(item.id))
+      .sort((a, b) =>
+        a.item_name.localeCompare(b.item_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
   }, [catalog.inventory, draftItems]);
 
   return (
@@ -997,6 +1065,35 @@ export function StudentShell({
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {/* Consumables vs Non-Consumables Type Filter */}
+                  <div
+                    role="group"
+                    aria-label="Filter items by consumable type"
+                    className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"
+                  >
+                    {(
+                      [
+                        { value: "all", label: "All Types" },
+                        { value: "consumable", label: "Consumables" },
+                        { value: "non_consumable", label: "Non-Consumables" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={selectedItemType === opt.value}
+                        onClick={() => setSelectedItemType(opt.value)}
+                        className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                          selectedItemType === opt.value
+                            ? "border-[#006CA7] bg-[#006CA7] text-white"
+                            : "border-[#CBD5E1] bg-white text-[#3F4756]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Category filter pills */}
                   <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                     <button
@@ -1062,13 +1159,16 @@ export function StudentShell({
                           Try a different search term or reset your category
                           filter.
                         </p>
-                        {catalogSearch || selectedCategory !== "all" ? (
+                        {catalogSearch ||
+                        selectedCategory !== "all" ||
+                        selectedItemType !== "all" ? (
                           <Button
                             type="button"
                             variant="outline"
                             onClick={() => {
                               setCatalogSearch("");
                               setSelectedCategory("all");
+                              setSelectedItemType("all");
                             }}
                             className="mt-3 min-h-11 border-[#CBD5E1] bg-white px-4 text-xs font-semibold text-[#005C8A]"
                           >
@@ -1123,8 +1223,12 @@ export function StudentShell({
                                   <button
                                     type="button"
                                     aria-label={`Increase quantity of ${item.item_name}`}
+                                    disabled={
+                                      !available ||
+                                      qty >= item.available_quantity
+                                    }
                                     onClick={() => adjustAdHocCart(item.id, 1)}
-                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-[#0070A8] text-white hover:bg-[#005C8A]"
+                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-[#0070A8] text-white hover:bg-[#005C8A] disabled:cursor-not-allowed disabled:opacity-40"
                                   >
                                     <Plus className="h-3.5 w-3.5" />
                                   </button>
@@ -1162,9 +1266,12 @@ export function StudentShell({
                 department: user.department,
                 status: userStatus,
               }}
-              identityQrToken={identityQrToken}
+              identityQrToken={liveQrToken}
+              qrPhase={liveQrPhase}
               approvedReservations={approvedPickups}
               borrowings={borrowings}
+              onRefreshQr={() => void refreshReservations()}
+              refreshingQr={loadingReservations}
             />
           ) : null}
 
@@ -1280,6 +1387,12 @@ export function StudentShell({
                             </span>
                             <span className="font-semibold text-[#18181B]">
                               {res.instructor?.full_name ?? "Assigned CI"}
+                              {(res.status === "Approved" ||
+                                res.status === "Fulfilled" ||
+                                res.status === "CSR Declined") &&
+                              !res.ci_reviewed_at
+                                ? " (CSR Override)"
+                                : ""}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
@@ -1553,8 +1666,9 @@ export function StudentShell({
                         <button
                           type="button"
                           aria-label={`Increase ${item.item_name}`}
+                          disabled={item.quantity >= item.available_quantity}
                           onClick={() => adjustDraftItemQty(item.item_id, 1)}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B]"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -1583,12 +1697,20 @@ export function StudentShell({
                       placeholder="Add another item..."
                       searchPlaceholder="Search equipment..."
                       emptyMessage="No matching items."
-                      options={availableExtraItems.map((item) => ({
-                        value: String(item.id),
-                        label: item.item_name,
-                        meta: `${item.available_quantity} avail`,
-                        keywords: `${item.sku_code} ${item.category}`,
-                      }))}
+                      options={availableExtraItems.map((item) => {
+                        const isAvail =
+                          item.condition_status === "Available" &&
+                          item.available_quantity > 0;
+                        return {
+                          value: String(item.id),
+                          label: item.item_name,
+                          meta: isAvail
+                            ? `${item.available_quantity} avail`
+                            : "Out of stock",
+                          keywords: `${item.sku_code} ${item.category}`,
+                          disabled: !isAvail,
+                        };
+                      })}
                     />
                     <Button
                       type="button"

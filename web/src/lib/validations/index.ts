@@ -312,7 +312,7 @@ export const createReservationSchema = z
       if (!data.class_section) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: "Enter a class section for Clinical Instructor reservations.",
+          message: "Enter a block for Clinical Instructor reservations.",
           path: ["class_section"],
         });
       }
@@ -330,7 +330,7 @@ export const submitReservationRequestSchema = z.object({
   class_section: z
     .string()
     .trim()
-    .min(2, "Enter a class section (e.g., BSN III - Section B).")
+    .min(2, "Enter a block (e.g., BSN III - Block B).")
     .max(64)
     .nullable()
     .optional(),

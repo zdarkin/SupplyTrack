@@ -387,11 +387,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ reservation: hydrated }, { status: 201 });
     }
 
-    // Clinical Instructor direct class-section request -> skips CI review, enters Pending CSR Review directly
+    // Clinical Instructor direct block request -> skips CI review, enters Pending CSR Review directly
     const classSection = input.class_section?.trim();
     if (!classSection) {
       return NextResponse.json(
-        { error: "Enter a class section (e.g., BSN III - Section B)." },
+        { error: "Enter a block (e.g., BSN III - Block B)." },
         { status: 400 }
       );
     }

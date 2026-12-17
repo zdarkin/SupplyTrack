@@ -22,6 +22,7 @@ import {
   enqueueOfflineMutation,
   lookupOfflineBorrower,
 } from "@/lib/offline-db";
+import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -152,6 +153,9 @@ export function ReturnInspection({
   const [loading, setLoading] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanningBorrower, setScanningBorrower] = useState(false);
+  const [loadedReturnQrToken, setLoadedReturnQrToken] = useState<string | null>(
+    null
+  );
 
   // Inspection Sheet state
   const [inspectingTx, setInspectingTx] =
@@ -183,6 +187,19 @@ export function ReturnInspection({
     async (rawQuery: string) => {
       const trimmed = rawQuery.trim();
       if (!trimmed) return;
+      const parsedQr = parseBorrowerQrPayload(trimmed);
+      if (
+        parsedQr.kind === "user" &&
+        loadedReturnQrToken &&
+        trimmed === loadedReturnQrToken &&
+        inspectingTx !== null
+      ) {
+        toast.warning(
+          "This Personal Identity QR is already loaded for return inspection."
+        );
+        return;
+      }
+
       setScanningBorrower(true);
       try {
         let data: (CounterLookupResult & { error?: string }) | null = null;
@@ -215,6 +232,7 @@ export function ReturnInspection({
         }
 
         if (data.matchedBorrower) {
+          setLoadedReturnQrToken(data.scannedQrToken ?? null);
           const matchedIdNumber = data.matchedBorrower.id_number;
           setActiveTab("pending");
           setSearchQuery(matchedIdNumber);
@@ -259,7 +277,7 @@ export function ReturnInspection({
         setScanningBorrower(false);
       }
     },
-    [borrowings, openInspection]
+    [borrowings, inspectingTx, loadedReturnQrToken, openInspection]
   );
 
   useEffect(() => {
@@ -513,6 +531,7 @@ export function ReturnInspection({
         "Saved offline. This return inspection will sync automatically when you reconnect."
       );
       setInspectingTx(null);
+      setLoadedReturnQrToken(null);
     };
 
     try {
@@ -553,6 +572,7 @@ export function ReturnInspection({
           : `${data.borrowing.code} returned (${data.restockedTotal ?? 0} usable ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked).`
       );
       setInspectingTx(null);
+      setLoadedReturnQrToken(null);
       await refreshData();
     } catch {
       try {
@@ -1061,7 +1081,10 @@ export function ReturnInspection({
       <Sheet
         open={Boolean(inspectingTx)}
         onOpenChange={(open) => {
-          if (!open) setInspectingTx(null);
+          if (!open) {
+            setInspectingTx(null);
+            setLoadedReturnQrToken(null);
+          }
         }}
       >
         <SheetContent

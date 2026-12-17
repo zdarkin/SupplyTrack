@@ -364,10 +364,22 @@ export async function POST(request: Request) {
             );
 
             if (input.reservation_id) {
-              await tx
+              const [fulfillRes] = await tx
                 .update(reservations)
                 .set({ status: "Fulfilled" })
-                .where(eq(reservations.id, input.reservation_id));
+                .where(
+                  and(
+                    eq(reservations.id, input.reservation_id),
+                    eq(reservations.status, "Approved")
+                  )
+                );
+              const fulfilledRows =
+                (fulfillRes as { affectedRows?: number })?.affectedRows ?? 0;
+              if (fulfilledRows !== 1) {
+                throw new SyncConflictError(
+                  "Linked reservation was already fulfilled and cannot be double-released."
+                );
+              }
             }
 
             return {

@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   buildBorrowerIdentityPayloadBody,
-  buildBorrowerReservationPayloadBody,
   parseBorrowerQrPayload,
   type ParsedQrPayload,
 } from "@/lib/qr-protocol";
@@ -36,40 +35,35 @@ function computeQrHmacHex(payloadBody: string): string {
     .slice(0, 32);
 }
 
-export function signBorrowerIdentityQrToken(idNumber: string): string {
-  const body = buildBorrowerIdentityPayloadBody(idNumber);
-  return `${body}:${computeQrHmacHex(body)}`;
-}
-
-export function signBorrowerReservationQrToken(
-  reservationId: number,
-  idNumber: string
+export function signBorrowerIdentityQrToken(
+  idNumber: string,
+  cycleNonce = "I0"
 ): string {
-  const body = buildBorrowerReservationPayloadBody(reservationId, idNumber);
+  const body = buildBorrowerIdentityPayloadBody(idNumber, cycleNonce);
   return `${body}:${computeQrHmacHex(body)}`;
 }
 
 export function verifySignedQrTokenServer(raw: string):
   | {
       valid: true;
-      parsed: Extract<ParsedQrPayload, { kind: "user" | "reservation" }>;
+      parsed: Extract<ParsedQrPayload, { kind: "user" }>;
     }
   | { valid: false; reason: string } {
   const parsed = parseBorrowerQrPayload(raw);
   if (parsed.kind === "invalid_qr") {
     return { valid: false, reason: parsed.reason };
   }
-  if (parsed.kind !== "user" && parsed.kind !== "reservation") {
-    return { valid: false, reason: "Not a signed SupplyTrack QR token." };
+  if (parsed.kind !== "user") {
+    return {
+      valid: false,
+      reason: "Not a signed SupplyTrack Personal Identity QR.",
+    };
   }
 
-  const body =
-    parsed.kind === "user"
-      ? buildBorrowerIdentityPayloadBody(parsed.idNumber)
-      : buildBorrowerReservationPayloadBody(
-          parsed.reservationId,
-          parsed.idNumber
-        );
+  const body = buildBorrowerIdentityPayloadBody(
+    parsed.idNumber,
+    parsed.cycleNonce
+  );
 
   const expectedHex = computeQrHmacHex(body);
   const actualBuf = Buffer.from(parsed.signature.toLowerCase(), "utf8");
@@ -81,7 +75,7 @@ export function verifySignedQrTokenServer(raw: string):
   ) {
     return {
       valid: false,
-      reason: "Invalid or tampered SupplyTrack QR signature.",
+      reason: "Invalid or tampered SupplyTrack Personal Identity QR signature.",
     };
   }
 

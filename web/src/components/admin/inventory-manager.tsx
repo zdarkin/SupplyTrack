@@ -54,6 +54,7 @@ interface InventoryManagerProps {
 }
 
 type FilterTab = "all" | "low_stock" | "calibration_due" | "condition_holds";
+type ItemTypeFilter = "all" | "consumable" | "non_consumable";
 
 interface FormState {
   sku_code: string;
@@ -120,6 +121,8 @@ export function InventoryManager({
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedItemType, setSelectedItemType] =
+    useState<ItemTypeFilter>("all");
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -196,6 +199,13 @@ export function InventoryManager({
         return false;
       }
 
+      if (selectedItemType === "consumable" && !item.is_disposable) {
+        return false;
+      }
+      if (selectedItemType === "non_consumable" && item.is_disposable) {
+        return false;
+      }
+
       if (activeTab === "low_stock") {
         return item.available_quantity <= item.min_stock_threshold;
       }
@@ -212,7 +222,14 @@ export function InventoryManager({
       }
       return true;
     });
-  }, [items, searchQuery, selectedCategory, activeTab, cutoffIso]);
+  }, [
+    items,
+    searchQuery,
+    selectedCategory,
+    selectedItemType,
+    activeTab,
+    cutoffIso,
+  ]);
 
   function openCreateSheet() {
     setEditingItem(null);
@@ -518,6 +535,21 @@ export function InventoryManager({
                 className="h-9 border-[#CBD5E1] bg-white pl-9 text-xs"
               />
             </div>
+
+            <select
+              id="inventory-type-filter"
+              name="inventory_type"
+              aria-label="Filter by consumable type"
+              value={selectedItemType}
+              onChange={(e) =>
+                setSelectedItemType(e.target.value as ItemTypeFilter)
+              }
+              className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#18181B] focus-visible:border-[#006CA7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]/30"
+            >
+              <option value="all">All Item Types</option>
+              <option value="consumable">Consumables</option>
+              <option value="non_consumable">Non-Consumables</option>
+            </select>
 
             <select
               id="inventory-category-filter"
@@ -875,12 +907,24 @@ export function InventoryManager({
                   min={0}
                   required
                   value={form.total_quantity}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      total_quantity: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => {
+                    const nextTotalRaw = e.target.value;
+                    const nextTotal = Math.max(0, Number(nextTotalRaw) || 0);
+                    setForm((prev) => {
+                      const prevAvail = Number(prev.available_quantity);
+                      const clampedAvail =
+                        prev.available_quantity !== "" &&
+                        !Number.isNaN(prevAvail) &&
+                        prevAvail > nextTotal
+                          ? String(nextTotal)
+                          : prev.available_quantity;
+                      return {
+                        ...prev,
+                        total_quantity: nextTotalRaw,
+                        available_quantity: clampedAvail,
+                      };
+                    });
+                  }}
                   className="h-9 border-[#CBD5E1] bg-white tabular-nums"
                 />
               </div>
@@ -896,14 +940,28 @@ export function InventoryManager({
                   id="inv-available"
                   type="number"
                   min={0}
+                  max={Math.max(0, Number(form.total_quantity) || 0)}
                   required
                   value={form.available_quantity}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setForm((prev) => ({ ...prev, available_quantity: "" }));
+                      return;
+                    }
+                    const maxTotal = Math.max(
+                      0,
+                      Number(form.total_quantity) || 0
+                    );
+                    const parsed = Number(raw);
+                    const clamped = Number.isNaN(parsed)
+                      ? 0
+                      : Math.min(maxTotal, Math.max(0, Math.trunc(parsed)));
                     setForm((prev) => ({
                       ...prev,
-                      available_quantity: e.target.value,
-                    }))
-                  }
+                      available_quantity: String(clamped),
+                    }));
+                  }}
                   className="h-9 border-[#CBD5E1] bg-white tabular-nums"
                 />
               </div>
@@ -981,29 +1039,39 @@ export function InventoryManager({
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-              <label
-                htmlFor="inv-disposable"
-                className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#18181B]"
-              >
-                <input
-                  id="inv-disposable"
-                  type="checkbox"
-                  checked={form.is_disposable}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      is_disposable: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-[#CBD5E1] accent-[#0070A8]"
-                />
-                <span>
-                  Consumable / Disposable Item (deducted permanently on
-                  release)
-                </span>
-              </label>
-            </div>
+            <fieldset className="space-y-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+              <legend className="px-1 text-xs font-semibold text-[#3F4756]">
+                Item Supply Type
+              </legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#18181B]">
+                  <input
+                    id="inv-non-consumable"
+                    type="radio"
+                    name="inv_supply_type"
+                    checked={!form.is_disposable}
+                    onChange={() =>
+                      setForm((prev) => ({ ...prev, is_disposable: false }))
+                    }
+                    className="h-4 w-4 accent-[#0070A8]"
+                  />
+                  <span>Non-Consumable (Reusable)</span>
+                </label>
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#18181B]">
+                  <input
+                    id="inv-disposable"
+                    type="radio"
+                    name="inv_supply_type"
+                    checked={form.is_disposable}
+                    onChange={() =>
+                      setForm((prev) => ({ ...prev, is_disposable: true }))
+                    }
+                    className="h-4 w-4 accent-[#0070A8]"
+                  />
+                  <span>Consumable (Disposable)</span>
+                </label>
+              </div>
+            </fieldset>
 
             {/* Apparatus Image Uploader */}
             <div className="space-y-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-3.5">

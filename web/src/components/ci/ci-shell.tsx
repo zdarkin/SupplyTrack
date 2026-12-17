@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
+import type { QrCyclePhase } from "@/lib/qr-protocol";
 import { formatOperatingHours } from "@/lib/format";
 import type {
   BorrowerCatalogResponse,
@@ -64,10 +65,12 @@ type CiTab = "home" | "queue" | "qr" | "classes" | "profile";
 type QueueFilter = "pending" | "endorsed" | "declined";
 type ClassSubTab = "new" | "history";
 type ClassRequestMode = "bundle" | "items";
+type ItemConsumableFilter = "all" | "consumable" | "non_consumable";
 
 interface CiShellProps {
   user: AuthenticatedUser;
   identityQrToken: string;
+  initialQrPhase: QrCyclePhase;
   initialCatalog: BorrowerCatalogResponse;
   initialReservations: ReservationRecord[];
   initialBorrowings: BorrowingTransactionRecord[];
@@ -78,6 +81,7 @@ interface CiShellProps {
 export function CiShell({
   user,
   identityQrToken,
+  initialQrPhase,
   initialCatalog,
   initialReservations,
   initialBorrowings,
@@ -92,6 +96,8 @@ export function CiShell({
   const [userStatus, setUserStatus] = useState<AuthenticatedUser["status"]>(
     user.status
   );
+  const [liveQrToken, setLiveQrToken] = useState(identityQrToken);
+  const [liveQrPhase, setLiveQrPhase] = useState<QrCyclePhase>(initialQrPhase);
   const [loadingList, setLoadingList] = useState(false);
 
   // Queue & Endorsement Sheet
@@ -104,16 +110,28 @@ export function CiShell({
     "approve" | "decline" | null
   >(null);
 
-  // Class-section reservation form
+  // Class block reservation form
   const [classSubTab, setClassSubTab] = useState<ClassSubTab>("new");
-  const [classSection, setClassSection] = useState("BSN II - Section A");
+  const [classSection, setClassSection] = useState("BSN II - Block A");
   const [classMode, setClassMode] = useState<ClassRequestMode>("bundle");
+  const sortedProcedures = useMemo(
+    () =>
+      [...initialCatalog.procedures].sort((a, b) =>
+        a.procedure_name.localeCompare(b.procedure_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [initialCatalog.procedures]
+  );
   const [selectedProcedureId, setSelectedProcedureId] = useState<string>(
-    initialCatalog.procedures[0] ? String(initialCatalog.procedures[0].id) : ""
+    sortedProcedures[0] ? String(sortedProcedures[0].id) : ""
   );
   const [groupSets, setGroupSets] = useState(1);
   const [adHocCart, setAdHocCart] = useState<Record<number, number>>({});
   const [classItemSearch, setClassItemSearch] = useState("");
+  const [classItemTypeFilter, setClassItemTypeFilter] =
+    useState<ItemConsumableFilter>("all");
   const [classDate, setClassDate] = useState(defaultTomorrowIso);
   const [classTimeSlot, setClassTimeSlot] = useState<string>(
     RESERVATION_TIME_SLOTS[0]
@@ -137,14 +155,21 @@ export function CiShell({
 
   const filteredClassInventory = useMemo(() => {
     const q = classItemSearch.trim().toLowerCase();
-    if (!q) return initialCatalog.inventory;
-    return initialCatalog.inventory.filter(
-      (item) =>
+    return initialCatalog.inventory.filter((item) => {
+      if (classItemTypeFilter === "consumable" && !item.is_disposable) {
+        return false;
+      }
+      if (classItemTypeFilter === "non_consumable" && item.is_disposable) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         item.item_name.toLowerCase().includes(q) ||
         item.sku_code.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
-    );
-  }, [initialCatalog.inventory, classItemSearch]);
+      );
+    });
+  }, [initialCatalog.inventory, classItemSearch, classItemTypeFilter]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -169,6 +194,8 @@ export function CiShell({
         const borData = (await borResponse.json()) as {
           borrowings?: BorrowingTransactionRecord[];
           userStatus?: AuthenticatedUser["status"];
+          identityQrToken?: string;
+          qrPhase?: QrCyclePhase;
         };
         if (borData.borrowings) {
           setBorrowings(borData.borrowings);
@@ -176,11 +203,23 @@ export function CiShell({
         if (borData.userStatus) {
           setUserStatus(borData.userStatus);
         }
+        if (borData.identityQrToken) {
+          setLiveQrToken(borData.identityQrToken);
+        }
+        if (borData.qrPhase) {
+          setLiveQrPhase(borData.qrPhase);
+        }
       }
     } finally {
       setLoadingList(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (activeTab === "qr") {
+      void refreshReservations();
+    }
+  }, [activeTab, refreshReservations]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -256,6 +295,27 @@ export function CiShell({
     const idNum = Number(selectedProcedureId);
     return initialCatalog.procedures.find((p) => p.id === idNum) ?? null;
   }, [initialCatalog.procedures, selectedProcedureId]);
+
+  const maxSupportedGroupSets = useMemo(() => {
+    if (!selectedProcedure || selectedProcedure.equipment.length === 0) {
+      return 1;
+    }
+    const maxPerItem = selectedProcedure.equipment.map((eqItem) => {
+      if (
+        eqItem.condition_status !== "Available" ||
+        eqItem.available_quantity <= 0
+      ) {
+        return 0;
+      }
+      return Math.floor(eqItem.available_quantity / eqItem.standard_quantity);
+    });
+    return Math.min(...maxPerItem);
+  }, [selectedProcedure]);
+
+  useEffect(() => {
+    const cap = Math.max(1, maxSupportedGroupSets);
+    setGroupSets((prev) => (prev > cap ? cap : prev));
+  }, [maxSupportedGroupSets, selectedProcedureId]);
 
   const classDraftItems = useMemo(() => {
     if (classMode === "bundle" && selectedProcedure) {
@@ -341,8 +401,18 @@ export function CiShell({
   }
 
   function adjustClassAdHocCart(itemId: number, delta: number) {
+    const item = initialCatalog.inventory.find((i) => i.id === itemId);
+    const maxAvail =
+      item && item.condition_status === "Available"
+        ? item.available_quantity
+        : 0;
+
     setAdHocCart((prev) => {
-      const next = Math.max(0, (prev[itemId] ?? 0) + delta);
+      const current = prev[itemId] ?? 0;
+      if (delta > 0 && current >= maxAvail) {
+        return prev;
+      }
+      const next = Math.min(maxAvail, Math.max(0, current + delta));
       if (next === 0) {
         const copy = { ...prev };
         delete copy[itemId];
@@ -360,7 +430,7 @@ export function CiShell({
 
     if (!classSection.trim() || classSection.trim().length < 2) {
       setClassFormError(
-        "Enter the class section (e.g., BSN III - Section B)."
+        "Enter the block (e.g., BSN III - Block B)."
       );
       return;
     }
@@ -401,7 +471,7 @@ export function CiShell({
 
       if (!response.ok || !data.reservation) {
         setClassFormError(
-          data.error ?? "Unable to submit class-section reservation."
+          data.error ?? "Unable to submit block reservation."
         );
         return;
       }
@@ -840,9 +910,12 @@ export function CiShell({
                 department: user.department,
                 status: userStatus,
               }}
-              identityQrToken={identityQrToken}
+              identityQrToken={liveQrToken}
+              qrPhase={liveQrPhase}
               approvedReservations={approvedClassPickups}
               borrowings={borrowings}
+              onRefreshQr={() => void refreshReservations()}
+              refreshingQr={loadingList}
             />
           ) : null}
 
@@ -872,11 +945,11 @@ export function CiShell({
                 <Card className="border-[#CBD5E1] bg-white shadow-sm">
                   <CardHeader className="pb-3">
                     <CardTitle className="font-serif text-base font-bold text-[#18181B]">
-                      Class-Section Equipment Request
+                      Class Block Equipment Request
                     </CardTitle>
                     <CardDescription className="text-xs text-[#52525B]">
                       Reserve clinical demonstration kits or apparatus for your
-                      nursing class section.
+                      nursing block.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -902,7 +975,7 @@ export function CiShell({
                           htmlFor="ci-class-section"
                           className="block text-xs font-semibold text-[#3F4756]"
                         >
-                          Class Section
+                          Block
                         </label>
                         <Input
                           id="ci-class-section"
@@ -913,7 +986,7 @@ export function CiShell({
                           maxLength={64}
                           value={classSection}
                           onChange={(e) => setClassSection(e.target.value)}
-                          placeholder="e.g., BSN III - Section B (25 students)"
+                          placeholder="e.g., BSN III - Block B (25 students)"
                           className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
                         />
                       </div>
@@ -965,7 +1038,7 @@ export function CiShell({
                               placeholder="Select clinical procedure..."
                               searchPlaceholder="Search procedure or year level..."
                               emptyMessage="No matching clinical procedures."
-                              options={initialCatalog.procedures.map((proc) => ({
+                              options={sortedProcedures.map((proc) => ({
                                 value: String(proc.id),
                                 label: proc.procedure_name,
                                 meta: `Level ${proc.target_year_level} · ${proc.equipment.length} items`,
@@ -980,7 +1053,8 @@ export function CiShell({
                                 Group Sets Multiplier
                               </p>
                               <p className="text-[11px] text-[#52525B] tabular-nums">
-                                Multiplies each bundle item quantity
+                                Multiplies each bundle item quantity (max{" "}
+                                {Math.max(0, maxSupportedGroupSets)} available)
                               </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -1000,10 +1074,19 @@ export function CiShell({
                               <button
                                 type="button"
                                 aria-label="Increase group sets"
-                                onClick={() =>
-                                  setGroupSets((s) => Math.min(20, s + 1))
+                                disabled={
+                                  groupSets >=
+                                  Math.max(1, maxSupportedGroupSets)
                                 }
-                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white"
+                                onClick={() =>
+                                  setGroupSets((s) =>
+                                    Math.min(
+                                      Math.max(1, maxSupportedGroupSets),
+                                      s + 1
+                                    )
+                                  )
+                                }
+                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </button>
@@ -1050,6 +1133,39 @@ export function CiShell({
                         </div>
                       ) : (
                         <div className="space-y-2">
+                          <div
+                            role="group"
+                            aria-label="Filter items by consumable type"
+                            className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"
+                          >
+                            {(
+                              [
+                                { value: "all", label: "All Types" },
+                                { value: "consumable", label: "Consumables" },
+                                {
+                                  value: "non_consumable",
+                                  label: "Non-Consumables",
+                                },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                aria-pressed={classItemTypeFilter === opt.value}
+                                onClick={() =>
+                                  setClassItemTypeFilter(opt.value)
+                                }
+                                className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                                  classItemTypeFilter === opt.value
+                                    ? "border-[#006CA7] bg-[#006CA7] text-white"
+                                    : "border-[#CBD5E1] bg-white text-[#3F4756]"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+
                           <div className="relative">
                             <label
                               htmlFor="ci-class-item-search"
@@ -1112,10 +1228,16 @@ export function CiShell({
                                       <button
                                         type="button"
                                         aria-label={`Increase ${item.item_name}`}
+                                        disabled={
+                                          item.condition_status !==
+                                            "Available" ||
+                                          item.available_quantity <= 0 ||
+                                          qty >= item.available_quantity
+                                        }
                                         onClick={() =>
                                           adjustClassAdHocCart(item.id, 1)
                                         }
-                                        className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white"
+                                        className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white disabled:cursor-not-allowed disabled:opacity-40"
                                       >
                                         <Plus className="h-3.5 w-3.5" />
                                       </button>
@@ -1207,8 +1329,7 @@ export function CiShell({
                   {classRequests.length === 0 ? (
                     <Card className="border-[#CBD5E1] bg-white shadow-sm">
                       <CardContent className="p-6 text-center text-xs text-[#52525B]">
-                        You have not submitted any direct class-section
-                        requests yet.
+                        You have not submitted any direct block requests yet.
                       </CardContent>
                     </Card>
                   ) : (
@@ -1224,7 +1345,7 @@ export function CiShell({
                                 {req.code}
                               </span>
                               <p className="mt-0.5 text-sm font-bold text-[#18181B]">
-                                {req.class_section ?? "Class Reservation"}
+                                {req.class_section ?? "Block Reservation"}
                               </p>
                             </div>
                             <ReservationStatusBadge status={req.status} />

@@ -290,10 +290,23 @@ export async function POST(request: Request) {
       );
 
       if (input.reservation_id) {
-        await tx
+        const [fulfillResult] = await tx
           .update(reservations)
           .set({ status: "Fulfilled" })
-          .where(eq(reservations.id, input.reservation_id));
+          .where(
+            and(
+              eq(reservations.id, input.reservation_id),
+              eq(reservations.status, "Approved")
+            )
+          );
+        const fulfilledRows =
+          (fulfillResult as { affectedRows?: number })?.affectedRows ?? 0;
+        if (fulfilledRows !== 1) {
+          throw new CheckoutError(
+            "This reservation has already been released and cannot be scanned twice.",
+            409
+          );
+        }
       }
 
       return {

@@ -67,6 +67,17 @@ export function ProceduresPanel({
     useState<ProcedureBundleWithEquipment | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const sortedInventoryOptions = useMemo(
+    () =>
+      [...inventoryOptions].sort((a, b) =>
+        a.item_name.localeCompare(b.item_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [inventoryOptions]
+  );
+
   const filteredProcedures = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return procedures.filter((proc) => {
@@ -98,7 +109,9 @@ export function ProceduresPanel({
     setTargetTrimester("1");
     setEquipmentRows([
       {
-        item_id: inventoryOptions[0] ? String(inventoryOptions[0].id) : "",
+        item_id: sortedInventoryOptions[0]
+          ? String(sortedInventoryOptions[0].id)
+          : "",
         standard_quantity: "1",
       },
     ]);
@@ -132,8 +145,8 @@ export function ProceduresPanel({
   function addEquipmentRow() {
     const usedIds = new Set(equipmentRows.map((r) => r.item_id));
     const nextOption =
-      inventoryOptions.find((opt) => !usedIds.has(String(opt.id))) ??
-      inventoryOptions[0];
+      sortedInventoryOptions.find((opt) => !usedIds.has(String(opt.id))) ??
+      sortedInventoryOptions[0];
     setEquipmentRows((prev) => [
       ...prev,
       {
@@ -546,7 +559,7 @@ export function ProceduresPanel({
                       searchPlaceholder="Search apparatus or SKU..."
                       emptyMessage="No matching apparatus."
                       triggerClassName="min-h-9 py-1.5 text-xs"
-                      options={inventoryOptions.map((opt) => ({
+                      options={sortedInventoryOptions.map((opt) => ({
                         value: String(opt.id),
                         label: opt.item_name,
                         meta: opt.sku_code,

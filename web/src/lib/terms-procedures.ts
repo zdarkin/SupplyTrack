@@ -138,7 +138,7 @@ export async function listInventoryPickerOptions(): Promise<
       available_quantity: inventoryItems.available_quantity,
     })
     .from(inventoryItems)
-    .orderBy(asc(inventoryItems.sku_code));
+    .orderBy(asc(inventoryItems.item_name), asc(inventoryItems.sku_code));
 }
 
 export function normalizeSqlTime(timeValue: string): string {

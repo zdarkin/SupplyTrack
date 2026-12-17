@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     const data = await listInventoryWithSummary({
       q: searchParams.get("q") ?? undefined,
       category: searchParams.get("category") ?? undefined,
+      itemType: searchParams.get("itemType") ?? undefined,
       filter: searchParams.get("filter") ?? undefined,
     });
 

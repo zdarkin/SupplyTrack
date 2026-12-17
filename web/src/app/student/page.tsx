@@ -1,6 +1,7 @@
 import { requirePageRole } from "@/lib/auth/server";
 import { listHydratedBorrowings } from "@/lib/borrowings";
 import { signBorrowerIdentityQrToken } from "@/lib/qr-hmac";
+import { computeBorrowerQrCycleState } from "@/lib/qr-protocol";
 import {
   getBorrowerCatalog,
   getLocalTodayIso,
@@ -24,12 +25,17 @@ export default async function StudentPortalPage() {
       listHydratedBorrowings({ borrowerUserId: user.id }),
     ]);
 
-  const identityQrToken = signBorrowerIdentityQrToken(user.id_number);
+  const cycle = computeBorrowerQrCycleState(initialBorrowings);
+  const identityQrToken = signBorrowerIdentityQrToken(
+    user.id_number,
+    cycle.cycleNonce
+  );
 
   return (
     <StudentShell
       user={user}
       identityQrToken={identityQrToken}
+      initialQrPhase={cycle.phase}
       initialCatalog={initialCatalog}
       initialReservations={initialReservations}
       initialBorrowings={initialBorrowings}

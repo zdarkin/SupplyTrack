@@ -12,6 +12,7 @@ import {
 import { requireRole } from "@/lib/auth/server";
 import { listHydratedBorrowings } from "@/lib/borrowings";
 import { signBorrowerIdentityQrToken } from "@/lib/qr-hmac";
+import { computeBorrowerQrCycleState } from "@/lib/qr-protocol";
 import type {
   CachedProcedureRecord,
   CachedUserRecord,
@@ -92,23 +93,41 @@ export async function GET() {
       equipment: eqByProc.get(p.id) ?? [],
     }));
 
+    const borrowingsByUserId = new Map<
+      number,
+      Array<{ id: number; status: string }>
+    >();
+    for (const b of allBorrowings) {
+      if (b.borrower_user_id !== null) {
+        const list = borrowingsByUserId.get(b.borrower_user_id) ?? [];
+        list.push({ id: b.id, status: b.status });
+        borrowingsByUserId.set(b.borrower_user_id, list);
+      }
+    }
+
     const cachedUsers: CachedUserRecord[] = [
-      ...borrowerUserRows.map((u) => ({
-        id: `user:${u.id}`,
-        kind: "user" as const,
-        numeric_id: u.id,
-        id_number: u.id_number,
-        full_name: u.full_name,
-        email: u.email,
-        year_level: u.year_level,
-        department: u.department,
-        status: u.status,
-        role_name:
-          u.role_name === "Clinical Instructor"
-            ? ("Clinical Instructor" as const)
-            : ("Nursing Student" as const),
-        qr_token: signBorrowerIdentityQrToken(u.id_number),
-      })),
+      ...borrowerUserRows.map((u) => {
+        const cycle = computeBorrowerQrCycleState(
+          borrowingsByUserId.get(u.id) ?? []
+        );
+        return {
+          id: `user:${u.id}`,
+          kind: "user" as const,
+          numeric_id: u.id,
+          id_number: u.id_number,
+          full_name: u.full_name,
+          email: u.email,
+          year_level: u.year_level,
+          department: u.department,
+          status: u.status,
+          role_name:
+            u.role_name === "Clinical Instructor"
+              ? ("Clinical Instructor" as const)
+              : ("Nursing Student" as const),
+          qr_token: signBorrowerIdentityQrToken(u.id_number, cycle.cycleNonce),
+          qr_consumed_offline: false,
+        };
+      }),
       ...walkInRows.map((w) => ({
         id: `walk_in:${w.id}`,
         kind: "walk_in" as const,

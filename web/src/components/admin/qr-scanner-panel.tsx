@@ -19,15 +19,14 @@ function formatScannedLabel(raw: string): {
   inputValue: string;
 } {
   const parsed = parseBorrowerQrPayload(raw);
-  if (parsed.kind === "reservation") {
-    const resCode = `#RES-${String(parsed.reservationId).padStart(4, "0")}`;
-    return {
-      display: `${resCode} · ${parsed.idNumber}`,
-      inputValue: resCode,
-    };
-  }
   if (parsed.kind === "user") {
-    return { display: parsed.idNumber, inputValue: parsed.idNumber };
+    return {
+      display:
+        parsed.phase === "return"
+          ? `${parsed.idNumber} · Return QR`
+          : parsed.idNumber,
+      inputValue: parsed.idNumber,
+    };
   }
   if (parsed.kind === "reservation_code") {
     const resCode = `#RES-${String(parsed.reservationId).padStart(4, "0")}`;

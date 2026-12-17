@@ -444,8 +444,8 @@ export function ReservationsReview({
                       </p>
                       <p className="text-xs text-[#52525B] tabular-nums">
                         {res.request_type === "Student"
-                          ? `Student · Level ${res.requester.year_level ?? "—"} · ${res.requester.id_number}`
-                          : `CI · ${res.class_section ?? "Class Request"}`}
+                          ? `Student · Level ${res.requester.year_level ?? "-"} · ${res.requester.id_number}`
+                          : `CI · ${res.class_section ?? "Block Request"}`}
                       </p>
                     </TableCell>
                     <TableCell className="align-top">
@@ -474,7 +474,9 @@ export function ReservationsReview({
                               ? "Awaiting CI"
                               : res.status === "CI Declined"
                                 ? "CI Declined"
-                                : "CI Endorsed"}
+                                : !res.ci_reviewed_at
+                                  ? "CSR Override"
+                                  : "CI Endorsed"}
                           </p>
                         </div>
                       )}
@@ -509,12 +511,18 @@ export function ReservationsReview({
                         className={
                           res.status === "Pending CSR Review"
                             ? "h-8 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
-                            : "h-8 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
+                            : res.status === "Pending CI Review" ||
+                                res.status === "CI Declined"
+                              ? "h-8 border-[#FDE68A] bg-[#FEF3C7]/60 px-3 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
+                              : "h-8 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
                         }
                       >
                         {res.status === "Pending CSR Review"
                           ? "Review"
-                          : "Inspect"}
+                          : res.status === "Pending CI Review" ||
+                              res.status === "CI Declined"
+                            ? "Override / Review"
+                            : "Inspect"}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -581,7 +589,7 @@ export function ReservationsReview({
                         {selected.requester.id_number} &bull;{" "}
                         {selected.request_type === "Student"
                           ? `BS Nursing Level ${selected.requester.year_level ?? "-"}`
-                          : selected.class_section ?? "Class Section"}
+                          : selected.class_section ?? "Block"}
                       </p>
                     </div>
                     <Badge
@@ -637,9 +645,9 @@ export function ReservationsReview({
                       Direct Clinical Instructor Class Request
                     </p>
                     <p className="mt-1">
-                      Class Section:{" "}
+                      Block:{" "}
                       <strong>{selected.class_section ?? "-"}</strong>. Sent
-                      directly to the CSR Custodian for class-section approval.
+                      directly to the CSR Custodian for block approval.
                     </p>
                   </div>
                 )}
@@ -703,33 +711,46 @@ export function ReservationsReview({
                   </div>
                 </div>
 
-                {/* CSR Final Decision or Audit View */}
-                {selected.status === "Pending CSR Review" ? (
-                  <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
-                    <label
-                      htmlFor="csr-remarks"
-                      className="block text-xs font-semibold text-[#3F4756]"
-                    >
-                      CSR Custodian Remarks (optional)
-                    </label>
-                    <textarea
-                      id="csr-remarks"
-                      name="csr_remarks"
-                      rows={3}
-                      maxLength={1000}
-                      value={csrRemarks}
-                      onChange={(e) => setCsrRemarks(e.target.value)}
-                      placeholder="e.g., Kit staged at Counter Window 1. Present borrower QR upon pickup."
-                      className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
-                    />
-                  </div>
-                ) : selected.status === "Pending CI Review" ? (
-                  <div className="flex items-start gap-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] p-3.5 text-xs text-[#92400E]">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>
-                      Waiting on Clinical Instructor endorsement before CSR
-                      Custodian final approval can be issued.
-                    </span>
+                {/* CSR Final Decision, Override, or Audit View */}
+                {selected.status === "Pending CSR Review" ||
+                selected.status === "Pending CI Review" ||
+                selected.status === "CI Declined" ? (
+                  <div className="space-y-3">
+                    {selected.status === "Pending CI Review" ||
+                    selected.status === "CI Declined" ? (
+                      <div className="flex items-start gap-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] p-3.5 text-xs text-[#92400E]">
+                        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>
+                          {selected.status === "Pending CI Review"
+                            ? "Clinical Instructor verification is still pending. As CSR Custodian, you may override CI verification and approve or decline this request directly."
+                            : "This request was declined by the Clinical Instructor. As CSR Custodian, you may override CI verification to approve or finalize this request."}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                      <label
+                        htmlFor="csr-remarks"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        CSR Custodian Remarks (optional)
+                      </label>
+                      <textarea
+                        id="csr-remarks"
+                        name="csr_remarks"
+                        rows={3}
+                        maxLength={1000}
+                        value={csrRemarks}
+                        onChange={(e) => setCsrRemarks(e.target.value)}
+                        placeholder={
+                          selected.status === "Pending CI Review" ||
+                          selected.status === "CI Declined"
+                            ? "e.g., Override authorized at CSR desk for scheduled RLE return demonstration."
+                            : "e.g., Kit staged at Counter Window 1. Present Personal Identity QR upon pickup."
+                        }
+                        className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-1.5 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
@@ -750,7 +771,9 @@ export function ReservationsReview({
                 )}
               </div>
 
-              {selected.status === "Pending CSR Review" ? (
+              {selected.status === "Pending CSR Review" ||
+              selected.status === "Pending CI Review" ||
+              selected.status === "CI Declined" ? (
                 <SheetFooter className="border-t border-[#CBD5E1] bg-white px-6 py-4">
                   <div className="grid w-full grid-cols-2 gap-3">
                     <Button
@@ -765,7 +788,11 @@ export function ReservationsReview({
                       ) : (
                         <XCircle className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span>Decline</span>
+                      <span>
+                        {selected.status === "Pending CSR Review"
+                          ? "Decline"
+                          : "Decline (Override)"}
+                      </span>
                     </Button>
                     <Button
                       type="button"
@@ -778,7 +805,11 @@ export function ReservationsReview({
                       ) : (
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span>Approve Reservation</span>
+                      <span>
+                        {selected.status === "Pending CSR Review"
+                          ? "Approve Reservation"
+                          : "Approve (Override CI)"}
+                      </span>
                     </Button>
                   </div>
                 </SheetFooter>

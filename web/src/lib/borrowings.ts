@@ -11,7 +11,11 @@ import {
   walkInBorrowers,
 } from "@/db";
 import { notifyUsers, type CreateNotificationParams } from "@/lib/notifications";
-import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
+import {
+  computeBorrowerQrCycleState,
+  parseBorrowerQrPayload,
+  type QrCyclePhase,
+} from "@/lib/qr-protocol";
 import { verifySignedQrTokenServer } from "@/lib/qr-hmac";
 import {
   formatReservationCode,
@@ -134,6 +138,8 @@ export interface CounterLookupResult {
   activeBorrowings: BorrowingTransactionRecord[];
   matches: CounterBorrowerSummary[];
   qrError?: string;
+  qrPhase?: QrCyclePhase;
+  scannedQrToken?: string;
 }
 
 export interface WalkInBorrowerOption {
@@ -767,7 +773,7 @@ export async function lookupBorrowerForCounter(
     };
   }
 
-  if (parsed.kind === "user" || parsed.kind === "reservation") {
+  if (parsed.kind === "user") {
     const verified = verifySignedQrTokenServer(rawQuery);
     if (!verified.valid) {
       return {
@@ -781,7 +787,7 @@ export async function lookupBorrowerForCounter(
     }
   }
 
-  if (parsed.kind === "reservation" || parsed.kind === "reservation_code") {
+  if (parsed.kind === "reservation_code") {
     suggestedReservationId = parsed.reservationId;
     const [resRow] = await db
       .select({
@@ -800,29 +806,6 @@ export async function lookupBorrowerForCounter(
         .where(eq(users.id, resRow.requester_id))
         .limit(1);
 
-      if (
-        userRow &&
-        (userRow.role_name === "Nursing Student" ||
-          userRow.role_name === "Clinical Instructor")
-      ) {
-        matchedUser = {
-          id: userRow.id,
-          id_number: userRow.id_number,
-          full_name: userRow.full_name,
-          email: userRow.email,
-          role: userRow.role_name,
-          year_level: userRow.year_level,
-          department: userRow.department,
-          status: userRow.status,
-        };
-      }
-    } else if (parsed.kind === "reservation") {
-      const [userRow] = await db
-        .select(baseSelect)
-        .from(users)
-        .innerJoin(roles, eq(users.role_id, roles.id))
-        .where(eq(users.id_number, parsed.idNumber))
-        .limit(1);
       if (
         userRow &&
         (userRow.role_name === "Nursing Student" ||
@@ -926,6 +909,29 @@ export async function lookupBorrowerForCounter(
     }),
   ]);
 
+  let qrPhase: QrCyclePhase | undefined;
+  let scannedQrToken: string | undefined;
+
+  if (parsed.kind === "user") {
+    const expectedCycle = computeBorrowerQrCycleState(allBorrowerTx);
+    if (
+      parsed.cycleNonce.toUpperCase() !==
+      expectedCycle.cycleNonce.toUpperCase()
+    ) {
+      return {
+        matchedBorrower: null,
+        suggestedReservationId: null,
+        approvedReservations: [],
+        activeBorrowings: [],
+        matches: [],
+        qrError:
+          "This Personal Identity QR has already been used and reset. Ask the borrower to display their updated Personal Identity QR.",
+      };
+    }
+    qrPhase = expectedCycle.phase;
+    scannedQrToken = rawQuery.trim();
+  }
+
   const approvedReservations = allBorrowerReservations.filter(
     (r) =>
       r.requester.id === matchedUser!.id && r.status === "Approved"
@@ -940,5 +946,7 @@ export async function lookupBorrowerForCounter(
     approvedReservations,
     activeBorrowings,
     matches: candidateMatches.length > 0 ? candidateMatches : [matchedUser],
+    qrPhase,
+    scannedQrToken,
   };
 }
