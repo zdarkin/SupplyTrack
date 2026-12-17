@@ -13,9 +13,9 @@ export type ParsedQrPayload =
   | { kind: "manual"; query: string };
 
 const SIGNED_USER_QR_REGEX =
-  /^SUPPLYTRACK:USER:([A-Za-z0-9._-]+):(I\d+|R\d+\.[0-9]+(?:\.[0-9]+)*):([0-9a-f]{32})$/i;
+  /^SUPPLYTRACK:USER:([^\r\n]+):(I\d+|R\d+\.[0-9]+(?:\.[0-9]+)*):([0-9a-f]{32})$/i;
 const LEGACY_STATIC_USER_QR_REGEX =
-  /^SUPPLYTRACK:USER:([A-Za-z0-9._-]+):([0-9a-f]{32})$/i;
+  /^SUPPLYTRACK:USER:([^\r\n]+):([0-9a-f]{32})$/i;
 
 export function computeBorrowerQrCycleState(
   txs: Array<{ id: number; status: string }>

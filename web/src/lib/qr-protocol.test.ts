@@ -141,3 +141,13 @@ describe("Rotating Personal Identity QR (PI QR) Lifecycle Protocol", () => {
     assert.equal(verifyOfflineQrToken(currentToken, consumedUsers).ok, false);
   });
 });
+
+describe("PI QR with free-form faculty ID numbers", () => {
+  it("signs and verifies IDs containing spaces, slashes, or dots", () => {
+    for (const id of ["CI 2026/003", "FAC.CAS 011", "CI_2026#7"]) {
+      const token = signBorrowerIdentityQrToken(id, "I0");
+      const result = verifySignedQrTokenServer(token);
+      assert.equal(result.valid, true, id);
+    }
+  });
+});
