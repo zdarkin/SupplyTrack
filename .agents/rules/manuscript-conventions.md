@@ -39,4 +39,5 @@ To stop AIs editing later chapters from re-expanding acronyms already defined ea
 
 ## 3. Terminology & Humanizer Standards
 - **Borrowing terminology:** Always use "borrow", "borrowed", and "borrowing". Never use "loan", "loaned", or "loaning" in prose, tables, diagrams, or UI copy.
+- **Supply type terminology:** Strictly use "reusable" and "disposable". Never use "consumable", "consumables", "non-consumable", or "non-consumables" in prose, tables, diagrams, or UI copy.
 - **Permanent humanizer check:** Load and apply `.agents/skills/humanizer/SKILL.md` on all newly written or edited manuscript prose. Never use em dashes, en dashes, or double-hyphen prose dashes (`--`), avoid AI filler phrases and copula avoidance ("serves as", "stands as"), and preserve all source facts, citations, statistics, and SQL identifiers exactly.

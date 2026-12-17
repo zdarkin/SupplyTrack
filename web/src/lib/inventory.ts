@@ -83,10 +83,10 @@ export async function listInventoryWithSummary(filters?: {
       return false;
     }
 
-    if (itemType === "consumable" && !item.is_disposable) {
+    if (itemType === "disposable" && !item.is_disposable) {
       return false;
     }
-    if (itemType === "non_consumable" && item.is_disposable) {
+    if (itemType === "reusable" && item.is_disposable) {
       return false;
     }
 

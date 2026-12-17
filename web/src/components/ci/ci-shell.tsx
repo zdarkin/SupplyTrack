@@ -65,7 +65,7 @@ type CiTab = "home" | "queue" | "qr" | "classes" | "profile";
 type QueueFilter = "pending" | "endorsed" | "declined";
 type ClassSubTab = "new" | "history";
 type ClassRequestMode = "bundle" | "items";
-type ItemConsumableFilter = "all" | "consumable" | "non_consumable";
+type ItemSupplyFilter = "all" | "reusable" | "disposable";
 
 interface CiShellProps {
   user: AuthenticatedUser;
@@ -131,7 +131,7 @@ export function CiShell({
   const [adHocCart, setAdHocCart] = useState<Record<number, number>>({});
   const [classItemSearch, setClassItemSearch] = useState("");
   const [classItemTypeFilter, setClassItemTypeFilter] =
-    useState<ItemConsumableFilter>("all");
+    useState<ItemSupplyFilter>("all");
   const [classDate, setClassDate] = useState(defaultTomorrowIso);
   const [classTimeSlot, setClassTimeSlot] = useState<string>(
     RESERVATION_TIME_SLOTS[0]
@@ -156,10 +156,10 @@ export function CiShell({
   const filteredClassInventory = useMemo(() => {
     const q = classItemSearch.trim().toLowerCase();
     return initialCatalog.inventory.filter((item) => {
-      if (classItemTypeFilter === "consumable" && !item.is_disposable) {
+      if (classItemTypeFilter === "disposable" && !item.is_disposable) {
         return false;
       }
-      if (classItemTypeFilter === "non_consumable" && item.is_disposable) {
+      if (classItemTypeFilter === "reusable" && item.is_disposable) {
         return false;
       }
       if (!q) return true;
@@ -1135,17 +1135,14 @@ export function CiShell({
                         <div className="space-y-2">
                           <div
                             role="group"
-                            aria-label="Filter items by consumable type"
+                            aria-label="Filter items by supply type"
                             className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"
                           >
                             {(
                               [
                                 { value: "all", label: "All Types" },
-                                { value: "consumable", label: "Consumables" },
-                                {
-                                  value: "non_consumable",
-                                  label: "Non-Consumables",
-                                },
+                                { value: "reusable", label: "Reusable" },
+                                { value: "disposable", label: "Disposable" },
                               ] as const
                             ).map((opt) => (
                               <button

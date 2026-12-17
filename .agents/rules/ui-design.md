@@ -42,6 +42,7 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
   - Clinical Instructor shares the Student mobile shell (`Pending CI Review` endorsement queue, class-section reservation form, and personal counter QR).
 - **Domain Fidelity:**
   - Never use "loan", "loaned", or "loaning". Always use "borrow", "borrowed", and "borrowing" (e.g., `#BR-0418`, `Active Borrowings`, `Borrowing ID`).
+  - Strictly use "Reusable" and "Disposable" for item supply types. Never use "Consumable", "Consumables", "Non-Consumable", or "Non-Consumables" in UI labels, filters, badges, categories, or notifications.
   - Always use real HTU CNHS procedures and apparatus names (never generic lorem ipsum or SaaS demo labels).
 
 ## 4. Required UI Skill Workflow
@@ -63,6 +64,6 @@ Never expose database, API, or internal code terms in the user interface. Write 
 - **Write natural status text:** Use "No items yet" instead of "0 records returned", and "Loading items" instead of "Fetching data".
 - **Domain vocabulary:** Use specific SupplyTrack / HTU CNHS Central Supply Room nouns from the thesis instead of generic developer terms:
   - **Roles and people:** `CSR Custodian`, `Clinical Instructor`, `Nursing Student`, `Walk-in Borrower` (not "Admin", "User entity", or "Account record").
-  - **Inventory and curriculum:** `Equipment`, `Apparatus`, `Disposable Supply`, `Clinical Procedure`, `Procedure Bundle`, `Academic Term`, `Trimester`, `Year Level` (Levels I to IV).
+  - **Inventory and curriculum:** `Equipment`, `Apparatus`, `Reusable`, `Disposable`, `Disposable Supply`, `Clinical Procedure`, `Procedure Bundle`, `Academic Term`, `Trimester`, `Year Level` (Levels I to IV).
   - **Workflows and states:** `Reservation` / `Request`, `Borrowing` (never "loan"), `Counter Checkout` / `Release`, `Return Inspection`, `Clearance Freeze`, `Pending CI Review`, `Pending CSR Review`, `Approved`, `Declined`, `Returned`, `Overdue`, `Damaged`, `Under Calibration`, `Queued for Sync`.
   - **Analytics and reporting:** `Shortage Forecast`, `Demand Ranking`, `Peak Borrowing Hours`, `Damage Rate`, `Calibration Schedule`, `Procurement Report`.

@@ -73,7 +73,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type StudentTab = "home" | "browse" | "qr" | "requests" | "profile";
 type BrowseMode = "procedures" | "items";
-type ItemConsumableFilter = "all" | "consumable" | "non_consumable";
+type ItemSupplyFilter = "all" | "reusable" | "disposable";
 type RequestFilter =
   | "all"
   | "Pending CI Review"
@@ -121,7 +121,7 @@ export function StudentShell({
   const [catalogSearch, setCatalogSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedItemType, setSelectedItemType] =
-    useState<ItemConsumableFilter>("all");
+    useState<ItemSupplyFilter>("all");
   const [liveQrToken, setLiveQrToken] = useState(identityQrToken);
   const [liveQrPhase, setLiveQrPhase] = useState<QrCyclePhase>(initialQrPhase);
 
@@ -290,10 +290,10 @@ export function StudentShell({
   const filteredInventory = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     return catalog.inventory.filter((item) => {
-      if (selectedItemType === "consumable" && !item.is_disposable) {
+      if (selectedItemType === "disposable" && !item.is_disposable) {
         return false;
       }
-      if (selectedItemType === "non_consumable" && item.is_disposable) {
+      if (selectedItemType === "reusable" && item.is_disposable) {
         return false;
       }
       if (selectedCategory !== "all" && item.category !== selectedCategory) {
@@ -1065,17 +1065,17 @@ export function StudentShell({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {/* Consumables vs Non-Consumables Type Filter */}
+                  {/* Reusable vs Disposable Type Filter */}
                   <div
                     role="group"
-                    aria-label="Filter items by consumable type"
+                    aria-label="Filter items by supply type"
                     className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar"
                   >
                     {(
                       [
                         { value: "all", label: "All Types" },
-                        { value: "consumable", label: "Consumables" },
-                        { value: "non_consumable", label: "Non-Consumables" },
+                        { value: "reusable", label: "Reusable" },
+                        { value: "disposable", label: "Disposable" },
                       ] as const
                     ).map((opt) => (
                       <button

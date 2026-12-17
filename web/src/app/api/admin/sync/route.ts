@@ -409,7 +409,7 @@ export async function POST(request: Request) {
                 channel: "Both",
                 emailSubject: `SupplyTrack: Equipment Released (${code})`,
                 message: txMeta.allDisposable
-                  ? `Consumable supplies ${code} (${txMeta.itemCount} item type(s), ${txMeta.totalUnits} unit(s)) were released and marked Consumed by ${auth.user.full_name}. No counter return is required.`
+                  ? `Disposable supplies ${code} (${txMeta.itemCount} item type(s), ${txMeta.totalUnits} unit(s)) were released and marked Consumed by ${auth.user.full_name}. No counter return is required.`
                   : `Borrowing ${code} (${txMeta.itemCount} item type(s), ${txMeta.totalUnits} unit(s)) has been released by ${auth.user.full_name}. Return reusable equipment to the CSR counter by ${dueFormatted}.`,
               });
             }

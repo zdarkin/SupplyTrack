@@ -78,7 +78,7 @@ const INVENTORY_SEED: SeedItem[] = [
   {
     sku_code: "CNHS-IV-005",
     item_name: "Antiseptic Swab (70% Isopropyl Alcohol)",
-    category: "Consumables & Antiseptics",
+    category: "Disposable Supplies & Antiseptics",
     is_disposable: true,
     total_quantity: 200,
     available_quantity: 200,
@@ -111,7 +111,7 @@ const INVENTORY_SEED: SeedItem[] = [
   {
     sku_code: "CNHS-IV-008",
     item_name: "Antiseptic Ointment (Povidone-Iodine)",
-    category: "Consumables & Antiseptics",
+    category: "Disposable Supplies & Antiseptics",
     is_disposable: true,
     total_quantity: 60,
     available_quantity: 60,
@@ -662,7 +662,7 @@ async function seed() {
         });
     }
 
-    // 4. Seed Inventory Items (30 CNHS apparatus & consumables)
+    // 4. Seed Inventory Items (30 CNHS reusable & disposable items)
     for (const item of INVENTORY_SEED) {
       await db
         .insert(schema.inventoryItems)

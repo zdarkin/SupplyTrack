@@ -58,3 +58,8 @@ Use this file as shared team memory across workstations. Whenever a collaborator
   - Capped `Available Qty` at `Total Qty` in Master Inventory and capped all borrower/counter quantity steppers and CI Group Sets multipliers at live `available_quantity`.
   - Relabeled user-facing `"Class Section"` / `"Section A"` UI copy and validation messages to `"Block"` / `"Block A"` (preserving `reservations.class_section` in MySQL).
   - Enabled CSR Custodian override of Clinical Instructor verification (`Pending CI Review` and `CI Declined`) in `/api/reservations/[id]/csr-review` and `/admin/reservations`.
+
+## 2026-12-18: Strict Reusable and Disposable Terminology Standardization
+- **Terminology Rule:** Standardized item supply terminology across the entire project to strictly use **"reusable"** and **"disposable"** everywhere (never "consumable", "consumables", "non-consumable", or "non-consumables"). Added this rule to `AGENTS.md`, `.agents/rules/manuscript-conventions.md`, and `.agents/rules/ui-design.md`.
+- **Codebase & UI (`web/`):** Replaced all `Consumables` / `Non-Consumables` filters, radio labels, notification copy, seed categories (`Disposable Supplies & Antiseptics`), and filter query values (`reusable` / `disposable`) across Student, Clinical Instructor, and CSR Custodian views and APIs.
+- **Live Manuscript (`SupplyTrack - Paper`):** Replaced the remaining "consumable" occurrences in Chapter 1 (`consumable replenishment` -> `disposable supply replenishment`, `disposable or consumable supplies` -> `disposable supplies`) via targeted `gdocs` edits.

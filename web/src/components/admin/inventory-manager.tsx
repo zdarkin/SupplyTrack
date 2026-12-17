@@ -54,7 +54,7 @@ interface InventoryManagerProps {
 }
 
 type FilterTab = "all" | "low_stock" | "calibration_due" | "condition_holds";
-type ItemTypeFilter = "all" | "consumable" | "non_consumable";
+type ItemTypeFilter = "all" | "reusable" | "disposable";
 
 interface FormState {
   sku_code: string;
@@ -90,7 +90,7 @@ const PRESET_CATEGORIES = [
   "Medication Administration",
   "Patient Hygiene & Care",
   "Personal Protective Equipment",
-  "Consumables & Antiseptics",
+  "Disposable Supplies & Antiseptics",
   "General Nursing Apparatus",
 ];
 
@@ -199,10 +199,10 @@ export function InventoryManager({
         return false;
       }
 
-      if (selectedItemType === "consumable" && !item.is_disposable) {
+      if (selectedItemType === "disposable" && !item.is_disposable) {
         return false;
       }
-      if (selectedItemType === "non_consumable" && item.is_disposable) {
+      if (selectedItemType === "reusable" && item.is_disposable) {
         return false;
       }
 
@@ -539,7 +539,7 @@ export function InventoryManager({
             <select
               id="inventory-type-filter"
               name="inventory_type"
-              aria-label="Filter by consumable type"
+              aria-label="Filter by supply type"
               value={selectedItemType}
               onChange={(e) =>
                 setSelectedItemType(e.target.value as ItemTypeFilter)
@@ -547,8 +547,8 @@ export function InventoryManager({
               className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-xs text-[#18181B] focus-visible:border-[#006CA7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]/30"
             >
               <option value="all">All Item Types</option>
-              <option value="consumable">Consumables</option>
-              <option value="non_consumable">Non-Consumables</option>
+              <option value="reusable">Reusable</option>
+              <option value="disposable">Disposable</option>
             </select>
 
             <select
@@ -1046,7 +1046,7 @@ export function InventoryManager({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#18181B]">
                   <input
-                    id="inv-non-consumable"
+                    id="inv-reusable"
                     type="radio"
                     name="inv_supply_type"
                     checked={!form.is_disposable}
@@ -1055,7 +1055,7 @@ export function InventoryManager({
                     }
                     className="h-4 w-4 accent-[#0070A8]"
                   />
-                  <span>Non-Consumable (Reusable)</span>
+                  <span>Reusable</span>
                 </label>
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#18181B]">
                   <input
@@ -1068,7 +1068,7 @@ export function InventoryManager({
                     }
                     className="h-4 w-4 accent-[#0070A8]"
                   />
-                  <span>Consumable (Disposable)</span>
+                  <span>Disposable</span>
                 </label>
               </div>
             </fieldset>
