@@ -55,6 +55,54 @@ const DEFAULT_COUNTS: OfflineStoreCounts = {
   last_synced_at: null,
 };
 
+const CORE_OFFLINE_ADMIN_ROUTES = [
+  "/admin",
+  "/admin/checkout",
+  "/admin/returns",
+  "/admin/sync",
+  "/admin/reservations",
+  "/admin/inventory",
+  "/admin/terms-procedures",
+  "/admin/analytics",
+];
+
+async function triggerServiceWorkerShellWarm(): Promise<void> {
+  if (
+    typeof window === "undefined" ||
+    !("serviceWorker" in window.navigator) ||
+    !window.navigator.onLine
+  ) {
+    return;
+  }
+  try {
+    const registration = await window.navigator.serviceWorker.ready;
+    const worker =
+      registration.active ?? window.navigator.serviceWorker.controller;
+    if (!worker) return;
+
+    const loadedAssets =
+      typeof window.performance?.getEntriesByType === "function"
+        ? window.performance
+            .getEntriesByType("resource")
+            .map((entry) => entry.name)
+            .filter(
+              (name) =>
+                name.includes("/_next/static/") ||
+                name.includes("/brand/") ||
+                name.includes("/icons/")
+            )
+        : [];
+
+    worker.postMessage({
+      type: "WARM_OFFLINE_SHELL",
+      routes: CORE_OFFLINE_ADMIN_ROUTES,
+      assets: loadedAssets,
+    });
+  } catch (err) {
+    console.error("Failed to warm offline PWA shell:", err);
+  }
+}
+
 const OfflineSyncContext = createContext<OfflineSyncContextValue>({
   isOnline: true,
   isSyncing: false,
@@ -120,6 +168,7 @@ export function OfflineSyncProvider({
         const response = await fetch("/api/admin/offline/snapshot", {
           cache: "no-store",
         });
+        setIsOnline(true);
         if (response.status === 401) {
           setReauthError(null);
           setReauthOpen(true);
@@ -138,11 +187,15 @@ export function OfflineSyncProvider({
         }
         const updatedCounts = await saveOfflineSnapshot(data.snapshot);
         setCounts(updatedCounts);
+        void triggerServiceWorkerShellWarm();
         if (!options?.silent) {
           toast.success("Offline data copy updated for counter use.");
         }
         return true;
       } catch (error) {
+        if (error instanceof TypeError) {
+          setIsOnline(false);
+        }
         console.error("Offline snapshot refresh failed:", error);
         if (!options?.silent) {
           toast.error("Unable to refresh offline data copy right now.");
@@ -253,6 +306,9 @@ export function OfflineSyncProvider({
           );
         }
       } catch (error) {
+        if (error instanceof TypeError) {
+          setIsOnline(false);
+        }
         console.error("Offline sync failed:", error);
         if (!options?.silent) {
           toast.error("Connection issue while syncing. Actions remain safely queued.");
@@ -282,6 +338,11 @@ export function OfflineSyncProvider({
     if ("serviceWorker" in window.navigator) {
       window.navigator.serviceWorker
         .register("/sw.js")
+        .then(() => {
+          if (window.navigator.onLine) {
+            void triggerServiceWorkerShellWarm();
+          }
+        })
         .catch((err) => console.error("Service worker registration failed:", err));
     }
 
