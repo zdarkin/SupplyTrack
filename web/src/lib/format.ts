@@ -67,6 +67,7 @@ export function formatDateTimeLabel(
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
   }).format(dt);
 }
 

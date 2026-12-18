@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Merriweather } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import "./globals.css";
 
 const inter = Inter({
@@ -39,6 +40,7 @@ export default function RootLayout({
       className={`${inter.variable} ${merriweather.variable}`}
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        <ServiceWorkerRegistrar />
         <TooltipProvider>
           {children}
           <Toaster richColors position="top-right" />

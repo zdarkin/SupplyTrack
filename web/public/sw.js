@@ -1,4 +1,5 @@
-const CACHE_NAME = "supplytrack-csr-v4";
+const CACHE_NAME = "supplytrack-csr-v5";
+const NAVIGATION_TIMEOUT_MS = 2500;
 const PRECACHE_URLS = [
   "/manifest.json",
   "/brand/htu-seal.png",
@@ -31,6 +32,17 @@ function isRscRequest(request, url) {
   return (
     request.headers.get("RSC") === "1" ||
     url.searchParams.has("_rsc")
+  );
+}
+
+function fetchWithTimeout(request, timeoutMs) {
+  if (typeof AbortController === "undefined") {
+    return fetch(request);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { signal: controller.signal }).finally(() =>
+    clearTimeout(timer)
   );
 }
 
@@ -251,7 +263,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/admin") && isRscRequest(request, url)) {
     const rscCacheKey = normalizeRscUrl(url);
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS)
         .then((networkResponse) => {
           const contentType =
             networkResponse.headers.get("content-type") || "";
@@ -288,7 +300,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     const cleanPathKey = normalizePathUrl(url);
     event.respondWith(
-      fetch(request)
+      fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS)
         .then((networkResponse) => {
           const contentType =
             networkResponse.headers.get("content-type") || "";
