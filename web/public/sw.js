@@ -1,13 +1,14 @@
-const CACHE_NAME = "supplytrack-csr-v3";
+const CACHE_NAME = "supplytrack-csr-v4";
 const PRECACHE_URLS = [
   "/manifest.json",
   "/brand/htu-seal.png",
+  "/brand/htu-seal-192.png",
+  "/brand/htu-seal-512.png",
   "/brand/cnhs-seal.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
 ];
 
-const STATIC_ASSET_REGEX = /\/_next\/static\/[^"'\s<>)]+/g;
+// Preserve parentheses for Next.js App Router route groups like /(protected)/
+const STATIC_ASSET_REGEX = /\/_next\/static\/[^"'\s<>\\]+/g;
 
 function normalizePathUrl(url) {
   return `${url.origin}${url.pathname}`;
@@ -21,7 +22,6 @@ function isStaticAssetPath(pathname) {
   return (
     pathname.startsWith("/_next/static/") ||
     pathname.startsWith("/brand/") ||
-    pathname.startsWith("/icons/") ||
     pathname === "/manifest.json" ||
     pathname === "/favicon.ico"
   );
@@ -40,9 +40,16 @@ async function cacheAssetsFromHtml(cache, htmlText) {
 
   const uniquePaths = Array.from(
     new Set(
-      matches.map((raw) =>
-        raw.replace(/\\u0026/g, "&").replace(/&amp;/g, "&").replace(/\\\//g, "/")
-      )
+      matches
+        .map((raw) =>
+          raw
+            .replace(/\\u0026/g, "&")
+            .replace(/&amp;/g, "&")
+            .replace(/\\\//g, "/")
+            .replace(/[),.;]+$/, "")
+            .replace(/\/+$/, "")
+        )
+        .filter((p) => p.startsWith("/_next/static/") && p.includes("."))
     )
   );
 
@@ -50,10 +57,10 @@ async function cacheAssetsFromHtml(cache, htmlText) {
     uniquePaths.map(async (assetPath) => {
       try {
         const assetUrl = new URL(assetPath, self.location.origin).href;
-        const existing = await cache.match(assetUrl);
+        const existing = await cache.match(assetUrl, { ignoreVary: true });
         if (existing) return;
         const res = await fetch(assetUrl, { credentials: "same-origin" });
-        if (res && res.ok) {
+        if (res && res.ok && !res.redirected) {
           await cache.put(assetUrl, res.clone());
         }
       } catch {
@@ -73,10 +80,10 @@ async function warmOfflineShell(routes, assets) {
           const parsed = new URL(rawUrl, self.location.origin);
           if (parsed.origin !== self.location.origin) return;
           if (!isStaticAssetPath(parsed.pathname)) return;
-          const existing = await cache.match(parsed.href);
+          const existing = await cache.match(parsed.href, { ignoreVary: true });
           if (existing) return;
           const res = await fetch(parsed.href, { credentials: "same-origin" });
-          if (res && res.ok) {
+          if (res && res.ok && !res.redirected) {
             await cache.put(parsed.href, res.clone());
           }
         } catch {
@@ -141,7 +148,7 @@ function buildOfflineFallbackHtml(pathname) {
   <div class="card">
     <div class="hdr">
       <h1>SupplyTrack Offline Mode</h1>
-      <p>This screen (${pathname}) has not been cached on this device yet.</p>
+      <p>This screen (${pathname}) is not cached yet on this device.</p>
     </div>
     <div class="body">
       <p>Open one of the cached CSR Counter screens below to continue recording checkouts and returns offline, or reconnect to load this page.</p>
@@ -222,14 +229,14 @@ self.addEventListener("fetch", (event) => {
   if (isStaticAssetPath(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(request);
+        const cached = await cache.match(request, { ignoreVary: true });
         if (cached) {
           return cached;
         }
         try {
           const networkResponse = await fetch(request);
-          if (networkResponse && networkResponse.ok) {
-            cache.put(request, networkResponse.clone());
+          if (networkResponse && networkResponse.ok && !networkResponse.redirected) {
+            event.waitUntil(cache.put(request, networkResponse.clone()));
           }
           return networkResponse;
         } catch {
@@ -240,91 +247,94 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // /admin workspace routes: handle both RSC soft navigations and full HTML navigations
-  if (url.pathname.startsWith("/admin")) {
-    // 1. Next.js App Router RSC payload requests (soft <Link> navigations)
-    if (isRscRequest(request, url)) {
-      const rscCacheKey = normalizeRscUrl(url);
-      event.respondWith(
-        fetch(request)
-          .then((networkResponse) => {
-            const contentType =
-              networkResponse.headers.get("content-type") || "";
-            if (
-              networkResponse &&
-              networkResponse.ok &&
-              !networkResponse.redirected &&
-              contentType.includes("text/x-component")
-            ) {
-              const copy = networkResponse.clone();
+  // Next.js App Router RSC payload requests (soft <Link> navigations under /admin)
+  if (url.pathname.startsWith("/admin") && isRscRequest(request, url)) {
+    const rscCacheKey = normalizeRscUrl(url);
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          const contentType =
+            networkResponse.headers.get("content-type") || "";
+          if (
+            networkResponse &&
+            networkResponse.ok &&
+            !networkResponse.redirected &&
+            contentType.includes("text/x-component")
+          ) {
+            const copy = networkResponse.clone();
+            event.waitUntil(
               caches
                 .open(CACHE_NAME)
-                .then((cache) => cache.put(rscCacheKey, copy));
-            }
-            return networkResponse;
-          })
-          .catch(async () => {
-            const cache = await caches.open(CACHE_NAME);
-            const cachedRsc = await cache.match(rscCacheKey);
-            if (cachedRsc) {
-              return cachedRsc;
-            }
-            // Returning 503 causes Next.js App Router to fall back to a hard
-            // navigation, which immediately hits our warm-cached HTML below.
-            return new Response("", { status: 503, statusText: "Offline" });
-          })
-      );
-      return;
-    }
+                .then((cache) => cache.put(rscCacheKey, copy))
+            );
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          const cachedRsc = await cache.match(rscCacheKey, { ignoreVary: true });
+          if (cachedRsc) {
+            return cachedRsc;
+          }
+          // Returning 503 causes Next.js App Router to fall back to a hard
+          // navigation, which immediately hits our warm-cached HTML below.
+          return new Response("", { status: 503, statusText: "Offline" });
+        })
+    );
+    return;
+  }
 
-    // 2. Full HTML document navigations (page refresh / direct URL / hard fallback)
-    if (request.mode === "navigate") {
-      const cleanPathKey = normalizePathUrl(url);
-      event.respondWith(
-        fetch(request)
-          .then((networkResponse) => {
-            const contentType =
-              networkResponse.headers.get("content-type") || "";
-            if (
-              networkResponse &&
-              networkResponse.ok &&
-              !networkResponse.redirected &&
-              contentType.includes("text/html")
-            ) {
-              const copyForCache = networkResponse.clone();
-              const copyForScan = networkResponse.clone();
+  // Full HTML document navigations (page refresh / PWA launch / direct URL)
+  if (request.mode === "navigate") {
+    const cleanPathKey = normalizePathUrl(url);
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          const contentType =
+            networkResponse.headers.get("content-type") || "";
+          if (
+            url.pathname.startsWith("/admin") &&
+            networkResponse &&
+            networkResponse.ok &&
+            !networkResponse.redirected &&
+            contentType.includes("text/html")
+          ) {
+            const copyForCache = networkResponse.clone();
+            const copyForScan = networkResponse.clone();
+            event.waitUntil(
               caches.open(CACHE_NAME).then(async (cache) => {
                 await cache.put(cleanPathKey, copyForCache);
                 const html = await copyForScan.text();
                 await cacheAssetsFromHtml(cache, html);
-              });
-            }
-            return networkResponse;
-          })
-          .catch(async () => {
-            const cache = await caches.open(CACHE_NAME);
-            const exact = await cache.match(cleanPathKey);
-            if (exact) return exact;
+              })
+            );
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          const exact = await cache.match(cleanPathKey, { ignoreVary: true });
+          if (exact) return exact;
 
-            const withQuery = await cache.match(request);
-            if (withQuery) return withQuery;
+          const withQuery = await cache.match(request, { ignoreVary: true });
+          if (withQuery) return withQuery;
 
-            // Fall back to any cached CSR counter page before showing inline notice
-            for (const fallbackRoute of [
-              "/admin/checkout",
-              "/admin",
-              "/admin/returns",
-              "/admin/sync",
-            ]) {
-              const fallback = await cache.match(
-                `${url.origin}${fallbackRoute}`
-              );
-              if (fallback) return fallback;
-            }
+          // Fall back to cached CSR counter pages (covers root `/` and uncached routes)
+          for (const fallbackRoute of [
+            "/admin",
+            "/admin/checkout",
+            "/admin/returns",
+            "/admin/sync",
+          ]) {
+            const fallback = await cache.match(
+              `${url.origin}${fallbackRoute}`,
+              { ignoreVary: true }
+            );
+            if (fallback) return fallback;
+          }
 
-            return buildOfflineFallbackHtml(url.pathname);
-          })
-      );
-    }
+          return buildOfflineFallbackHtml(url.pathname);
+        })
+    );
   }
 });
