@@ -357,6 +357,7 @@ export const appealReservationSchema = z.object({
     .min(5, "Explain your reason for appealing (at least 5 characters).")
     .max(1000),
   reserved_date: dateStringSchema,
+  return_date: dateStringSchema.nullable().optional(),
   time_slot: z.string().trim().min(3, "Select a pickup time slot.").max(40),
   items: z
     .array(reservationItemInputSchema)
@@ -374,6 +375,7 @@ export const submitReservationRequestSchema = z.object({
     .nullable()
     .optional(),
   reserved_date: dateStringSchema,
+  return_date: dateStringSchema.nullable().optional(),
   time_slot: z.string().trim().min(3, "Select a pickup time slot.").max(40),
   items: z
     .array(reservationItemInputSchema)

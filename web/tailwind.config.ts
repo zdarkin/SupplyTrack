@@ -69,6 +69,11 @@ const config: Config = {
           canvas: "var(--surface-canvas)",
           sidebar: "var(--surface-sidebar)",
           card: "var(--surface-card)",
+          subtle: "var(--surface-subtle)",
+        },
+        ink: {
+          DEFAULT: "var(--text-primary)",
+          muted: "var(--text-muted)",
         },
         status: {
           warning: {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { pluralize } from "@/lib/format";
 import {
   AlertCircle,
@@ -17,6 +18,7 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Settings,
   ShieldAlert,
   Stethoscope,
   Trash2,
@@ -51,6 +53,7 @@ import {
   NotificationBell,
   dispatchNotificationRefresh,
 } from "@/components/notifications/notification-bell";
+import { PushPermissionPrompt } from "@/components/pwa/push-permission-prompt";
 import { BorrowerQrPass } from "@/components/qr/borrower-qr-pass";
 import {
   ReservationStatusBadge,
@@ -144,6 +147,7 @@ export function StudentShell({
   const [draftItems, setDraftItems] = useState<BookingDraftItem[]>([]);
   const [extraItemId, setExtraItemId] = useState("");
   const [reservedDate, setReservedDate] = useState(defaultTomorrowIso);
+  const [returnDate, setReturnDate] = useState(defaultTomorrowIso);
   const [timeSlot, setTimeSlot] = useState<string>(RESERVATION_TIME_SLOTS[0]);
   const [instructorId, setInstructorId] = useState<string>(
     initialCatalog.instructors[0] ? String(initialCatalog.instructors[0].id) : ""
@@ -170,6 +174,7 @@ export function StudentShell({
   );
   const [appealMessage, setAppealMessage] = useState("");
   const [appealDate, setAppealDate] = useState(defaultTomorrowIso);
+  const [appealReturnDate, setAppealReturnDate] = useState(defaultTomorrowIso);
   const [appealTimeSlot, setAppealTimeSlot] = useState<string>(
     RESERVATION_TIME_SLOTS[0]
   );
@@ -407,6 +412,7 @@ export function StudentShell({
     setExtraItemId("");
     setBookingError(null);
     setReservedDate(clampedDefaultPickupDate);
+    setReturnDate(clampedDefaultPickupDate);
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -433,6 +439,7 @@ export function StudentShell({
     setExtraItemId("");
     setBookingError(null);
     setReservedDate(clampedDefaultPickupDate);
+    setReturnDate(clampedDefaultPickupDate);
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -538,6 +545,7 @@ export function StudentShell({
           instructor_id: Number(instructorId),
           procedure_id: bookingProcedure ? bookingProcedure.id : null,
           reserved_date: reservedDate,
+          return_date: returnDate < reservedDate ? reservedDate : returnDate,
           time_slot: timeSlot,
           items: draftItems.map((i) => ({
             item_id: i.item_id,
@@ -598,6 +606,15 @@ export function StudentShell({
       res.reserved_date >= minPickupDate
         ? res.reserved_date
         : clampedDefaultPickupDate
+    );
+    const nextAppealDate =
+      res.reserved_date >= minPickupDate
+        ? res.reserved_date
+        : clampedDefaultPickupDate;
+    setAppealReturnDate(
+      res.return_date && res.return_date >= nextAppealDate
+        ? res.return_date
+        : nextAppealDate
     );
     setAppealTimeSlot(res.time_slot);
     setAppealDraftItems(
@@ -702,6 +719,8 @@ export function StudentShell({
           body: JSON.stringify({
             appeal_message: appealMessage.trim(),
             reserved_date: appealDate,
+            return_date:
+              appealReturnDate < appealDate ? appealDate : appealReturnDate,
             time_slot: appealTimeSlot,
             items: appealDraftItems.map((i) => ({
               item_id: i.item_id,
@@ -759,8 +778,8 @@ export function StudentShell({
   }, [catalog.inventory, draftItems]);
 
   return (
-    <main className="min-h-screen bg-[#DCDFE4] sm:py-6">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+    <main className="min-h-screen bg-surface-canvas sm:py-6">
+      <div className="bg-st-brand mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-border/30 sm:shadow-lg">
         {/* Student Mobile Header */}
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
@@ -776,7 +795,15 @@ export function StudentShell({
                 {user.department ?? "BS Nursing"})
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                title="Settings"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+              </Link>
               <NotificationBell variant="on-blue" />
               <HtuSeal className="h-12 w-12 shrink-0" />
             </div>
@@ -815,7 +842,8 @@ export function StudentShell({
         </header>
 
         {/* Rounded Cool-Gray Content Sheet */}
-        <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-[#DCDFE4] px-4 pt-5 pb-24">
+        <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-surface-canvas px-4 pt-5 pb-24">
+          <PushPermissionPrompt />
           {isFrozen ? (
             <div
               role="alert"
@@ -1560,7 +1588,10 @@ export function StudentShell({
 
                         <p className="text-xs text-[#52525B] tabular-nums">
                           {formatShortDate(res.reserved_date)},{" "}
-                          {res.time_slot}, {pluralize(res.items.length, "item")} (
+                          {res.time_slot}
+                          {res.return_date
+                            ? `, Return ${formatShortDate(res.return_date)}`
+                            : ""}, {pluralize(res.items.length, "item")} (
                           {res.total_quantity} units)
                         </p>
 
@@ -1970,7 +2001,13 @@ export function StudentShell({
                     max={maxPickupDate}
                     disabled={isTermWindowClosed}
                     value={reservedDate}
-                    onChange={(e) => setReservedDate(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setReservedDate(next);
+                      if (returnDate < next) {
+                        setReturnDate(next);
+                      }
+                    }}
                     className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
                   />
                   {isTermWindowClosed ? (
@@ -1979,6 +2016,27 @@ export function StudentShell({
                       once the CSR Custodian activates the next term.
                     </p>
                   ) : null}
+                </div>
+
+                <div className="st-field space-y-1.5">
+                  <label
+                    htmlFor="student-return-date"
+                    className="block text-xs font-semibold text-[#3F4756]"
+                  >
+                    Target Return Date
+                  </label>
+                  <Input
+                    id="student-return-date"
+                    name="return_date"
+                    type="date"
+                    required
+                    min={reservedDate || minPickupDate}
+                    max={maxPickupDate}
+                    disabled={isTermWindowClosed}
+                    value={returnDate}
+                    onChange={(e) => setReturnDate(e.target.value)}
+                    className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
+                  />
                 </div>
 
                 <div className="st-field space-y-1.5">
@@ -2158,7 +2216,33 @@ export function StudentShell({
                         min={minPickupDate}
                         max={maxPickupDate}
                         value={appealDate}
-                        onChange={(e) => setAppealDate(e.target.value)}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setAppealDate(next);
+                          if (appealReturnDate < next) {
+                            setAppealReturnDate(next);
+                          }
+                        }}
+                        className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
+                      />
+                    </div>
+
+                    <div className="st-field space-y-1.5">
+                      <label
+                        htmlFor="appeal-return-date"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        Target Return Date
+                      </label>
+                      <Input
+                        id="appeal-return-date"
+                        name="return_date"
+                        type="date"
+                        required
+                        min={appealDate || minPickupDate}
+                        max={maxPickupDate}
+                        value={appealReturnDate}
+                        onChange={(e) => setAppealReturnDate(e.target.value)}
                         className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
                       />
                     </div>

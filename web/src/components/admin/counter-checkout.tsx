@@ -176,6 +176,9 @@ export function CounterCheckout({
           };
         })
       );
+      if (res.return_date) {
+        setDueLocal(`${res.return_date}T17:00`);
+      }
       setCheckoutError(null);
     },
     [inventoryMap]

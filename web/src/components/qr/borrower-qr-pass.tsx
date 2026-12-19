@@ -173,7 +173,10 @@ export function BorrowerQrPass({
             </div>
           )}
 
-          <div className="flex flex-col items-center rounded-2xl border border-[#CBD5E1] bg-white p-3 shadow-sm">
+          <div
+            data-keep-white="true"
+            className="flex flex-col items-center rounded-2xl border border-[#CBD5E1] bg-white p-3 shadow-sm"
+          >
             {qrDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

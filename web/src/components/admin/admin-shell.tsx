@@ -16,6 +16,8 @@ import {
   LogOut,
   QrCode,
   RefreshCw,
+  Settings,
+  Users,
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import {
@@ -24,6 +26,7 @@ import {
 } from "@/components/admin/offline-sync-provider";
 import { HtuSeal } from "@/components/brand/seals";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { PushPermissionPrompt } from "@/components/pwa/push-permission-prompt";
 import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
@@ -82,8 +85,10 @@ const ROUTE_TITLES: Record<string, string> = {
   "/admin/reservations": "Reservations",
   "/admin/inventory": "Inventory",
   "/admin/terms-procedures": "Terms",
+  "/admin/users": "Users",
   "/admin/analytics": "Analytics",
   "/admin/sync": "Sync",
+  "/settings": "Settings",
 };
 
 export function AdminShell(props: AdminShellProps) {
@@ -137,6 +142,11 @@ function AdminShellInner({
       href: "/admin/terms-procedures",
       icon: CalendarClock,
     },
+    {
+      title: "Users",
+      href: "/admin/users",
+      icon: Users,
+    },
   ];
 
   const insightsNav: NavItem[] = [
@@ -146,6 +156,11 @@ function AdminShellInner({
       href: "/admin/sync",
       icon: RefreshCw,
       badge: pendingCount > 0 ? pendingCount : undefined,
+    },
+    {
+      title: "Settings",
+      href: "/settings",
+      icon: Settings,
     },
   ];
 
@@ -215,7 +230,7 @@ function AdminShellInner({
     <SidebarProvider>
       <Sidebar
         collapsible="icon"
-        className="border-r border-[#005A8C] bg-[#006CA7] text-[#E0F2FE] print:hidden"
+        className="bg-st-brand border-r border-sidebar-border text-sidebar-foreground print:hidden"
       >
         <SidebarHeader className="border-b border-[#005A8C] px-3 py-4">
           <Link
@@ -269,12 +284,12 @@ function AdminShellInner({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 bg-[#DCDFE4] print:bg-white">
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#CBD5E1] bg-white px-4 sm:px-6 print:hidden">
+      <SidebarInset className="min-w-0 bg-surface-canvas print:bg-white">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
-            <SidebarTrigger className="text-[#3F4756] hover:bg-[#F4F4F5] hover:text-[#18181B]" />
-            <div className="h-5 w-px bg-[#E2E8F0]" aria-hidden="true" />
-            <p className="truncate text-sm font-semibold text-[#18181B]">
+            <SidebarTrigger className="text-muted-foreground hover:bg-muted hover:text-foreground" />
+            <div className="h-5 w-px bg-border" aria-hidden="true" />
+            <p className="truncate text-sm font-semibold text-foreground">
               {pageTitle}
             </p>
           </div>
@@ -337,7 +352,10 @@ function AdminShellInner({
           </div>
         </header>
 
-        <div className="flex-1 p-4 sm:p-6 print:p-0">{children}</div>
+        <div className="flex-1 space-y-4 p-4 sm:p-6 print:p-0">
+          <PushPermissionPrompt />
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

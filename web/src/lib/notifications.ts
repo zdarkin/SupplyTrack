@@ -1,5 +1,10 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, notifications, roles, users } from "@/db";
+import {
+  buildPushTitleForType,
+  buildPushUrlForType,
+  sendWebPushToUsers,
+} from "@/lib/push";
 
 export interface EmailDispatchPayload {
   to: string;
@@ -204,37 +209,68 @@ export async function notifyUsers(
     }))
   );
 
-  const emailTargets = paramsList.filter(
-    (item) => (item.channel ?? "Both") === "Email" || (item.channel ?? "Both") === "Both"
-  );
-  if (emailTargets.length === 0) return;
-
-  const targetUserIds = Array.from(new Set(emailTargets.map((t) => t.user_id)));
   const recipientRows = await db
     .select({
       id: users.id,
       full_name: users.full_name,
       email: users.email,
+      email_notifications_enabled: users.email_notifications_enabled,
+      push_notifications_enabled: users.push_notifications_enabled,
     })
     .from(users)
-    .where(inArray(users.id, targetUserIds));
+    .where(
+      inArray(
+        users.id,
+        Array.from(new Set(paramsList.map((t) => t.user_id)))
+      )
+    );
 
   const recipientMap = new Map(recipientRows.map((u) => [u.id, u]));
 
-  await Promise.all(
-    emailTargets.map((item) => {
-      const recipient = recipientMap.get(item.user_id);
-      if (!recipient) return Promise.resolve();
-      return sendEmailNotification({
-        to: recipient.email,
-        recipientName: recipient.full_name,
-        subject: item.emailSubject ?? "SupplyTrack CNHS CSR Notification",
+  const emailTargets = paramsList.filter((item) => {
+    const channel = item.channel ?? "Both";
+    if (channel !== "Email" && channel !== "Both") return false;
+    const recipient = recipientMap.get(item.user_id);
+    return Boolean(recipient && recipient.email_notifications_enabled);
+  });
+
+  if (emailTargets.length > 0) {
+    await Promise.all(
+      emailTargets.map((item) => {
+        const recipient = recipientMap.get(item.user_id);
+        if (!recipient) return Promise.resolve();
+        return sendEmailNotification({
+          to: recipient.email,
+          recipientName: recipient.full_name,
+          subject: item.emailSubject ?? "SupplyTrack CNHS CSR Notification",
+          body: item.message,
+          reservationId: item.reservation_id ?? null,
+          notificationType: item.notification_type,
+        });
+      })
+    );
+  }
+
+  const pushTargets = paramsList.filter((item) => {
+    const recipient = recipientMap.get(item.user_id);
+    return Boolean(recipient && recipient.push_notifications_enabled);
+  });
+
+  if (pushTargets.length > 0) {
+    await sendWebPushToUsers(
+      pushTargets.map((item) => ({
+        userId: item.user_id,
+        title: buildPushTitleForType(item.notification_type),
         body: item.message,
-        reservationId: item.reservation_id ?? null,
-        notificationType: item.notification_type,
-      });
-    })
-  );
+        url: buildPushUrlForType(item.notification_type),
+        tag: item.reservation_id
+          ? `st-res-${item.reservation_id}-${item.notification_type}`
+          : `st-${item.notification_type}-${item.user_id}`,
+      }))
+    ).catch((err) => {
+      console.warn("[SupplyTrack Web Push] Dispatch error:", err);
+    });
+  }
 }
 
 export async function getUserNotifications(

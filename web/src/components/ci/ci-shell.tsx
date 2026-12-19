@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { pluralize } from "@/lib/format";
 import {
   AlertCircle,
@@ -14,6 +15,7 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Settings,
   UserRound,
   XCircle,
 } from "lucide-react";
@@ -41,6 +43,7 @@ import {
   NotificationBell,
   dispatchNotificationRefresh,
 } from "@/components/notifications/notification-bell";
+import { PushPermissionPrompt } from "@/components/pwa/push-permission-prompt";
 import { BorrowerQrPass } from "@/components/qr/borrower-qr-pass";
 import {
   ReservationStatusBadge,
@@ -551,8 +554,8 @@ export function CiShell({
   }
 
   return (
-    <main className="min-h-screen bg-[#DCDFE4] sm:py-6">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip bg-[#006CA7] sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+    <main className="min-h-screen bg-surface-canvas sm:py-6">
+      <div className="bg-st-brand mx-auto flex min-h-screen w-full max-w-md flex-col overflow-clip sm:min-h-[820px] sm:rounded-3xl sm:border sm:border-border/30 sm:shadow-lg">
         {/* Clinical Instructor Mobile Header */}
         <header className="px-5 pt-6 pb-5 text-white">
           <div className="flex items-start justify-between gap-3">
@@ -568,7 +571,15 @@ export function CiShell({
                 {user.department ?? "College of Nursing and Health Sciences"}
               </p>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                title="Settings"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+              </Link>
               <NotificationBell variant="on-blue" />
               <HtuSeal className="h-12 w-12 shrink-0" />
             </div>
@@ -594,7 +605,8 @@ export function CiShell({
         </header>
 
         {/* Cool-Gray Content Sheet */}
-        <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-[#DCDFE4] px-4 pt-5 pb-24">
+        <section className="flex-1 space-y-4 overflow-y-auto scroll-pb-24 rounded-t-[28px] bg-surface-canvas px-4 pt-5 pb-24">
+          <PushPermissionPrompt />
           {isFrozen ? (
             <div
               role="alert"
@@ -771,6 +783,9 @@ export function CiShell({
                         <p className="text-xs text-[#52525B] tabular-nums">
                           {req.items.length} items,{" "}
                           {formatShortDate(req.reserved_date)}, {req.time_slot}
+                          {req.return_date
+                            ? ` • Return ${formatShortDate(req.return_date)}`
+                            : ""}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <span className="text-[11px] font-semibold text-[#52525B] tabular-nums">
@@ -1586,6 +1601,9 @@ export function CiShell({
                   <p className="mt-2.5 text-xs font-medium text-[#3F4756] tabular-nums">
                     Slot: {formatShortDate(selectedRequest.reserved_date)},{" "}
                     {selectedRequest.time_slot}
+                    {selectedRequest.return_date
+                      ? ` • Return ${formatShortDate(selectedRequest.return_date)}`
+                      : ""}
                   </p>
                 </div>
 

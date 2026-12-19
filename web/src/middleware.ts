@@ -5,7 +5,13 @@ import {
   verifySessionToken,
 } from "@/lib/auth/session";
 
-const AUTH_ENTRY_ROUTES = new Set(["/login", "/signup", "/admin/login"]);
+const AUTH_ENTRY_ROUTES = new Set([
+  "/login",
+  "/signup",
+  "/admin/login",
+  "/forgot-password",
+  "/reset-password",
+]);
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -84,6 +90,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Protect /settings (all 3 authenticated roles)
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    if (!session) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next();
+  }
+
   return NextResponse.next();
 }
 
@@ -92,6 +108,9 @@ export const config = {
     "/",
     "/login",
     "/signup",
+    "/forgot-password",
+    "/reset-password",
+    "/settings/:path*",
     "/admin/:path*",
     "/ci/:path*",
     "/student/:path*",

@@ -89,6 +89,8 @@ export const WALK_IN_STATUSES = ["Active", "Clearance Freeze"] as const;
 
 export const NOTIFICATION_CHANNELS = ["In-App", "Email", "Both"] as const;
 
+export const THEME_PREFERENCES = ["classic", "dark", "modern"] as const;
+
 // 1. roles
 export const roles = mysqlTable("roles", {
   id: int("id", { unsigned: true }).autoincrement().primaryKey(),
@@ -110,6 +112,15 @@ export const users = mysqlTable(
     department: varchar("department", { length: 100 }),
     password_hash: varchar("password_hash", { length: 255 }).notNull(),
     status: mysqlEnum("status", USER_STATUSES).notNull().default("Active"),
+    theme_preference: mysqlEnum("theme_preference", THEME_PREFERENCES)
+      .notNull()
+      .default("classic"),
+    push_notifications_enabled: boolean("push_notifications_enabled")
+      .notNull()
+      .default(true),
+    email_notifications_enabled: boolean("email_notifications_enabled")
+      .notNull()
+      .default(true),
   },
   (t) => [index("idx_users_role_status").on(t.role_id, t.status)]
 );
@@ -242,6 +253,7 @@ export const reservations = mysqlTable(
     appeal_message: text("appeal_message"),
     appealed_at: datetime("appealed_at", { mode: "date" }),
     reserved_date: date("reserved_date", { mode: "string" }).notNull(),
+    return_date: date("return_date", { mode: "string" }),
     time_slot: varchar("time_slot", { length: 40 }).notNull(),
     created_at: datetime("created_at", { mode: "date" })
       .notNull()
@@ -384,6 +396,46 @@ export const notifications = mysqlTable(
   (t) => [index("idx_notifications_user_read").on(t.user_id, t.is_read)]
 );
 
+// 14. push_subscriptions
+export const pushSubscriptions = mysqlTable(
+  "push_subscriptions",
+  {
+    id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+    user_id: int("user_id", { unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: varchar("endpoint", { length: 512 }).notNull().unique(),
+    p256dh: varchar("p256dh", { length: 255 }).notNull(),
+    auth: varchar("auth", { length: 255 }).notNull(),
+    user_agent: varchar("user_agent", { length: 255 }),
+    created_at: datetime("created_at", { mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updated_at: datetime("updated_at", { mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("idx_push_subscriptions_user").on(t.user_id)]
+);
+
+// 15. password_reset_tokens
+export const passwordResetTokens = mysqlTable(
+  "password_reset_tokens",
+  {
+    id: int("id", { unsigned: true }).autoincrement().primaryKey(),
+    user_id: int("user_id", { unsigned: true })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token_hash: char("token_hash", { length: 64 }).notNull().unique(),
+    expires_at: datetime("expires_at", { mode: "date" }).notNull(),
+    used_at: datetime("used_at", { mode: "date" }),
+    created_at: datetime("created_at", { mode: "date" })
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => [index("idx_password_reset_user_expires").on(t.user_id, t.expires_at)]
+);
+
 // Drizzle ORM Relational Definitions
 export const rolesRelations = relations(roles, ({ many }) => ({
   users: many(users),
@@ -414,6 +466,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   syncAuditLogs: many(syncAuditLogs),
   notifications: many(notifications),
+  pushSubscriptions: many(pushSubscriptions),
+  passwordResetTokens: many(passwordResetTokens),
 }));
 
 export const academicTermsRelations = relations(academicTerms, ({ many }) => ({
@@ -568,6 +622,26 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+export const pushSubscriptionsRelations = relations(
+  pushSubscriptions,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [pushSubscriptions.user_id],
+      references: [users.id],
+    }),
+  })
+);
+
+export const passwordResetTokensRelations = relations(
+  passwordResetTokens,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [passwordResetTokens.user_id],
+      references: [users.id],
+    }),
+  })
+);
+
 // Inferred TypeScript Types
 export type Role = typeof roles.$inferSelect;
 export type NewRole = typeof roles.$inferInsert;
@@ -607,3 +681,9 @@ export type NewSyncAuditLog = typeof syncAuditLogs.$inferInsert;
 
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+export type PushSubscriptionRecord = typeof pushSubscriptions.$inferSelect;
+export type NewPushSubscriptionRecord = typeof pushSubscriptions.$inferInsert;
+
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type NewPasswordResetToken = typeof passwordResetTokens.$inferInsert;

@@ -66,8 +66,8 @@ export default function StudentSignupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#DCDFE4] sm:p-6">
-      <div className="flex min-h-screen w-full max-w-[440px] flex-col overflow-hidden bg-[#006CA7] sm:min-h-0 sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+    <main className="flex min-h-screen items-center justify-center bg-surface-canvas sm:p-6">
+      <div className="bg-st-brand flex min-h-screen w-full max-w-[440px] flex-col overflow-hidden sm:min-h-0 sm:rounded-3xl sm:border sm:border-border/30 sm:shadow-lg">
         {/* HTU Clinical Blue Mobile Header */}
         <header className="px-6 pt-5 pb-6 text-white">
           <Link
@@ -95,7 +95,7 @@ export default function StudentSignupPage() {
         </header>
 
         {/* Cool-Gray Form Sheet */}
-        <section className="flex flex-1 flex-col rounded-t-[28px] bg-[#DCDFE4] px-6 pt-6 pb-8">
+        <section className="flex flex-1 flex-col rounded-t-[28px] bg-surface-canvas px-6 pt-6 pb-8">
           {errorMessage ? (
             <div
               role="alert"

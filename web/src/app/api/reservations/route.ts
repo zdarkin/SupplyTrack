@@ -191,6 +191,28 @@ export async function POST(request: Request) {
       );
     }
 
+    const resolvedReturnDate =
+      auth.user.role === "Nursing Student"
+        ? input.return_date ?? input.reserved_date
+        : input.return_date ?? null;
+
+    if (resolvedReturnDate) {
+      if (resolvedReturnDate < input.reserved_date) {
+        return NextResponse.json(
+          { error: "Target return date cannot be earlier than the pickup date." },
+          { status: 400 }
+        );
+      }
+      if (resolvedReturnDate > activeTerm.end_date) {
+        return NextResponse.json(
+          {
+            error: `Target return date must fall within the active academic term (on or before ${formatShortDate(activeTerm.end_date)}).`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const allowedSlot = RESERVATION_TIME_SLOTS.find(
       (slot) => slot === input.time_slot
     );
@@ -359,6 +381,7 @@ export async function POST(request: Request) {
           class_section: null,
           status: "Pending CI Review",
           reserved_date: input.reserved_date,
+          return_date: resolvedReturnDate,
           time_slot: input.time_slot,
         });
 

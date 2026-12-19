@@ -3,6 +3,7 @@ import { Inter, Merriweather } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
+import { ThemeProvider } from "@/components/theme/theme-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -29,6 +30,8 @@ export const viewport: Viewport = {
   themeColor: "#006CA7",
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("supplytrack_theme");if(t!=="dark"&&t!=="modern"&&t!=="classic"){t="classic";}document.documentElement.setAttribute("data-theme",t);if(t==="dark"){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -37,14 +40,22 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="classic"
+      suppressHydrationWarning
       className={`${inter.variable} ${merriweather.variable}`}
     >
-      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ServiceWorkerRegistrar />
-        <TooltipProvider>
-          {children}
-          <Toaster richColors position="top-right" />
-        </TooltipProvider>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-surface-canvas font-sans text-foreground antialiased">
+        <ThemeProvider>
+          <ServiceWorkerRegistrar />
+          <TooltipProvider>
+            {children}
+            <Toaster richColors position="top-right" />
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -108,6 +108,7 @@ export interface ReservationRecord {
     | "Cancelled";
   class_section: string | null;
   reserved_date: string;
+  return_date: string | null;
   time_slot: string;
   ci_remarks: string | null;
   ci_reviewed_at: string | null;
@@ -555,6 +556,7 @@ export async function listHydratedReservations(options: {
       status: res.status,
       class_section: res.class_section,
       reserved_date: res.reserved_date,
+      return_date: res.return_date ?? null,
       time_slot: res.time_slot,
       ci_remarks: res.ci_remarks,
       ci_reviewed_at: res.ci_reviewed_at ? res.ci_reviewed_at.toISOString() : null,

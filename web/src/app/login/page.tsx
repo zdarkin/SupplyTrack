@@ -61,8 +61,8 @@ export default function PortalLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#DCDFE4] sm:p-6">
-      <div className="flex min-h-screen w-full max-w-[440px] flex-col overflow-hidden bg-[#006CA7] sm:min-h-0 sm:rounded-3xl sm:border sm:border-[#005A8C]/20 sm:shadow-lg">
+    <main className="flex min-h-screen items-center justify-center bg-surface-canvas sm:p-6">
+      <div className="bg-st-brand flex min-h-screen w-full max-w-[440px] flex-col overflow-hidden sm:min-h-0 sm:rounded-3xl sm:border sm:border-border/30 sm:shadow-lg">
         {/* HTU Clinical Blue Mobile Header */}
         <header className="px-6 pt-8 pb-7 text-white">
           <div className="flex items-start justify-between gap-4">
@@ -84,7 +84,7 @@ export default function PortalLoginPage() {
         </header>
 
         {/* Cool-Gray Rounded Sheet */}
-        <section className="flex flex-1 flex-col rounded-t-[28px] bg-[#DCDFE4] px-6 pt-6 pb-8">
+        <section className="flex flex-1 flex-col rounded-t-[28px] bg-surface-canvas px-6 pt-6 pb-8">
           <div className="flex justify-center">
             <CnhsSeal priority className="h-24 w-24" />
           </div>
@@ -128,12 +128,20 @@ export default function PortalLoginPage() {
             </div>
 
             <div className="st-field space-y-1.5">
-              <label
-                htmlFor="portal-password"
-                className="block text-xs font-semibold text-[#3F4756]"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="portal-password"
+                  className="block text-xs font-semibold text-[#3F4756]"
+                >
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-[#005C8A] hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Input
                   id="portal-password"

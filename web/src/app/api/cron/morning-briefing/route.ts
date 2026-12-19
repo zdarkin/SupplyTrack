@@ -18,7 +18,9 @@ export async function GET(request: Request) {
     const todayRows = await db
       .select({
         id: reservations.id,
+        requester_id: reservations.requester_id,
         status: reservations.status,
+        time_slot: reservations.time_slot,
       })
       .from(reservations)
       .where(
@@ -32,7 +34,8 @@ export async function GET(request: Request) {
         )
       );
 
-    const approvedCount = todayRows.filter((r) => r.status === "Approved").length;
+    const approvedRows = todayRows.filter((r) => r.status === "Approved");
+    const approvedCount = approvedRows.length;
     const pendingCount = todayRows.length - approvedCount;
 
     let totalUnits = 0;
@@ -62,12 +65,26 @@ export async function GET(request: Request) {
       );
     }
 
+    if (approvedRows.length > 0) {
+      await notifyUsers(
+        approvedRows.map((row) => ({
+          user_id: row.requester_id,
+          reservation_id: row.id,
+          notification_type: "PICKUP_REMINDER",
+          channel: "Both",
+          emailSubject: `SupplyTrack Pickup Reminder (${todayIso})`,
+          message: `Reminder: Your approved reservation #${row.id} is scheduled for pickup today (${todayIso}, ${row.time_slot}). Present your Personal Identity QR at the CSR counter.`,
+        }))
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       date: todayIso,
       approved_count: approvedCount,
       pending_count: pendingCount,
       total_units: totalUnits,
+      pickup_reminders_sent: approvedRows.length,
       notified_custodians: custodians.length,
     });
   } catch (error) {

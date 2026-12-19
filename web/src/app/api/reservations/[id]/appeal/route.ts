@@ -129,6 +129,23 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    const resolvedReturnDate =
+      input.return_date ?? existing.return_date ?? input.reserved_date;
+    if (resolvedReturnDate < input.reserved_date) {
+      return NextResponse.json(
+        { error: "Target return date cannot be earlier than the pickup date." },
+        { status: 400 }
+      );
+    }
+    if (resolvedReturnDate > activeTerm.end_date) {
+      return NextResponse.json(
+        {
+          error: `Target return date must fall within the active academic term (on or before ${formatShortDate(activeTerm.end_date)}).`,
+        },
+        { status: 400 }
+      );
+    }
+
     const allowedSlot = RESERVATION_TIME_SLOTS.find(
       (slot) => slot === input.time_slot
     );
@@ -263,6 +280,7 @@ export async function POST(request: Request, context: RouteContext) {
           appeal_message: input.appeal_message.trim(),
           appealed_at: new Date(),
           reserved_date: input.reserved_date,
+          return_date: resolvedReturnDate,
           time_slot: allowedSlot,
           declined_by_id: resolvedDeclinedById,
           declined_by_role: resolvedDeclinedByRole,

@@ -3,11 +3,13 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  :root,
+  html[data-theme="classic"] {
+    color-scheme: light;
     --radius: 0.5rem;
     --radius-md: 0.375rem;
 
-    /* SupplyTrack HTU Clinical Blue & Cool-Gray Canvas Tokens */
+    /* SupplyTrack HTU Clinical Blue & Cool-Gray Canvas Tokens (Classic) */
     --primary-action: #0070a8;
     --primary-deep: #005c8a;
     --primary-tint: #e7f2f8;
@@ -16,6 +18,8 @@
     --surface-canvas: #dcdfe4;
     --surface-sidebar: #006ca7;
     --surface-card: #ffffff;
+    --surface-subtle: #f8fafc;
+    --surface-brand-bg: #006ca7;
     --text-primary: #18181b;
     --text-muted: #3f4756;
 
@@ -68,6 +72,150 @@
     --chart-5: 0 70% 35%;
   }
 
+  /* Dark Mode Theme */
+  html.dark,
+  html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --primary-action: #0284c7;
+    --primary-deep: #0369a1;
+    --primary-tint: #0c2c44;
+    --primary-tint-soft: #102a40;
+    --primary-muted-text: #bae6fd;
+    --surface-canvas: #0b1120;
+    --surface-sidebar: #0f1c2e;
+    --surface-card: #111827;
+    --surface-subtle: #1e293b;
+    --surface-brand-bg: linear-gradient(155deg, #0c4a6e 0%, #0f1c2e 100%);
+    --text-primary: #f8fafc;
+    --text-muted: #cbd5e1;
+
+    --status-warning-bg: #451a03;
+    --status-warning-fg: #fde68a;
+    --status-info-bg: #0c2c44;
+    --status-info-fg: #7dd3fc;
+    --status-confirmed-bg: #052e16;
+    --status-confirmed-fg: #86efac;
+    --status-overdue-bg: #450a0a;
+    --status-overdue-fg: #fca5a5;
+
+    --background: 222 47% 8%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 199 89% 48%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 215 33% 18%;
+    --secondary-foreground: 204 94% 86%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 78%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 215 28% 25%;
+    --input: 215 28% 25%;
+    --ring: 199 89% 48%;
+
+    --sidebar-background: 215 51% 12%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 215 40% 20%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 215 28% 22%;
+    --sidebar-ring: 199 89% 48%;
+  }
+
+  /* Modern Theme: CNHS Blue base with smooth lighter-to-darker gradients */
+  html[data-theme="modern"] {
+    color-scheme: light;
+
+    --primary-action: #0070a8;
+    --primary-deep: #004e78;
+    --primary-tint: #e0f2fe;
+    --primary-tint-soft: #f0f9ff;
+    --primary-muted-text: #e0f2fe;
+    --surface-canvas: #eef4f8;
+    --surface-sidebar: #006ca7;
+    --surface-card: #ffffff;
+    --surface-subtle: #f4f9fc;
+    --surface-brand-bg: linear-gradient(155deg, #0284c7 0%, #006ca7 52%, #004a73 100%);
+    --text-primary: #0f172a;
+    --text-muted: #334155;
+
+    --background: 204 38% 95%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 201 100% 33%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 204 100% 94%;
+    --secondary-foreground: 201 100% 24%;
+    --muted: 204 38% 96%;
+    --muted-foreground: 215 25% 32%;
+    --accent: 204 94% 94%;
+    --accent-foreground: 201 100% 24%;
+    --border: 208 42% 83%;
+    --input: 208 42% 83%;
+    --ring: 201 100% 33%;
+
+    --sidebar-background: 201 100% 33%;
+    --sidebar-foreground: 204 100% 97%;
+    --sidebar-primary: 0 0% 100%;
+    --sidebar-primary-foreground: 201 100% 33%;
+    --sidebar-accent: 201 100% 26%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 201 75% 27%;
+    --sidebar-ring: 199 89% 74%;
+  }
+
+  /* Ensure shadcn Sidebar uses gradient/surface token cleanly across themes */
+  [data-sidebar="sidebar"] {
+    background: var(--surface-brand-bg);
+  }
+
+  /* Scoped Dark Mode adaptation for cards, tables, and form controls across pages */
+  html.dark .bg-white:not([data-keep-white]) {
+    background-color: var(--surface-card);
+  }
+  html.dark .bg-\[\#F8FAFC\],
+  html.dark .bg-\[\#F4F4F5\] {
+    background-color: var(--surface-subtle);
+  }
+  html.dark .bg-\[\#DCDFE4\] {
+    background-color: var(--surface-canvas);
+  }
+  html.dark .text-\[\#18181B\] {
+    color: var(--text-primary);
+  }
+  html.dark .text-\[\#3F4756\],
+  html.dark .text-\[\#52525B\] {
+    color: var(--text-muted);
+  }
+  html.dark .border-\[\#CBD5E1\],
+  html.dark .border-\[\#E2E8F0\],
+  html.dark .border-\[\#E4E4E7\],
+  html.dark .divide-\[\#E2E8F0\] > :not([hidden]) ~ :not([hidden]) {
+    border-color: hsl(var(--border));
+  }
+  html.dark :is(input, select, textarea) {
+    color: var(--text-primary);
+  }
+
+  /* Modern Theme: keep subtle blue-tinted card elevation */
+  html[data-theme="modern"] .border-\[\#CBD5E1\],
+  html[data-theme="modern"] .border-\[\#E2E8F0\] {
+    border-color: hsl(var(--border));
+  }
+  html[data-theme="modern"] .bg-\[\#DCDFE4\] {
+    background-color: var(--surface-canvas);
+  }
+
   *,
   ::before,
   ::after {
@@ -82,6 +230,10 @@
 }
 
 @layer utilities {
+  .bg-st-brand {
+    background: var(--surface-brand-bg);
+  }
+
   .text-balance {
     text-wrap: balance;
   }
@@ -106,6 +258,20 @@
     border: 0 !important;
     white-space: nowrap !important;
   }
+}
+
+/* Suppress native browser password reveal/clear icons so custom toggle does not duplicate */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-contacts-auto-fill-button {
+  visibility: hidden;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
 }
 
 /* Modern Web Guidance: Post-interaction validation styling */

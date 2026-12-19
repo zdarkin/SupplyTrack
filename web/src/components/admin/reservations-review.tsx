@@ -543,6 +543,11 @@ export function ReservationsReview({
                         {formatShortDate(res.reserved_date)}
                       </p>
                       <p>{res.time_slot}</p>
+                      {res.return_date ? (
+                        <p className="text-[11px] text-[#005C8A]">
+                          Return {formatShortDate(res.return_date)}
+                        </p>
+                      ) : null}
                     </TableCell>
                     <TableCell className="align-top">
                       {res.stock_sufficient ? (
@@ -676,6 +681,11 @@ export function ReservationsReview({
                         {formatShortDate(selected.reserved_date)} &bull;{" "}
                         {selected.time_slot}
                       </p>
+                      {selected.return_date ? (
+                        <p className="mt-0.5 text-[11px] font-medium text-[#005C8A] tabular-nums">
+                          Target return: {formatShortDate(selected.return_date)}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </div>

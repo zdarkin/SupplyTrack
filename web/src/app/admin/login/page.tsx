@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 lg:grid-cols-12">
       {/* Left HTU Clinical Blue Brand Panel (Admin 0 inspiration) */}
-      <section className="flex flex-col justify-between bg-[#006CA7] px-8 py-10 text-white lg:col-span-5 lg:px-12 lg:py-12">
+      <section className="bg-st-brand flex flex-col justify-between px-8 py-10 text-white lg:col-span-5 lg:px-12 lg:py-12">
         <div className="space-y-8">
           <div className="space-y-4">
             <p className="font-serif text-2xl font-bold tracking-tight text-white">
@@ -95,8 +95,8 @@ export default function AdminLoginPage() {
       </section>
 
       {/* Right Cool-Gray Workspace Canvas with Centered Card */}
-      <section className="flex items-center justify-center bg-[#DCDFE4] px-4 py-10 sm:px-8 lg:col-span-7">
-        <div className="w-full max-w-[460px] rounded-2xl border border-[#CBD5E1] bg-white p-7 shadow-sm sm:p-10">
+      <section className="flex items-center justify-center bg-surface-canvas px-4 py-10 sm:px-8 lg:col-span-7">
+        <div className="w-full max-w-[460px] rounded-2xl border border-border bg-card p-7 shadow-sm sm:p-10">
           <div className="flex flex-col items-center text-center">
             <CnhsSeal priority className="h-20 w-20" />
             <h2 className="mt-4 font-serif text-2xl font-bold text-[#18181B]">
@@ -150,12 +150,20 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="st-field space-y-1.5">
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-semibold text-[#3F4756]"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="admin-password"
+                  className="block text-xs font-semibold text-[#3F4756]"
+                >
+                  Password
+                </label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-[#005C8A] hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Input
                   id="admin-password"
