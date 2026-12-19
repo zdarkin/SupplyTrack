@@ -161,6 +161,10 @@ export function buildPushTitleForType(notificationType: string): string {
       return "Request Approved";
     case "CSR_DECLINED":
       return "Request Declined";
+    case "CSR_CANCELLED_APPROVED":
+      return "Approved Request Cancelled";
+    case "RESERVATION_EXPIRED":
+      return "Reservation Expired";
     case "RESERVATION_APPEALED":
       return "Request Appealed";
     case "PICKUP_REMINDER":

@@ -177,7 +177,7 @@ export function CounterCheckout({
         })
       );
       if (res.return_date) {
-        setDueLocal(`${res.return_date}T17:00`);
+        setDueLocal(`${res.return_date}T${res.return_time ?? "17:00"}`);
       }
       setCheckoutError(null);
     },
@@ -684,6 +684,12 @@ export function CounterCheckout({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/admin/receipt/${releasedTx.id}`}
+              className="inline-flex h-8 items-center rounded-md border border-[#166534]/30 bg-white px-3 text-xs font-semibold text-[#166534] shadow-sm hover:bg-[#F8FAFC]"
+            >
+              Print Receipt
+            </Link>
             <Link
               href="/admin"
               className="inline-flex h-8 items-center rounded-md bg-white px-3 text-xs font-semibold text-[#166534] shadow-sm hover:bg-[#F8FAFC]"

@@ -16,6 +16,7 @@ import {
   getActiveCsrCustodians,
   notifyUsers,
 } from "@/lib/notifications";
+import { isSameDayReturnTimeValid } from "@/lib/reservations-shared";
 import {
   RESERVATION_TIME_SLOTS,
   computeCsrReservationCounts,
@@ -196,6 +197,11 @@ export async function POST(request: Request) {
         ? input.return_date ?? input.reserved_date
         : input.return_date ?? null;
 
+    const resolvedReturnTime =
+      auth.user.role === "Nursing Student"
+        ? input.return_time ?? "17:00"
+        : input.return_time ?? null;
+
     if (resolvedReturnDate) {
       if (resolvedReturnDate < input.reserved_date) {
         return NextResponse.json(
@@ -207,6 +213,23 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error: `Target return date must fall within the active academic term (on or before ${formatShortDate(activeTerm.end_date)}).`,
+          },
+          { status: 400 }
+        );
+      }
+      if (
+        resolvedReturnTime &&
+        !isSameDayReturnTimeValid(
+          input.reserved_date,
+          resolvedReturnDate,
+          input.time_slot,
+          resolvedReturnTime
+        )
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "For same-day returns, the target return time must be after the pickup start time.",
           },
           { status: 400 }
         );
@@ -382,7 +405,9 @@ export async function POST(request: Request) {
           status: "Pending CI Review",
           reserved_date: input.reserved_date,
           return_date: resolvedReturnDate,
+          return_time: resolvedReturnTime,
           time_slot: input.time_slot,
+          request_notes: input.request_notes?.trim() || null,
         });
 
         const reservationId = Number(insertRes.insertId);
@@ -438,7 +463,10 @@ export async function POST(request: Request) {
         class_section: classSection,
         status: "Pending CSR Review",
         reserved_date: input.reserved_date,
+        return_date: input.return_date ?? null,
+        return_time: input.return_time ?? null,
         time_slot: input.time_slot,
+        request_notes: input.request_notes?.trim() || null,
       });
 
       const reservationId = Number(insertRes.insertId);

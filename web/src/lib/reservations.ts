@@ -15,6 +15,7 @@ import {
 import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { RoleName } from "@/lib/auth/session";
 import { RESERVATION_TIME_SLOTS } from "@/lib/reservations-shared";
+import { expireUnclaimedApprovedReservations } from "@/lib/reservation-expiration";
 
 export { RESERVATION_TIME_SLOTS };
 
@@ -105,10 +106,13 @@ export interface ReservationRecord {
     | "Appealed"
     | "Approved"
     | "Fulfilled"
-    | "Cancelled";
+    | "Cancelled"
+    | "Expired";
   class_section: string | null;
+  request_notes: string | null;
   reserved_date: string;
   return_date: string | null;
+  return_time: string | null;
   time_slot: string;
   ci_remarks: string | null;
   ci_reviewed_at: string | null;
@@ -306,6 +310,9 @@ export async function listHydratedReservations(options: {
   userId: number;
   reservationId?: number;
 }): Promise<ReservationRecord[]> {
+  await expireUnclaimedApprovedReservations().catch((err) => {
+    console.warn("[SupplyTrack Expiration] Lazy check warning:", err);
+  });
   let condition;
   if (options.reservationId !== undefined) {
     condition = eq(reservations.id, options.reservationId);
@@ -555,8 +562,10 @@ export async function listHydratedReservations(options: {
       request_type: res.request_type,
       status: res.status,
       class_section: res.class_section,
+      request_notes: res.request_notes ?? null,
       reserved_date: res.reserved_date,
       return_date: res.return_date ?? null,
+      return_time: res.return_time ?? null,
       time_slot: res.time_slot,
       ci_remarks: res.ci_remarks,
       ci_reviewed_at: res.ci_reviewed_at ? res.ci_reviewed_at.toISOString() : null,
@@ -633,7 +642,8 @@ export function computeCsrReservationCounts(
     } else if (
       row.status === "CI Declined" ||
       row.status === "CSR Declined" ||
-      row.status === "Cancelled"
+      row.status === "Cancelled" ||
+      row.status === "Expired"
     ) {
       declined += 1;
     }

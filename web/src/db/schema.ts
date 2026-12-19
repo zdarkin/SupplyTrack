@@ -49,6 +49,7 @@ export const RESERVATION_STATUSES = [
   "Approved",
   "Fulfilled",
   "Cancelled",
+  "Expired",
 ] as const;
 
 export const DECLINED_BY_ROLES = [
@@ -254,7 +255,9 @@ export const reservations = mysqlTable(
     appealed_at: datetime("appealed_at", { mode: "date" }),
     reserved_date: date("reserved_date", { mode: "string" }).notNull(),
     return_date: date("return_date", { mode: "string" }),
+    return_time: varchar("return_time", { length: 16 }),
     time_slot: varchar("time_slot", { length: 40 }).notNull(),
+    request_notes: text("request_notes"),
     created_at: datetime("created_at", { mode: "date" })
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),

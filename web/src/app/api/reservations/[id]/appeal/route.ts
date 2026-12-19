@@ -16,6 +16,7 @@ import {
   getLocalTodayIso,
   listHydratedReservations,
 } from "@/lib/reservations";
+import { isSameDayReturnTimeValid } from "@/lib/reservations-shared";
 import {
   appealReservationSchema,
   getFirstValidationMessage,
@@ -131,6 +132,8 @@ export async function POST(request: Request, context: RouteContext) {
 
     const resolvedReturnDate =
       input.return_date ?? existing.return_date ?? input.reserved_date;
+    const resolvedReturnTime =
+      input.return_time ?? existing.return_time ?? "17:00";
     if (resolvedReturnDate < input.reserved_date) {
       return NextResponse.json(
         { error: "Target return date cannot be earlier than the pickup date." },
@@ -141,6 +144,22 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json(
         {
           error: `Target return date must fall within the active academic term (on or before ${formatShortDate(activeTerm.end_date)}).`,
+        },
+        { status: 400 }
+      );
+    }
+    if (
+      !isSameDayReturnTimeValid(
+        input.reserved_date,
+        resolvedReturnDate,
+        input.time_slot,
+        resolvedReturnTime
+      )
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "For same-day returns, the target return time must be after the pickup start time.",
         },
         { status: 400 }
       );
@@ -281,6 +300,7 @@ export async function POST(request: Request, context: RouteContext) {
           appealed_at: new Date(),
           reserved_date: input.reserved_date,
           return_date: resolvedReturnDate,
+          return_time: resolvedReturnTime,
           time_slot: allowedSlot,
           declined_by_id: resolvedDeclinedById,
           declined_by_role: resolvedDeclinedByRole,

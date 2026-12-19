@@ -25,7 +25,11 @@ import type {
 } from "@/lib/reservations";
 import {
   DECLINE_REASONS,
+  RESERVATION_DATE_RANGES,
+  filterReservationsByDateRange,
   formatDeclineReasonText,
+  formatTime12Hour,
+  type ReservationDateRangeKey,
 } from "@/lib/reservations-shared";
 import {
   ReservationStatusBadge,
@@ -77,6 +81,7 @@ export function ReservationsReview({
   const [reservations, setReservations] =
     useState<ReservationRecord[]>(initialReservations);
   const [counts, setCounts] = useState<CsrReservationCounts>(initialCounts);
+  const [dateRange, setDateRange] = useState<ReservationDateRangeKey>("all");
   const [activeTab, setActiveTab] = useState<ReviewTab>("pending_csr");
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<RequestTypeFilter>("all");
@@ -89,10 +94,12 @@ export function ReservationsReview({
   const [declineMode, setDeclineMode] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
   const [declineContext, setDeclineContext] = useState("");
+  const [cancelApprovedMode, setCancelApprovedMode] = useState(false);
+  const [cancelApprovedReason, setCancelApprovedReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState<"approve" | "decline" | null>(
-    null
-  );
+  const [submitting, setSubmitting] = useState<
+    "approve" | "decline" | "cancel_approved" | null
+  >(null);
 
   const refreshReservations = useCallback(async () => {
     setLoading(true);
@@ -124,10 +131,48 @@ export function ReservationsReview({
     }
   }, [router]);
 
+  const dateFilteredReservations = useMemo(
+    () => filterReservationsByDateRange(reservations, dateRange),
+    [reservations, dateRange]
+  );
+
+  const visibleCounts = useMemo<CsrReservationCounts>(() => {
+    if (dateRange === "all" && counts.total === reservations.length) {
+      return counts;
+    }
+    let pending_csr = 0;
+    let waiting_ci = 0;
+    let appealed = 0;
+    let approved = 0;
+    let declined = 0;
+    for (const row of dateFilteredReservations) {
+      if (row.status === "Pending CSR Review") pending_csr += 1;
+      else if (row.status === "Pending CI Review") waiting_ci += 1;
+      else if (row.status === "Appealed") appealed += 1;
+      else if (row.status === "Approved" || row.status === "Fulfilled") approved += 1;
+      else if (
+        row.status === "CI Declined" ||
+        row.status === "CSR Declined" ||
+        row.status === "Cancelled" ||
+        row.status === "Expired"
+      ) {
+        declined += 1;
+      }
+    }
+    return {
+      pending_csr,
+      waiting_ci,
+      appealed,
+      approved,
+      declined,
+      total: dateFilteredReservations.length,
+    };
+  }, [dateFilteredReservations, dateRange, counts, reservations.length]);
+
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    return reservations.filter((res) => {
+    return dateFilteredReservations.filter((res) => {
       if (activeTab === "pending_csr" && res.status !== "Pending CSR Review") {
         return false;
       }
@@ -148,7 +193,8 @@ export function ReservationsReview({
         activeTab === "declined" &&
         res.status !== "CI Declined" &&
         res.status !== "CSR Declined" &&
-        res.status !== "Cancelled"
+        res.status !== "Cancelled" &&
+        res.status !== "Expired"
       ) {
         return false;
       }
@@ -167,7 +213,7 @@ export function ReservationsReview({
         (res.procedure?.procedure_name.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [reservations, activeTab, typeFilter, searchQuery]);
+  }, [dateFilteredReservations, activeTab, typeFilter, searchQuery]);
 
   function openReviewSheet(res: ReservationRecord) {
     setSelected(res);
@@ -175,7 +221,51 @@ export function ReservationsReview({
     setDeclineMode(false);
     setDeclineReason("");
     setDeclineContext("");
+    setCancelApprovedMode(false);
+    setCancelApprovedReason("");
     setActionError(null);
+  }
+
+  async function handleCancelApproved() {
+    if (!selected) return;
+    if (!cancelApprovedMode) {
+      setCancelApprovedMode(true);
+      setActionError(null);
+      return;
+    }
+    const cleanReason = cancelApprovedReason.trim();
+    if (cleanReason.length < 5) {
+      setActionError(
+        "Enter a cancellation reason (at least 5 characters) to notify the borrower."
+      );
+      return;
+    }
+    setActionError(null);
+    setSubmitting("cancel_approved");
+    try {
+      const response = await fetch(`/api/reservations/${selected.id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: cleanReason }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setActionError(data.error ?? "Unable to cancel approved reservation.");
+        return;
+      }
+      toast.success(
+        `${selected.code} cancelled. Borrower has been notified.`
+      );
+      setSelected(null);
+      setCancelApprovedMode(false);
+      setCancelApprovedReason("");
+      await refreshReservations();
+      dispatchNotificationRefresh();
+    } catch {
+      setActionError("Network error while cancelling reservation.");
+    } finally {
+      setSubmitting(null);
+    }
   }
 
   async function handleCsrDecision(decision: "approve" | "decline") {
@@ -282,7 +372,7 @@ export function ReservationsReview({
               Pending
             </p>
             <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("pending")}`}>
-              {counts.pending_csr}
+              {visibleCounts.pending_csr}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Ready for CSR decision
@@ -293,7 +383,7 @@ export function ReservationsReview({
               Waiting
             </p>
             <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("waiting")}`}>
-              {counts.waiting_ci}
+              {visibleCounts.waiting_ci}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Waiting on instructor
@@ -304,7 +394,7 @@ export function ReservationsReview({
               Appealed
             </p>
             <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("pending")}`}>
-              {counts.appealed}
+              {visibleCounts.appealed}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Needs your review
@@ -315,7 +405,7 @@ export function ReservationsReview({
               Approved
             </p>
             <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("approved")}`}>
-              {counts.approved}
+              {visibleCounts.approved}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Cleared for pickup
@@ -326,7 +416,7 @@ export function ReservationsReview({
               Declined
             </p>
             <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("danger")}`}>
-              {counts.declined}
+              {visibleCounts.declined}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Closed without release
@@ -348,31 +438,31 @@ export function ReservationsReview({
                   value="pending_csr"
                   className={`text-xs tabular-nums ${getStatusTabTriggerClass("pending")}`}
                 >
-                  Pending ({counts.pending_csr})
+                  Pending ({visibleCounts.pending_csr})
                 </TabsTrigger>
                 <TabsTrigger
                   value="waiting_ci"
                   className={`text-xs tabular-nums ${getStatusTabTriggerClass("waiting")}`}
                 >
-                  Waiting ({counts.waiting_ci})
+                  Waiting ({visibleCounts.waiting_ci})
                 </TabsTrigger>
                 <TabsTrigger
                   value="appealed"
                   className={`text-xs tabular-nums ${getStatusTabTriggerClass("pending")}`}
                 >
-                  Appealed ({counts.appealed})
+                  Appealed ({visibleCounts.appealed})
                 </TabsTrigger>
                 <TabsTrigger
                   value="approved"
                   className={`text-xs tabular-nums ${getStatusTabTriggerClass("approved")}`}
                 >
-                  Approved ({counts.approved})
+                  Approved ({visibleCounts.approved})
                 </TabsTrigger>
                 <TabsTrigger
                   value="declined"
                   className={`text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
                 >
-                  Declined ({counts.declined})
+                  Declined ({visibleCounts.declined})
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -396,6 +486,24 @@ export function ReservationsReview({
                   className="h-9 border-[#CBD5E1] bg-white pl-9 text-sm"
                 />
               </div>
+
+              <label htmlFor="csr-date-range-filter" className="sr-only">
+                Filter by date range
+              </label>
+              <select
+                id="csr-date-range-filter"
+                value={dateRange}
+                onChange={(e) =>
+                  setDateRange(e.target.value as ReservationDateRangeKey)
+                }
+                className="h-9 rounded-md border border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#18181B]"
+              >
+                {RESERVATION_DATE_RANGES.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
 
               <label htmlFor="csr-request-type-filter" className="sr-only">
                 Filter by request type
@@ -546,6 +654,9 @@ export function ReservationsReview({
                       {res.return_date ? (
                         <p className="text-[11px] text-[#005C8A]">
                           Return {formatShortDate(res.return_date)}
+                          {res.return_time
+                            ? `, ${formatTime12Hour(res.return_time)}`
+                            : ""}
                         </p>
                       ) : null}
                     </TableCell>
@@ -684,10 +795,19 @@ export function ReservationsReview({
                       {selected.return_date ? (
                         <p className="mt-0.5 text-[11px] font-medium text-[#005C8A] tabular-nums">
                           Target return: {formatShortDate(selected.return_date)}
+                          {selected.return_time
+                            ? ` at ${formatTime12Hour(selected.return_time)}`
+                            : ""}
                         </p>
                       ) : null}
                     </div>
                   </div>
+                  {selected.request_notes ? (
+                    <div className="mt-3 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-[#3F4756]">
+                      <strong className="text-[#18181B]">Class Notes:</strong>{" "}
+                      {selected.request_notes}
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* CI Endorsement / Direct Routing Card */}
@@ -953,11 +1073,66 @@ export function ReservationsReview({
                         <strong>CSR Remarks:</strong> {selected.csr_remarks}
                       </p>
                     ) : null}
+                    {selected.status === "Approved" && cancelApprovedMode ? (
+                      <div className="mt-3 space-y-2 rounded-lg border border-red-200 bg-[#FEE2E2]/50 p-3">
+                        <label
+                          htmlFor="cancel-approved-reason"
+                          className="block text-xs font-semibold text-[#991B1B]"
+                        >
+                          Cancellation Reason (sent to borrower)
+                        </label>
+                        <textarea
+                          id="cancel-approved-reason"
+                          rows={3}
+                          value={cancelApprovedReason}
+                          onChange={(e) =>
+                            setCancelApprovedReason(e.target.value)
+                          }
+                          placeholder="Explain why this approved reservation is being cancelled..."
+                          className="w-full rounded-lg border border-red-200 bg-white p-2.5 text-xs text-[#18181B]"
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </div>
 
-              {selected.status === "Pending CSR Review" ||
+              {selected.status === "Approved" ? (
+                <SheetFooter className="border-t border-[#CBD5E1] bg-white px-6 py-4">
+                  <div className="flex w-full items-center justify-end gap-2">
+                    {cancelApprovedMode ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={submitting !== null}
+                        onClick={() => {
+                          setCancelApprovedMode(false);
+                          setActionError(null);
+                        }}
+                      >
+                        Back
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      disabled={submitting !== null}
+                      onClick={() => void handleCancelApproved()}
+                      className="h-10 bg-[#B91C1C] text-sm font-semibold text-white hover:bg-red-800"
+                    >
+                      {submitting === "cancel_approved" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <XCircle className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      <span>
+                        {cancelApprovedMode
+                          ? "Confirm Cancellation"
+                          : "Cancel Approval"}
+                      </span>
+                    </Button>
+                  </div>
+                </SheetFooter>
+              ) : selected.status === "Pending CSR Review" ||
               selected.status === "Pending CI Review" ||
               selected.status === "CI Declined" ||
               selected.status === "Appealed" ? (

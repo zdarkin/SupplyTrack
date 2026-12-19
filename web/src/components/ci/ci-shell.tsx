@@ -36,6 +36,7 @@ import {
   DECLINE_REASONS,
   RESERVATION_TIME_SLOTS,
   formatDeclineReasonText,
+  formatTime12Hour,
 } from "@/lib/reservations-shared";
 import { HtuSeal } from "@/components/brand/seals";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -127,6 +128,7 @@ export function CiShell({
   // Class block reservation form
   const [classSubTab, setClassSubTab] = useState<ClassSubTab>("new");
   const [classSection, setClassSection] = useState("BSN II - Block A");
+  const [classNotes, setClassNotes] = useState("");
   const [classMode, setClassMode] = useState<ClassRequestMode>("bundle");
   const sortedProcedures = useMemo(
     () =>
@@ -496,6 +498,7 @@ export function CiShell({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           class_section: classSection.trim(),
+          request_notes: classNotes.trim() || null,
           procedure_id:
             classMode === "bundle" && selectedProcedure
               ? selectedProcedure.id
@@ -525,6 +528,7 @@ export function CiShell({
         `${data.reservation.code} routed directly to CSR Custodian for final review.`
       );
       setAdHocCart({});
+      setClassNotes("");
       await refreshReservations();
       dispatchNotificationRefresh();
       setClassSubTab("history");
@@ -784,7 +788,11 @@ export function CiShell({
                           {req.items.length} items,{" "}
                           {formatShortDate(req.reserved_date)}, {req.time_slot}
                           {req.return_date
-                            ? ` • Return ${formatShortDate(req.return_date)}`
+                            ? ` • Return ${formatShortDate(req.return_date)}${
+                                req.return_time
+                                  ? ` ${formatTime12Hour(req.return_time)}`
+                                  : ""
+                              }`
                             : ""}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
@@ -1078,6 +1086,25 @@ export function CiShell({
                           onChange={(e) => setClassSection(e.target.value)}
                           placeholder="e.g., BSN III - Block B (25 students)"
                           className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B]"
+                        />
+                      </div>
+
+                      <div className="st-field space-y-1.5">
+                        <label
+                          htmlFor="ci-class-notes"
+                          className="block text-xs font-semibold text-[#3F4756]"
+                        >
+                          Notes (Optional)
+                        </label>
+                        <textarea
+                          id="ci-class-notes"
+                          name="request_notes"
+                          rows={2}
+                          maxLength={1000}
+                          value={classNotes}
+                          onChange={(e) => setClassNotes(e.target.value)}
+                          placeholder="Add multi-class instructions, room assignments, or split-group notes..."
+                          className="w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B]"
                         />
                       </div>
 
@@ -1405,6 +1432,12 @@ export function CiShell({
                             {req.time_slot}, {req.total_quantity} total
                             units
                           </p>
+                          {req.request_notes ? (
+                            <div className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-2.5 text-xs text-[#3F4756]">
+                              <strong className="text-[#18181B]">Notes:</strong>{" "}
+                              {req.request_notes}
+                            </div>
+                          ) : null}
                           {req.csr_remarks ? (
                             <div className="rounded-lg bg-[#E7F2F8] p-2.5 text-xs text-[#005C8A]">
                               <strong>CSR Custodian Remarks:</strong>{" "}
@@ -1602,7 +1635,11 @@ export function CiShell({
                     Slot: {formatShortDate(selectedRequest.reserved_date)},{" "}
                     {selectedRequest.time_slot}
                     {selectedRequest.return_date
-                      ? ` • Return ${formatShortDate(selectedRequest.return_date)}`
+                      ? ` • Return ${formatShortDate(selectedRequest.return_date)}${
+                          selectedRequest.return_time
+                            ? ` ${formatTime12Hour(selectedRequest.return_time)}`
+                            : ""
+                        }`
                       : ""}
                   </p>
                 </div>

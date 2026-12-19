@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Bell,
   CheckCheck,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   Mail,
   RefreshCw,
@@ -12,6 +14,7 @@ import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import type { NotificationItemDto } from "@/lib/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Sheet,
   SheetContent,
@@ -48,6 +51,41 @@ function getChannelLabel(channel: NotificationItemDto["channel"]): string {
   return channel;
 }
 
+function getNotificationTitle(notificationType: string): string {
+  switch (notificationType) {
+    case "RESERVATION_SUBMITTED_CI":
+    case "RESERVATION_SUBMITTED_CSR":
+    case "RESERVATION_SUBMITTED":
+      return "New Reservation";
+    case "CI_ENDORSED":
+      return "CI Approved Request";
+    case "CI_DECLINED":
+      return "CI Declined Request";
+    case "CSR_APPROVED":
+      return "Request Approved";
+    case "CSR_DECLINED":
+      return "Request Declined";
+    case "CSR_CANCELLED_APPROVED":
+      return "Approved Request Cancelled";
+    case "RESERVATION_EXPIRED":
+      return "Reservation Expired";
+    case "RESERVATION_APPEALED":
+      return "Request Appealed";
+    case "PICKUP_REMINDER":
+      return "Pickup Reminder";
+    case "DUE_SOON_WARNING":
+      return "Return Due Soon";
+    case "OVERDUE_ALERT":
+      return "Overdue Alert";
+    case "CRON_MORNING_BRIEFING":
+      return "Morning Briefing";
+    case "CRON_EOD_SUMMARY":
+      return "Daily Summary";
+    default:
+      return "SupplyTrack Alert";
+  }
+}
+
 export function NotificationBell({
   variant = "on-white",
 }: NotificationBellProps) {
@@ -57,6 +95,7 @@ export function NotificationBell({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
 
   const loadNotifications = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -250,9 +289,16 @@ export function NotificationBell({
             ) : null}
 
             {loading && items.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-12 text-xs text-[#52525B]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#006CA7]" />
-                <span>Loading notifications...</span>
+              <div className="space-y-2.5" aria-busy="true">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="space-y-2 rounded-xl border border-border bg-card p-3.5"
+                  >
+                    <Skeleton className="h-3.5 w-32" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                ))}
               </div>
             ) : items.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white p-6 text-center">
@@ -273,11 +319,18 @@ export function NotificationBell({
                 const resCode = item.reservation_id
                   ? `#RES-${String(item.reservation_id).padStart(4, "0")}`
                   : null;
+                const isExpanded = Boolean(expandedIds[item.id]);
+                const alertTitle = getNotificationTitle(item.notification_type);
                 return (
                   <button
                     key={item.id}
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => {
+                      setExpandedIds((prev) => ({
+                        ...prev,
+                        [item.id]: !prev[item.id],
+                      }));
                       if (!item.is_read) {
                         void markOneRead(item.id);
                       }
@@ -288,32 +341,48 @@ export function NotificationBell({
                         : "border-[#006CA7]/35 bg-[#E7F2F8]/70 hover:bg-[#E7F2F8]"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {!item.is_read ? (
-                          <span
-                            aria-label="Unread"
-                            className="h-2 w-2 rounded-full bg-[#0070A8]"
-                          />
-                        ) : null}
-                        {resCode ? (
-                          <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
-                            {resCode}
-                          </Badge>
-                        ) : null}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {!item.is_read ? (
+                            <span
+                              aria-label="Unread"
+                              className="h-2 w-2 rounded-full bg-[#0070A8]"
+                            />
+                          ) : null}
+                          <span className="text-xs font-bold text-[#18181B]">
+                            {alertTitle}
+                          </span>
+                          {resCode ? (
+                            <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
+                              {resCode}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <span className="block text-[11px] font-medium text-[#52525B] tabular-nums">
+                          {formatNotificationTime(item.created_at)}
+                        </span>
+                      </div>
+                      <span className="mt-0.5 shrink-0 text-[#52525B]">
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </span>
+                    </div>
+
+                    {isExpanded ? (
+                      <div className="mt-2.5 space-y-2 border-t border-[#E2E8F0] pt-2.5">
+                        <p className="text-xs leading-relaxed text-[#18181B]">
+                          {item.message}
+                        </p>
                         <Badge className="border border-[#E2E8F0] bg-white text-[#52525B] hover:bg-white">
                           <Mail className="h-3 w-3" aria-hidden="true" />
                           <span>{getChannelLabel(item.channel)}</span>
                         </Badge>
                       </div>
-                      <span className="text-[11px] font-medium text-[#52525B] tabular-nums">
-                        {formatNotificationTime(item.created_at)}
-                      </span>
-                    </div>
-
-                    <p className="mt-2 text-xs leading-relaxed text-[#18181B]">
-                      {item.message}
-                    </p>
+                    ) : null}
                   </button>
                 );
               })

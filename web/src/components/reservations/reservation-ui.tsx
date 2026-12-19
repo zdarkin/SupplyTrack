@@ -19,10 +19,11 @@ export function getReservationStatusBadgeClass(
       return "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]";
     case "CI Declined":
     case "CSR Declined":
-      return "bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2]";
+    case "Expired":
+      return "bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2] dark:bg-[#450A0A] dark:text-[#FCA5A5]";
     case "Cancelled":
     default:
-      return "bg-[#F4F4F5] text-[#52525B] hover:bg-[#F4F4F5]";
+      return "bg-[#F4F4F5] text-[#52525B] hover:bg-[#F4F4F5] dark:bg-[#1E293B] dark:text-[#CBD5E1]";
   }
 }
 

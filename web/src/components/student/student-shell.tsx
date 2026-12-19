@@ -46,6 +46,7 @@ import type {
 import {
   RESERVATION_TIME_SLOTS,
   formatDeclineReasonText,
+  formatTime12Hour,
 } from "@/lib/reservations-shared";
 import { HtuSeal } from "@/components/brand/seals";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -148,6 +149,7 @@ export function StudentShell({
   const [extraItemId, setExtraItemId] = useState("");
   const [reservedDate, setReservedDate] = useState(defaultTomorrowIso);
   const [returnDate, setReturnDate] = useState(defaultTomorrowIso);
+  const [returnTime, setReturnTime] = useState("17:00");
   const [timeSlot, setTimeSlot] = useState<string>(RESERVATION_TIME_SLOTS[0]);
   const [instructorId, setInstructorId] = useState<string>(
     initialCatalog.instructors[0] ? String(initialCatalog.instructors[0].id) : ""
@@ -175,6 +177,7 @@ export function StudentShell({
   const [appealMessage, setAppealMessage] = useState("");
   const [appealDate, setAppealDate] = useState(defaultTomorrowIso);
   const [appealReturnDate, setAppealReturnDate] = useState(defaultTomorrowIso);
+  const [appealReturnTime, setAppealReturnTime] = useState("17:00");
   const [appealTimeSlot, setAppealTimeSlot] = useState<string>(
     RESERVATION_TIME_SLOTS[0]
   );
@@ -413,6 +416,7 @@ export function StudentShell({
     setBookingError(null);
     setReservedDate(clampedDefaultPickupDate);
     setReturnDate(clampedDefaultPickupDate);
+    setReturnTime("17:00");
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -440,6 +444,7 @@ export function StudentShell({
     setBookingError(null);
     setReservedDate(clampedDefaultPickupDate);
     setReturnDate(clampedDefaultPickupDate);
+    setReturnTime("17:00");
     if (!instructorId && catalog.instructors[0]) {
       setInstructorId(String(catalog.instructors[0].id));
     }
@@ -546,6 +551,7 @@ export function StudentShell({
           procedure_id: bookingProcedure ? bookingProcedure.id : null,
           reserved_date: reservedDate,
           return_date: returnDate < reservedDate ? reservedDate : returnDate,
+          return_time: returnTime,
           time_slot: timeSlot,
           items: draftItems.map((i) => ({
             item_id: i.item_id,
@@ -616,6 +622,7 @@ export function StudentShell({
         ? res.return_date
         : nextAppealDate
     );
+    setAppealReturnTime(res.return_time ?? "17:00");
     setAppealTimeSlot(res.time_slot);
     setAppealDraftItems(
       res.items.map((item) => {
@@ -721,6 +728,7 @@ export function StudentShell({
             reserved_date: appealDate,
             return_date:
               appealReturnDate < appealDate ? appealDate : appealReturnDate,
+            return_time: appealReturnTime,
             time_slot: appealTimeSlot,
             items: appealDraftItems.map((i) => ({
               item_id: i.item_id,
@@ -1590,7 +1598,11 @@ export function StudentShell({
                           {formatShortDate(res.reserved_date)},{" "}
                           {res.time_slot}
                           {res.return_date
-                            ? `, Return ${formatShortDate(res.return_date)}`
+                            ? `, Return ${formatShortDate(res.return_date)}${
+                                res.return_time
+                                  ? ` ${formatTime12Hour(res.return_time)}`
+                                  : ""
+                              }`
                             : ""}, {pluralize(res.items.length, "item")} (
                           {res.total_quantity} units)
                         </p>
@@ -2041,6 +2053,25 @@ export function StudentShell({
 
                 <div className="st-field space-y-1.5">
                   <label
+                    htmlFor="student-return-time"
+                    className="block text-xs font-semibold text-[#3F4756]"
+                  >
+                    Target Return Time
+                  </label>
+                  <Input
+                    id="student-return-time"
+                    name="return_time"
+                    type="time"
+                    required
+                    disabled={isTermWindowClosed}
+                    value={returnTime}
+                    onChange={(e) => setReturnTime(e.target.value)}
+                    className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
+                  />
+                </div>
+
+                <div className="st-field space-y-1.5">
+                  <label
                     htmlFor="student-time-slot"
                     className="block text-xs font-semibold text-[#3F4756]"
                   >
@@ -2243,6 +2274,24 @@ export function StudentShell({
                         max={maxPickupDate}
                         value={appealReturnDate}
                         onChange={(e) => setAppealReturnDate(e.target.value)}
+                        className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
+                      />
+                    </div>
+
+                    <div className="st-field space-y-1.5">
+                      <label
+                        htmlFor="appeal-return-time"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        Target Return Time
+                      </label>
+                      <Input
+                        id="appeal-return-time"
+                        name="return_time"
+                        type="time"
+                        required
+                        value={appealReturnTime}
+                        onChange={(e) => setAppealReturnTime(e.target.value)}
                         className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
                       />
                     </div>

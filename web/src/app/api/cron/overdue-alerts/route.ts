@@ -4,6 +4,7 @@ import { borrowingTransactions, db, notifications } from "@/db";
 import { syncOverdueBorrowings } from "@/lib/borrowings";
 import { verifyCronAuthorization } from "@/lib/cron-auth";
 import { notifyUsers } from "@/lib/notifications";
+import { expireUnclaimedApprovedReservations } from "@/lib/reservation-expiration";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
 
   try {
     await syncOverdueBorrowings();
+    const expiredReservationsCount = await expireUnclaimedApprovedReservations();
     const [overdueRow] = await db
       .select({ count: sql<number>`COUNT(*)` })
       .from(borrowingTransactions)
@@ -82,6 +84,7 @@ export async function GET(request: Request) {
       ok: true,
       active_overdue_count: Number(overdueRow?.count ?? 0),
       due_soon_alerts_sent: dueSoonAlertsSent,
+      expired_reservations_count: expiredReservationsCount,
       ran_at: new Date().toISOString(),
     });
   } catch (error) {

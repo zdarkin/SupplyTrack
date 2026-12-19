@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   ClipboardCheck,
   ClipboardList,
+  Download,
   Loader2,
+  Printer,
   QrCode,
   RefreshCw,
   Search,
@@ -253,6 +255,23 @@ export function CounterLogbook({
           >
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Holds ({metrics.clearance_freezes})</span>
+          </Button>
+          <a
+            href={`/api/admin/borrowings/export?status=${encodeURIComponent(statusFilter)}&borrowerType=${encodeURIComponent(typeFilter)}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A] transition-colors hover:bg-[#E7F2F8] print:hidden"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Excel</span>
+          </a>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => window.print()}
+            className="h-9 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#18181B] hover:bg-[#F4F4F5] print:hidden"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Print</span>
           </Button>
           <Link
             href="/admin/returns"
@@ -844,6 +863,13 @@ export function CounterLogbook({
 
               <SheetFooter className="border-t border-[#CBD5E1] bg-white px-5 py-4">
                 <div className="flex w-full flex-wrap items-center justify-end gap-2">
+                  <Link
+                    href={`/admin/receipt/${selectedTx.id}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#005C8A] hover:bg-[#E7F2F8]"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>Receipt</span>
+                  </Link>
                   <Button
                     type="button"
                     variant="outline"

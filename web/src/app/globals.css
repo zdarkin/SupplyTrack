@@ -129,48 +129,48 @@
     --sidebar-ring: 199 89% 48%;
   }
 
-  /* Modern Theme: CNHS Blue base with smooth lighter-to-darker gradients */
+  /* Modern Theme: rich CNHS blue gradients with deeper surface contrast */
   html[data-theme="modern"] {
     color-scheme: light;
 
-    --primary-action: #0070a8;
-    --primary-deep: #004e78;
-    --primary-tint: #e0f2fe;
-    --primary-tint-soft: #f0f9ff;
-    --primary-muted-text: #e0f2fe;
-    --surface-canvas: #eef4f8;
-    --surface-sidebar: #006ca7;
+    --primary-action: #00669e;
+    --primary-deep: #004770;
+    --primary-tint: #d8ecf8;
+    --primary-tint-soft: #e6f3fa;
+    --primary-muted-text: #dbeafe;
+    --surface-canvas: #d5e3ee;
+    --surface-sidebar: #005585;
     --surface-card: #ffffff;
-    --surface-subtle: #f4f9fc;
-    --surface-brand-bg: linear-gradient(155deg, #0284c7 0%, #006ca7 52%, #004a73 100%);
+    --surface-subtle: #edf4fa;
+    --surface-brand-bg: linear-gradient(145deg, #0077b6 0%, #005a8d 48%, #003554 100%);
     --text-primary: #0f172a;
     --text-muted: #334155;
 
-    --background: 204 38% 95%;
+    --background: 206 42% 88%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 201 100% 33%;
+    --primary: 201 100% 31%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 204 100% 94%;
-    --secondary-foreground: 201 100% 24%;
-    --muted: 204 38% 96%;
-    --muted-foreground: 215 25% 32%;
-    --accent: 204 94% 94%;
-    --accent-foreground: 201 100% 24%;
-    --border: 208 42% 83%;
-    --input: 208 42% 83%;
-    --ring: 201 100% 33%;
+    --secondary: 204 80% 90%;
+    --secondary-foreground: 201 100% 22%;
+    --muted: 206 38% 93%;
+    --muted-foreground: 215 25% 30%;
+    --accent: 204 78% 90%;
+    --accent-foreground: 201 100% 22%;
+    --border: 206 42% 74%;
+    --input: 206 42% 74%;
+    --ring: 201 100% 31%;
 
-    --sidebar-background: 201 100% 33%;
+    --sidebar-background: 201 100% 26%;
     --sidebar-foreground: 204 100% 97%;
     --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 201 100% 33%;
-    --sidebar-accent: 201 100% 26%;
+    --sidebar-primary-foreground: 201 100% 26%;
+    --sidebar-accent: 201 100% 20%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 201 75% 27%;
+    --sidebar-border: 202 80% 21%;
     --sidebar-ring: 199 89% 74%;
   }
 

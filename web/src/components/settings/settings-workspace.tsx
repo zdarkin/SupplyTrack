@@ -8,6 +8,9 @@ import {
   ArrowLeft,
   Bell,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   Mail,
   Moon,
@@ -66,8 +69,8 @@ const THEME_OPTIONS: Array<{
   {
     id: "modern",
     label: "Modern",
-    description: "CNHS blue gradients blended across primary surfaces.",
-    swatchClass: "bg-gradient-to-br from-[#0284C7] via-[#006CA7] to-[#004A73]",
+    description: "Rich CNHS blue gradients with deeper surface contrast.",
+    swatchClass: "bg-gradient-to-br from-[#0077B6] via-[#005A8D] to-[#003554]",
     icon: <Sparkles className="h-4 w-4" />,
   },
 ];
@@ -138,6 +141,13 @@ export function SettingsWorkspace({
   const { theme: activeTheme, setTheme } = useAppTheme();
   const [profile, setProfile] = useState<SettingsProfile>(initialProfile);
   const [savingTheme, setSavingTheme] = useState<AppTheme | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswords, setShowPasswords] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [fullName, setFullName] = useState(initialProfile.full_name);
   const [idNumber, setIdNumber] = useState(initialProfile.id_number);
   const [email, setEmail] = useState(initialProfile.email);
@@ -291,6 +301,46 @@ export function SettingsWorkspace({
       setErrorMessage("Network error while saving notification setting.");
     } finally {
       setSavingNotifKey(null);
+    }
+  }
+
+  async function handleChangePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError("New passwords do not match.");
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const response = await fetch("/api/account/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          confirm_password: confirmPassword,
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        message?: string;
+      };
+      if (!response.ok) {
+        setPasswordError(data.error ?? "Unable to change password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordSuccess(data.message ?? "Your password has been changed.");
+    } catch {
+      setPasswordError("Network error while changing password.");
+    } finally {
+      setSavingPassword(false);
     }
   }
 
@@ -578,6 +628,140 @@ export function SettingsWorkspace({
               </dd>
             </div>
           </dl>
+        </section>
+
+        {/* Security / Change Password */}
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex items-center justify-between gap-2 border-b border-border pb-3.5">
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-bold text-foreground">
+                Change Password
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasswords((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {showPasswords ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  <span>Hide</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Show</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <form onSubmit={handleChangePassword} className="mt-4 space-y-4">
+            {passwordError ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-red-200 bg-[#FEE2E2] px-3.5 py-2.5 text-xs text-[#991B1B]"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{passwordError}</span>
+              </div>
+            ) : null}
+
+            {passwordSuccess ? (
+              <div
+                role="status"
+                className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-[#DCFCE7] px-3.5 py-2.5 text-xs text-[#166534]"
+              >
+                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{passwordSuccess}</span>
+              </div>
+            ) : null}
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="settings-current-password"
+                className="block text-xs font-semibold text-muted-foreground"
+              >
+                Current Password
+              </label>
+              <Input
+                id="settings-current-password"
+                type={showPasswords ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter your current password"
+                className="h-10"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-new-password"
+                  className="block text-xs font-semibold text-muted-foreground"
+                >
+                  New Password
+                </label>
+                <Input
+                  id="settings-new-password"
+                  type={showPasswords ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  className="h-10"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-confirm-password"
+                  className="block text-xs font-semibold text-muted-foreground"
+                >
+                  Confirm New Password
+                </label>
+                <Input
+                  id="settings-confirm-password"
+                  type={showPasswords ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  className="h-10"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-1">
+              <Button
+                type="submit"
+                disabled={savingPassword}
+                className="h-10 bg-primary-action px-5 text-sm font-semibold text-white hover:bg-primary-deep"
+              >
+                {savingPassword ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Updating...</span>
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="h-4 w-4" />
+                    <span>Update Password</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
         </section>
 
         {/* Notifications (Push & Email ONLY — no in-app toggle) */}
