@@ -15,10 +15,18 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
+import {
+  getStatusTabTriggerClass,
+  getStatusTextClass,
+} from "@/lib/status-colors";
 import type {
   CsrReservationCounts,
   ReservationRecord,
 } from "@/lib/reservations";
+import {
+  DECLINE_REASONS,
+  formatDeclineReasonText,
+} from "@/lib/reservations-shared";
 import {
   ReservationStatusBadge,
   formatDateTimeLabel,
@@ -29,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Sheet,
   SheetContent,
@@ -47,7 +56,12 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type ReviewTab = "pending_csr" | "waiting_ci" | "approved" | "declined";
+type ReviewTab =
+  | "pending_csr"
+  | "waiting_ci"
+  | "appealed"
+  | "approved"
+  | "declined";
 type RequestTypeFilter = "all" | "Student" | "Clinical Instructor";
 
 interface ReservationsReviewProps {
@@ -72,6 +86,9 @@ export function ReservationsReview({
   // Slide-over Sheet state
   const [selected, setSelected] = useState<ReservationRecord | null>(null);
   const [csrRemarks, setCsrRemarks] = useState("");
+  const [declineMode, setDeclineMode] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
+  const [declineContext, setDeclineContext] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<"approve" | "decline" | null>(
     null
@@ -117,6 +134,9 @@ export function ReservationsReview({
       if (activeTab === "waiting_ci" && res.status !== "Pending CI Review") {
         return false;
       }
+      if (activeTab === "appealed" && res.status !== "Appealed") {
+        return false;
+      }
       if (
         activeTab === "approved" &&
         res.status !== "Approved" &&
@@ -152,11 +172,30 @@ export function ReservationsReview({
   function openReviewSheet(res: ReservationRecord) {
     setSelected(res);
     setCsrRemarks(res.csr_remarks ?? "");
+    setDeclineMode(false);
+    setDeclineReason("");
+    setDeclineContext("");
     setActionError(null);
   }
 
   async function handleCsrDecision(decision: "approve" | "decline") {
     if (!selected) return;
+    if (decision === "decline") {
+      if (!declineMode) {
+        setDeclineMode(true);
+        setActionError(null);
+        return;
+      }
+      if (!declineReason) {
+        setActionError("Select a decline reason before declining.");
+        return;
+      }
+      if (declineReason === "Others" && !declineContext.trim()) {
+        setActionError("Enter a reason when selecting Others.");
+        return;
+      }
+    }
+
     setActionError(null);
     setSubmitting(decision);
 
@@ -169,6 +208,9 @@ export function ReservationsReview({
           body: JSON.stringify({
             decision,
             remarks: csrRemarks.trim() || null,
+            decline_reason: decision === "decline" ? declineReason : null,
+            decline_context:
+              decision === "decline" ? declineContext.trim() || null : null,
           }),
         }
       );
@@ -206,16 +248,14 @@ export function ReservationsReview({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-[#18181B]">
-              Reservations Review &amp; Two-Tier Approval
-            </h1>
-            <Badge className="bg-[#E7F2F8] text-[#005C8A] tabular-nums hover:bg-[#E7F2F8]">
-              {counts.pending_csr} Pending CSR Review
+            <h1 className="text-2xl font-bold text-[#18181B]">Reservations</h1>
+            <Badge className="bg-[#FEF9C3] text-[#854D0E] tabular-nums hover:bg-[#FEF9C3]">
+              {counts.pending_csr} Pending
             </Badge>
           </div>
           <p className="mt-0.5 text-sm text-[#52525B]">
-            Verify Clinical Instructor endorsements and direct faculty class
-            requests against live Central Supply Room stock.
+            Verify endorsements, appeals, and faculty requests against live
+            stock.
           </p>
         </div>
 
@@ -230,51 +270,62 @@ export function ReservationsReview({
             className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
-          <span>Refresh Queue</span>
+          <span>Refresh</span>
         </Button>
       </div>
 
       {/* Inline Hairline-Divided Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
-        <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
           <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Pending CSR Review
+            <p className={`text-xs font-semibold ${getStatusTextClass("pending")}`}>
+              Pending
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("pending")}`}>
               {counts.pending_csr}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              Ready for CSR Custodian decision
+              Ready for CSR decision
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Waiting on CI
+            <p className={`text-xs font-semibold ${getStatusTextClass("waiting")}`}>
+              Waiting
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#92400E] tabular-nums">
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("waiting")}`}>
               {counts.waiting_ci}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              Waiting for Clinical Instructor endorsement
+              Waiting on instructor
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
+            <p className={`text-xs font-semibold ${getStatusTextClass("pending")}`}>
+              Appealed
+            </p>
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("pending")}`}>
+              {counts.appealed}
+            </p>
+            <p className="mt-0.5 text-xs text-[#52525B]">
+              Needs your review
+            </p>
+          </div>
+          <div className="p-4">
+            <p className={`text-xs font-semibold ${getStatusTextClass("approved")}`}>
               Approved
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#166534] tabular-nums">
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("approved")}`}>
               {counts.approved}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              Cleared for desk release
+              Cleared for pickup
             </p>
           </div>
           <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Declined / Cancelled
+            <p className={`text-xs font-semibold ${getStatusTextClass("danger")}`}>
+              Declined
             </p>
-            <p className="mt-1 text-2xl font-bold text-[#991B1B] tabular-nums">
+            <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("danger")}`}>
               {counts.declined}
             </p>
             <p className="mt-0.5 text-xs text-[#52525B]">
@@ -295,25 +346,31 @@ export function ReservationsReview({
               <TabsList className="h-auto flex-wrap gap-1 bg-[#F4F4F5] p-1">
                 <TabsTrigger
                   value="pending_csr"
-                  className="text-xs font-semibold tabular-nums data-active:bg-white data-active:text-[#005C8A]"
+                  className={`text-xs tabular-nums ${getStatusTabTriggerClass("pending")}`}
                 >
-                  Pending CSR Review ({counts.pending_csr})
+                  Pending ({counts.pending_csr})
                 </TabsTrigger>
                 <TabsTrigger
                   value="waiting_ci"
-                  className="text-xs font-semibold tabular-nums data-active:bg-white data-active:text-[#92400E]"
+                  className={`text-xs tabular-nums ${getStatusTabTriggerClass("waiting")}`}
                 >
-                  Waiting on CI ({counts.waiting_ci})
+                  Waiting ({counts.waiting_ci})
+                </TabsTrigger>
+                <TabsTrigger
+                  value="appealed"
+                  className={`text-xs tabular-nums ${getStatusTabTriggerClass("pending")}`}
+                >
+                  Appealed ({counts.appealed})
                 </TabsTrigger>
                 <TabsTrigger
                   value="approved"
-                  className="text-xs font-semibold tabular-nums data-active:bg-white data-active:text-[#166534]"
+                  className={`text-xs tabular-nums ${getStatusTabTriggerClass("approved")}`}
                 >
                   Approved ({counts.approved})
                 </TabsTrigger>
                 <TabsTrigger
                   value="declined"
-                  className="text-xs font-semibold tabular-nums data-active:bg-white data-active:text-[#991B1B]"
+                  className={`text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
                 >
                   Declined ({counts.declined})
                 </TabsTrigger>
@@ -407,19 +464,19 @@ export function ReservationsReview({
               <TableHeader className="bg-[#F8FAFC]">
                 <TableRow>
                   <TableHead className="w-[105px] text-xs font-semibold text-[#52525B]">
-                    Req ID
+                    ID
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-[#52525B]">
-                    Requester
+                    Borrower
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-[#52525B]">
-                    Procedure / Items
+                    Items
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-[#52525B]">
-                    CI Review
+                    Instructor
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-[#52525B]">
-                    Slot
+                    Schedule
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-[#52525B]">
                     Stock
@@ -509,7 +566,8 @@ export function ReservationsReview({
                             : "outline"
                         }
                         className={
-                          res.status === "Pending CSR Review"
+                          res.status === "Pending CSR Review" ||
+                          res.status === "Appealed"
                             ? "h-8 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
                             : res.status === "Pending CI Review" ||
                                 res.status === "CI Declined"
@@ -517,12 +575,13 @@ export function ReservationsReview({
                               : "h-8 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
                         }
                       >
-                        {res.status === "Pending CSR Review"
+                        {res.status === "Pending CSR Review" ||
+                        res.status === "Appealed"
                           ? "Review"
                           : res.status === "Pending CI Review" ||
                               res.status === "CI Declined"
-                            ? "Override / Review"
-                            : "Inspect"}
+                            ? "Override"
+                            : "View"}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -711,10 +770,48 @@ export function ReservationsReview({
                   </div>
                 </div>
 
+                {/* Preserved Decline Reason & Student Appeal Details */}
+                {formatDeclineReasonText(
+                  selected.decline_reason,
+                  selected.decline_context
+                ) ? (
+                  <div className="rounded-xl border border-red-200 bg-[#FEE2E2]/70 p-4 text-xs text-[#991B1B]">
+                    <p className="font-bold">
+                      Previous Decline Reason
+                      {selected.declined_by?.full_name
+                        ? ` (${selected.declined_by.full_name})`
+                        : ""}
+                    </p>
+                    <p className="mt-1 font-medium text-[#18181B]">
+                      {selected.decline_reason ?? "Declined"}
+                    </p>
+                    {selected.decline_context ? (
+                      <p className="mt-0.5 text-[#3F4756]">
+                        {selected.decline_context}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {selected.appeal_message ? (
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FEF9C3] p-4 text-xs text-[#854D0E]">
+                    <p className="font-bold">
+                      Student Appeal Message
+                      {selected.appealed_at
+                        ? ` (${formatDateTimeLabel(selected.appealed_at)})`
+                        : ""}
+                    </p>
+                    <p className="mt-1 text-[#18181B]">
+                      {selected.appeal_message}
+                    </p>
+                  </div>
+                ) : null}
+
                 {/* CSR Final Decision, Override, or Audit View */}
                 {selected.status === "Pending CSR Review" ||
                 selected.status === "Pending CI Review" ||
-                selected.status === "CI Declined" ? (
+                selected.status === "CI Declined" ||
+                selected.status === "Appealed" ? (
                   <div className="space-y-3">
                     {selected.status === "Pending CI Review" ||
                     selected.status === "CI Declined" ? (
@@ -728,29 +825,108 @@ export function ReservationsReview({
                       </div>
                     ) : null}
 
-                    <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
-                      <label
-                        htmlFor="csr-remarks"
-                        className="block text-xs font-semibold text-[#3F4756]"
-                      >
-                        CSR Custodian Remarks (optional)
-                      </label>
-                      <textarea
-                        id="csr-remarks"
-                        name="csr_remarks"
-                        rows={3}
-                        maxLength={1000}
-                        value={csrRemarks}
-                        onChange={(e) => setCsrRemarks(e.target.value)}
-                        placeholder={
-                          selected.status === "Pending CI Review" ||
-                          selected.status === "CI Declined"
-                            ? "e.g., Override authorized at CSR desk for scheduled RLE return demonstration."
-                            : "e.g., Kit staged at Counter Window 1. Present Personal Identity QR upon pickup."
-                        }
-                        className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
-                      />
-                    </div>
+                    {declineMode ? (
+                      <div className="space-y-3 rounded-xl border border-red-200 bg-[#FEF2F2] p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-[#991B1B]">
+                            Decline Request
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeclineMode(false);
+                              setDeclineReason("");
+                              setDeclineContext("");
+                              setActionError(null);
+                            }}
+                            className="text-xs font-semibold text-[#52525B] hover:underline"
+                          >
+                            Cancel decline
+                          </button>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="csr-decline-reason"
+                            className="block text-xs font-semibold text-[#3F4756]"
+                          >
+                            Decline Reason <span className="text-[#991B1B]">*</span>
+                          </label>
+                          <SearchableCombobox
+                            id="csr-decline-reason"
+                            name="decline_reason"
+                            value={declineReason}
+                            onChange={(val) => {
+                              setDeclineReason(val);
+                              setActionError(null);
+                            }}
+                            placeholder="None (select a reason)..."
+                            searchPlaceholder="Search reason..."
+                            emptyMessage="No matching reason."
+                            options={DECLINE_REASONS.map((reason) => ({
+                              value: reason,
+                              label: reason,
+                            }))}
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label
+                            htmlFor="csr-decline-context"
+                            className="block text-xs font-semibold text-[#3F4756]"
+                          >
+                            Additional Context{" "}
+                            {declineReason === "Others" ? (
+                              <span className="text-[#991B1B]">*</span>
+                            ) : (
+                              "(optional)"
+                            )}
+                          </label>
+                          <textarea
+                            id="csr-decline-context"
+                            name="decline_context"
+                            rows={3}
+                            maxLength={1000}
+                            required={declineReason === "Others"}
+                            value={declineContext}
+                            onChange={(e) => {
+                              setDeclineContext(e.target.value);
+                              setActionError(null);
+                            }}
+                            placeholder={
+                              declineReason === "Others"
+                                ? "Explain why this request is being declined..."
+                                : "Add more details or context for the borrower..."
+                            }
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                        <label
+                          htmlFor="csr-remarks"
+                          className="block text-xs font-semibold text-[#3F4756]"
+                        >
+                          CSR Custodian Remarks (optional)
+                        </label>
+                        <textarea
+                          id="csr-remarks"
+                          name="csr_remarks"
+                          rows={3}
+                          maxLength={1000}
+                          value={csrRemarks}
+                          onChange={(e) => setCsrRemarks(e.target.value)}
+                          placeholder={
+                            selected.status === "Pending CI Review" ||
+                            selected.status === "CI Declined"
+                              ? "e.g., Override authorized at CSR desk for scheduled RLE return demonstration."
+                              : "e.g., Kit staged at Counter Window 1. Present Personal Identity QR upon pickup."
+                          }
+                          className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-1.5 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
@@ -773,7 +949,8 @@ export function ReservationsReview({
 
               {selected.status === "Pending CSR Review" ||
               selected.status === "Pending CI Review" ||
-              selected.status === "CI Declined" ? (
+              selected.status === "CI Declined" ||
+              selected.status === "Appealed" ? (
                 <SheetFooter className="border-t border-[#CBD5E1] bg-white px-6 py-4">
                   <div className="grid w-full grid-cols-2 gap-3">
                     <Button
@@ -781,7 +958,11 @@ export function ReservationsReview({
                       variant="outline"
                       disabled={submitting !== null}
                       onClick={() => void handleCsrDecision("decline")}
-                      className="h-10 border-red-200 bg-white text-sm font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                      className={
+                        declineMode
+                          ? "h-10 border-[#991B1B] bg-[#991B1B] text-sm font-semibold text-white hover:bg-red-800"
+                          : "h-10 border-red-200 bg-white text-sm font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                      }
                     >
                       {submitting === "decline" ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -789,9 +970,12 @@ export function ReservationsReview({
                         <XCircle className="h-4 w-4" aria-hidden="true" />
                       )}
                       <span>
-                        {selected.status === "Pending CSR Review"
-                          ? "Decline"
-                          : "Decline (Override)"}
+                        {declineMode
+                          ? "Confirm"
+                          : selected.status === "Pending CSR Review" ||
+                              selected.status === "Appealed"
+                            ? "Decline"
+                            : "Override"}
                       </span>
                     </Button>
                     <Button
@@ -806,9 +990,10 @@ export function ReservationsReview({
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       )}
                       <span>
-                        {selected.status === "Pending CSR Review"
-                          ? "Approve Reservation"
-                          : "Approve (Override CI)"}
+                        {selected.status === "Pending CSR Review" ||
+                        selected.status === "Appealed"
+                          ? "Approve"
+                          : "Approve"}
                       </span>
                     </Button>
                   </div>

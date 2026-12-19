@@ -11,6 +11,7 @@ import {
   formatReservationCode,
   listHydratedReservations,
 } from "@/lib/reservations";
+import { formatDeclineReasonText } from "@/lib/reservations-shared";
 import {
   getFirstValidationMessage,
   reviewReservationSchema,
@@ -62,15 +63,34 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
+    const isAppealed = existing.status === "Appealed";
+    if (isAppealed) {
+      const targetDeclinerId =
+        existing.declined_by?.id ?? existing.approved_by?.id ?? null;
+      if (
+        existing.declined_by_role !== "CSR Custodian" ||
+        targetDeclinerId !== auth.user.id
+      ) {
+        return NextResponse.json(
+          {
+            error:
+              "Only the specific CSR Custodian who declined this request can review the appeal.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const canReviewOrOverride =
       existing.status === "Pending CSR Review" ||
       existing.status === "Pending CI Review" ||
-      existing.status === "CI Declined";
+      existing.status === "CI Declined" ||
+      isAppealed;
 
     if (!canReviewOrOverride) {
       return NextResponse.json(
         {
-          error: `Reservation is currently ${existing.status}. Only Pending CSR Review, Pending CI Review, or CI Declined requests can receive a CSR Custodian decision.`,
+          error: `Reservation is currently ${existing.status}. Only Pending CSR Review, Pending CI Review, CI Declined, or your Appealed requests can receive a CSR Custodian decision.`,
         },
         { status: 409 }
       );
@@ -80,15 +100,27 @@ export async function POST(request: Request, context: RouteContext) {
       existing.status === "Pending CI Review" ||
       existing.status === "CI Declined";
 
-    const { decision, remarks } = parsed.data;
+    const { decision, remarks, decline_reason, decline_context } = parsed.data;
     const cleanRemarks = remarks?.trim() ? remarks.trim() : null;
-    const storedCsrRemarks = isCiOverride
-      ? cleanRemarks
-        ? `[CSR Override] ${cleanRemarks}`
-        : decision === "approve"
-          ? "Approved via CSR Custodian override of Clinical Instructor verification."
-          : "Declined via CSR Custodian override of Clinical Instructor verification."
-      : cleanRemarks;
+    const cleanDeclineReason =
+      decision === "decline" ? decline_reason?.trim() || null : null;
+    const cleanDeclineContext =
+      decision === "decline" ? decline_context?.trim() || null : null;
+    const combinedDeclineReason =
+      decision === "decline"
+        ? formatDeclineReasonText(cleanDeclineReason, cleanDeclineContext)
+        : null;
+
+    const storedCsrRemarks =
+      decision === "decline"
+        ? isCiOverride
+          ? `[CSR Override] ${combinedDeclineReason ?? "Declined via CSR Custodian override."}`
+          : combinedDeclineReason ?? cleanRemarks
+        : isCiOverride
+          ? cleanRemarks
+            ? `[CSR Override] ${cleanRemarks}`
+            : "Approved via CSR Custodian override of Clinical Instructor verification."
+          : cleanRemarks;
 
     if (decision === "approve") {
       const unavailableItems = existing.items.filter((item) => !item.sufficient);
@@ -158,12 +190,19 @@ export async function POST(request: Request, context: RouteContext) {
         .set({
           status: "CSR Declined",
           approved_by_id: auth.user.id,
+          decline_reason: cleanDeclineReason,
+          decline_context: cleanDeclineContext,
+          declined_by_id: auth.user.id,
+          declined_by_role: "CSR Custodian",
           csr_remarks: storedCsrRemarks,
           csr_reviewed_at: new Date(),
         })
         .where(eq(reservations.id, reservationId));
 
       const code = formatReservationCode(reservationId);
+      const reasonDisplay = combinedDeclineReason
+        ? ` Reason: ${combinedDeclineReason}.`
+        : "";
       const remarksNote = storedCsrRemarks
         ? ` Remarks: "${storedCsrRemarks}"`
         : "";
@@ -175,7 +214,7 @@ export async function POST(request: Request, context: RouteContext) {
           notification_type: "RESERVATION_CSR_DECLINED",
           channel: "Both",
           emailSubject: `SupplyTrack: Reservation ${code} Declined by CSR`,
-          message: `Your reservation ${code} for ${formatShortDate(existing.reserved_date)} (${existing.time_slot}) was declined by the CSR Custodian.${remarksNote}`,
+          message: `Your reservation ${code} for ${formatShortDate(existing.reserved_date)} (${existing.time_slot}) was declined by the CSR Custodian.${reasonDisplay}`,
         },
       ];
 

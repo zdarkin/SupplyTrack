@@ -72,9 +72,7 @@ export function TermsProceduresWorkspace({
     <div className="mx-auto max-w-7xl space-y-5">
       {/* Header matching Figma Admin 6 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-[#18181B]">
-          Academic Terms, Clinical Procedures &amp; CI Accounts
-        </h1>
+        <h1 className="text-2xl font-bold text-[#18181B]">Terms</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -84,7 +82,7 @@ export function TermsProceduresWorkspace({
             className="h-9 border-[#CBD5E1] bg-white text-[#18181B]"
           >
             <Plus className="h-4 w-4" />
-            <span>New Term</span>
+            <span>Term</span>
           </Button>
           <Button
             type="button"
@@ -92,7 +90,7 @@ export function TermsProceduresWorkspace({
             className="h-9 bg-[#0070A8] text-white hover:bg-[#005C8A]"
           >
             <Plus className="h-4 w-4" />
-            <span>Create CI Account</span>
+            <span>Instructor</span>
           </Button>
         </div>
       </div>

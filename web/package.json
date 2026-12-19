@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/ses.test.ts src/lib/qr-protocol.test.ts",
+    "test": "tsx --test src/lib/ses.test.ts src/lib/qr-protocol.test.ts src/lib/reservations-validation.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/db/seed.ts",

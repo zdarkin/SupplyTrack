@@ -20,10 +20,11 @@ This rule governs all web application UI implementation in Next.js 14 + Tailwind
 | `--border` | `#CBD5E1` / `#E2E8F0` | 1px subtle hairlines on cards, tables, and topbars |
 | `--text-primary` | `#18181B` | Primary headings, table cell text, equipment names |
 | `--text-muted` | `#3F4756` / `#52525B` | Secondary descriptions, column headers, counts |
-| Status: Warning / Pending CI | `#FEF3C7` bg / `#92400E` text | `Pending CI Review`, `Due soon`, `Offline / Queued` |
-| Status: Pending CSR / Info | `#E7F2F8` bg / `#005C8A` text | `Pending CSR Review`, direct CI class requests |
-| Status: Confirmed / Good | `#DCFCE7` bg / `#166534` text | `Confirmed`, `In Stock`, `Available`, `Online` |
-| Status: Overdue / Hold | `#FEE2E2` bg / `#991B1B` text | `Overdue`, `Clearance Freeze`, `Damaged`, `Deficit Alert` |
+| Status: Pending Review / Appealed (Amber) | `#FEF9C3` bg / `#854D0E` text | `Pending` (CSR Review), `Appealed`, `Calibration`, `Queued`, `Offline` |
+| Status: Waiting / Intermediate (Orange) | `#FFEDD5` bg / `#C2410C` text | `Waiting` (on CI), `Pending` (CI Review) |
+| Status: Active / Ongoing (Blue) | `#E7F2F8` bg / `#005C8A` text | `Active`, `Borrowed`, `All`, `Saved`, `Total`, `Units` |
+| Status: Approved / Clear (Green) | `#DCFCE7` bg / `#166534` text | `Approved`, `Returned`, `Endorsed`, `Synced`, `Online`, zero-issue counts |
+| Status: Declined / Alert / Frozen (Red) | `#FEE2E2` bg / `#B91C1C` text | `Declined`, `Overdue`, `Damaged`, `Frozen`, `Low`, `Holds`, `Shortages` |
 
 ## 2. Typography & Numerical Alignment
 - **Mobile Student & CI Headers:** `Merriweather` Bold (`32px` greeting on Home, `20px` on sub-pages) paired with the circular HTU seal.
@@ -62,7 +63,9 @@ Never expose database, API, or internal code terms in the user interface. Write 
   - Dates: Format ISO timestamps into readable local dates (example: "Dec 7, 2026" or "2 hours ago").
 - **Keep technical errors in the console:** Never show HTTP status codes, raw API responses, or stack traces in alerts. Tell the user what happened and what to do next (example: "Session expired. Sign in again." instead of "401 Unauthorized").
 - **Write natural status text:** Use "No items yet" instead of "0 records returned", and "Loading items" instead of "Fetching data".
-- **Domain vocabulary:** Use specific SupplyTrack / HTU CNHS Central Supply Room nouns from the thesis instead of generic developer terms:
+  - **Semantic Status Styling:** On summary cards, color both the card title text and numeric count with their semantic status color (updating dynamically when counts change), keeping descriptions neutral gray (`#52525B`). On status filter tabs, keep every tab colored with its assigned semantic status color even when unselected; distinguish the active tab with a white pill background, subtle shadow, and bolder text.
+  - **Plain Single-Word Labels:** Prefer simple, everyday single-word visible labels across navigation, page titles, buttons, summary cards, filter tabs, and table headers (e.g., `Logbook`, `Checkout`, `Returns`, `Reservations`, `Inventory`, `Terms`, `Analytics`, `Sync`, `Scan QR`, `Holds`, `Inspect`) while keeping internal code identifiers, routes, and database columns intact.
+  - **Domain vocabulary:** Use specific SupplyTrack / HTU CNHS Central Supply Room nouns from the thesis instead of generic developer terms:
   - **Roles and people:** `CSR Custodian`, `Clinical Instructor`, `Nursing Student`, `Walk-in Borrower` (not "Admin", "User entity", or "Account record").
   - **Inventory and curriculum:** `Equipment`, `Apparatus`, `Reusable`, `Disposable`, `Disposable Supply`, `Clinical Procedure`, `Procedure Bundle`, `Academic Term`, `Trimester`, `Year Level` (Levels I to IV).
   - **Workflows and states:** `Reservation` / `Request`, `Borrowing` (never "loan"), `Counter Checkout` / `Release`, `Return Inspection`, `Clearance Freeze`, `Pending CI Review`, `Pending CSR Review`, `Approved`, `Declined`, `Returned`, `Overdue`, `Damaged`, `Under Calibration`, `Queued for Sync`.

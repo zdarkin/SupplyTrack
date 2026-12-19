@@ -10,15 +10,16 @@ export function getReservationStatusBadgeClass(
 ): string {
   switch (status) {
     case "Pending CI Review":
-      return "bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]";
+      return "bg-[#FFEDD5] text-[#C2410C] hover:bg-[#FFEDD5]";
     case "Pending CSR Review":
-      return "bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]";
+    case "Appealed":
+      return "bg-[#FEF9C3] text-[#854D0E] hover:bg-[#FEF9C3]";
     case "Approved":
     case "Fulfilled":
       return "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]";
     case "CI Declined":
     case "CSR Declined":
-      return "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]";
+      return "bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2]";
     case "Cancelled":
     default:
       return "bg-[#F4F4F5] text-[#52525B] hover:bg-[#F4F4F5]";

@@ -20,6 +20,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage, pluralize } from "@/lib/format";
+import {
+  getStatusPillButtonClass,
+  getStatusTextClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -211,12 +216,9 @@ export function CounterLogbook({
       {/* Page Header */}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Counter logbook
-          </h1>
+          <h1 className="text-2xl font-bold text-[#18181B]">Logbook</h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
-            Live borrowings, counter releases, overdue returns, and clearance
-            holds.
+            Live borrowings, releases, overdue returns, and holds.
           </p>
           {activeTermLabel ? (
             <p className="mt-0.5 text-sm text-[#52525B] tabular-nums">
@@ -250,21 +252,21 @@ export function CounterLogbook({
             }`}
           >
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Clearance Holds ({metrics.clearance_freezes})</span>
+            <span>Holds ({metrics.clearance_freezes})</span>
           </Button>
           <Link
             href="/admin/returns"
             className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#18181B] transition-colors hover:bg-[#F4F4F5]"
           >
             <ClipboardCheck className="h-4 w-4 text-[#006CA7]" />
-            <span>Return Inspection</span>
+            <span>Returns</span>
           </Link>
           <Link
             href="/admin/checkout"
             className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#0070A8] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#005C8A]"
           >
             <QrCode className="h-4 w-4" />
-            <span>Scan &amp; Checkout</span>
+            <span>Checkout</span>
           </Link>
         </div>
       </div>
@@ -272,65 +274,79 @@ export function CounterLogbook({
       {/* Inline Hairline-Divided 4-Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Active Borrowings
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
-              {metrics.active_borrowings}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {pluralize(metrics.active_units_out, "unit")} currently out
-            </p>
-          </div>
+          {(() => {
+            const overdueTone: SemanticTone =
+              metrics.overdue_returns > 0 ? "danger" : "approved";
+            const frozenTone: SemanticTone =
+              metrics.clearance_freezes > 0 ? "danger" : "approved";
+            return (
+              <>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass("active")}`}
+                  >
+                    Active
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("active")}`}
+                  >
+                    {metrics.active_borrowings}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                    {pluralize(metrics.active_units_out, "unit")} currently out
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Overdue Returns
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                metrics.overdue_returns > 0
-                  ? "text-[#991B1B]"
-                  : "text-[#166534]"
-              }`}
-            >
-              {metrics.overdue_returns}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              {pluralize(metrics.damaged_holds, "damaged hold")}
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass(overdueTone)}`}
+                  >
+                    Overdue
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(overdueTone)}`}
+                  >
+                    {metrics.overdue_returns}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    {pluralize(metrics.damaged_holds, "damaged hold")}
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Clearance Freezes
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                metrics.clearance_freezes > 0
-                  ? "text-[#991B1B]"
-                  : "text-[#166534]"
-              }`}
-            >
-              {metrics.clearance_freezes}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Blocked from new checkouts
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass(frozenTone)}`}
+                  >
+                    Frozen
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(frozenTone)}`}
+                  >
+                    {metrics.clearance_freezes}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Blocked from new checkouts
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Approved Pickups
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
-              {metrics.pending_csr_pickups}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {metrics.released_today} released today
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass("approved")}`}
+                  >
+                    Pickups
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("approved")}`}
+                  >
+                    {metrics.pending_csr_pickups}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                    {metrics.released_today} released today
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </Card>
 
@@ -375,48 +391,61 @@ export function CounterLogbook({
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="tablist"
+            aria-label="Filter logbook by status"
+            className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[#F4F4F5] p-1"
+          >
             {(
               [
-                { key: "all", label: `All (${borrowings.length})` },
+                {
+                  key: "all",
+                  label: `All (${borrowings.length})`,
+                  tone: "active" as SemanticTone,
+                },
                 {
                   key: "Borrowed",
                   label: `Borrowed (${
                     borrowings.filter((b) => b.status === "Borrowed").length
                   })`,
+                  tone: "active" as SemanticTone,
                 },
                 {
                   key: "Overdue",
                   label: `Overdue (${metrics.overdue_returns})`,
+                  tone: "danger" as SemanticTone,
                 },
                 {
                   key: "Damaged Hold",
-                  label: `Damaged Hold (${metrics.damaged_holds})`,
+                  label: `Damaged (${metrics.damaged_holds})`,
+                  tone: "danger" as SemanticTone,
                 },
                 {
                   key: "Clearance Frozen",
-                  label: "Clearance Frozen",
+                  label: "Frozen",
+                  tone: "danger" as SemanticTone,
                 },
                 {
                   key: "Returned",
                   label: `Returned (${returnedCount})`,
+                  tone: "approved" as SemanticTone,
                 },
               ] as const
-            ).map((pill) => (
-              <button
-                key={pill.key}
-                type="button"
-                aria-pressed={statusFilter === pill.key}
-                onClick={() => setStatusFilter(pill.key)}
-                className={`h-8 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors ${
-                  statusFilter === pill.key
-                    ? "border-[#006CA7] bg-[#006CA7] text-white"
-                    : "border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756] hover:bg-[#E7F2F8]"
-                }`}
-              >
-                {pill.label}
-              </button>
-            ))}
+            ).map((pill) => {
+              const isSelected = statusFilter === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setStatusFilter(pill.key)}
+                  className={`h-8 rounded-md px-3 text-xs tabular-nums transition-all ${getStatusPillButtonClass(pill.tone, isSelected)}`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
           </div>
         </search>
       </Card>
@@ -461,7 +490,7 @@ export function CounterLogbook({
                   scope="col"
                   className="text-xs font-semibold text-[#3F4756]"
                 >
-                  Borrowing ID
+                  ID
                 </TableHead>
                 <TableHead
                   scope="col"
@@ -473,7 +502,7 @@ export function CounterLogbook({
                   scope="col"
                   className="text-xs font-semibold text-[#3F4756]"
                 >
-                  Procedure / Apparatus Kit
+                  Items
                 </TableHead>
                 <TableHead
                   scope="col"
@@ -616,7 +645,7 @@ export function CounterLogbook({
                               href={`/admin/returns?id=${tx.id}`}
                               className="inline-flex h-8 items-center rounded-md bg-[#0070A8] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#005C8A]"
                             >
-                              Inspect Return
+                              Inspect
                             </Link>
                           ) : null}
                         </div>
@@ -642,10 +671,10 @@ export function CounterLogbook({
             </div>
             <div>
               <p className="text-sm font-semibold text-[#18181B]">
-                Reservations Review
+                Reservations
               </p>
               <p className="text-xs text-[#52525B] tabular-nums">
-                {pendingReservationsCount} pending CSR review
+                {pendingReservationsCount} pending review
               </p>
             </div>
           </div>
@@ -662,7 +691,7 @@ export function CounterLogbook({
             </div>
             <div>
               <p className="text-sm font-semibold text-[#18181B]">
-                Master Inventory
+                Inventory
               </p>
               <p className="text-xs text-[#52525B] tabular-nums">
                 {pluralize(lowStockCount, "low-stock alert")}
@@ -682,7 +711,7 @@ export function CounterLogbook({
             </div>
             <div>
               <p className="text-sm font-semibold text-[#18181B]">
-                Terms &amp; Procedures
+                Terms
               </p>
               <p className="text-xs text-[#52525B]">
                 Manage term hours &amp; kits

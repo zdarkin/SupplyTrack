@@ -102,6 +102,7 @@ export interface ReservationRecord {
     | "CI Declined"
     | "Pending CSR Review"
     | "CSR Declined"
+    | "Appealed"
     | "Approved"
     | "Fulfilled"
     | "Cancelled";
@@ -112,6 +113,15 @@ export interface ReservationRecord {
   ci_reviewed_at: string | null;
   csr_remarks: string | null;
   csr_reviewed_at: string | null;
+  decline_reason: string | null;
+  decline_context: string | null;
+  declined_by_role: "Clinical Instructor" | "CSR Custodian" | null;
+  declined_by: {
+    id: number;
+    full_name: string;
+  } | null;
+  appeal_message: string | null;
+  appealed_at: string | null;
   created_at: string;
   requester: {
     id: number;
@@ -152,6 +162,7 @@ export interface ReservationRecord {
 export interface CsrReservationCounts {
   pending_csr: number;
   waiting_ci: number;
+  appealed: number;
   approved: number;
   declined: number;
   total: number;
@@ -306,7 +317,7 @@ export async function listHydratedReservations(options: {
     );
   }
 
-  const reservationRows = condition
+  const reservationRowsRaw = condition
     ? await db
         .select()
         .from(reservations)
@@ -317,6 +328,35 @@ export async function listHydratedReservations(options: {
         .from(reservations)
         .orderBy(desc(reservations.created_at), desc(reservations.id));
 
+  // Enforce strict appeal routing visibility so appealed requests appear ONLY
+  // to the specific Clinical Instructor or CSR Custodian who declined them.
+  const reservationRows =
+    options.reservationId !== undefined
+      ? reservationRowsRaw
+      : reservationRowsRaw.filter((row) => {
+          if (row.status !== "Appealed") {
+            return true;
+          }
+          if (options.role === "Nursing Student") {
+            return row.requester_id === options.userId;
+          }
+          if (options.role === "Clinical Instructor") {
+            const declinerId = row.declined_by_id ?? row.instructor_id;
+            return (
+              row.declined_by_role === "Clinical Instructor" &&
+              declinerId === options.userId
+            );
+          }
+          if (options.role === "CSR Custodian") {
+            const declinerId = row.declined_by_id ?? row.approved_by_id;
+            return (
+              row.declined_by_role === "CSR Custodian" &&
+              declinerId === options.userId
+            );
+          }
+          return false;
+        });
+
   if (reservationRows.length === 0) {
     return [];
   }
@@ -325,9 +365,12 @@ export async function listHydratedReservations(options: {
   const userIds = Array.from(
     new Set(
       reservationRows.flatMap((r) =>
-        [r.requester_id, r.instructor_id, r.approved_by_id].filter(
-          (id): id is number => id !== null
-        )
+        [
+          r.requester_id,
+          r.instructor_id,
+          r.approved_by_id,
+          r.declined_by_id,
+        ].filter((id): id is number => id !== null)
       )
     )
   );
@@ -452,6 +495,9 @@ export async function listHydratedReservations(options: {
     const approvedBy = res.approved_by_id
       ? userMap.get(res.approved_by_id) ?? null
       : null;
+    const declinedBy = res.declined_by_id
+      ? userMap.get(res.declined_by_id) ?? null
+      : null;
     const term = termMap.get(res.term_id) ?? {
       id: res.term_id,
       school_year: "Unknown",
@@ -516,6 +562,17 @@ export async function listHydratedReservations(options: {
       csr_reviewed_at: res.csr_reviewed_at
         ? res.csr_reviewed_at.toISOString()
         : null,
+      decline_reason: res.decline_reason,
+      decline_context: res.decline_context,
+      declined_by_role: res.declined_by_role,
+      declined_by: declinedBy
+        ? {
+            id: declinedBy.id,
+            full_name: declinedBy.full_name,
+          }
+        : null,
+      appeal_message: res.appeal_message,
+      appealed_at: res.appealed_at ? res.appealed_at.toISOString() : null,
       created_at:
         res.created_at instanceof Date
           ? res.created_at.toISOString()
@@ -558,6 +615,7 @@ export function computeCsrReservationCounts(
 ): CsrReservationCounts {
   let pending_csr = 0;
   let waiting_ci = 0;
+  let appealed = 0;
   let approved = 0;
   let declined = 0;
 
@@ -566,6 +624,8 @@ export function computeCsrReservationCounts(
       pending_csr += 1;
     } else if (row.status === "Pending CI Review") {
       waiting_ci += 1;
+    } else if (row.status === "Appealed") {
+      appealed += 1;
     } else if (row.status === "Approved" || row.status === "Fulfilled") {
       approved += 1;
     } else if (
@@ -580,16 +640,35 @@ export function computeCsrReservationCounts(
   return {
     pending_csr,
     waiting_ci,
+    appealed,
     approved,
     declined,
     total: rows.length,
   };
 }
 
-export async function getPendingCsrReservationsCount(): Promise<number> {
-  const [row] = await db
+export async function getPendingCsrReservationsCount(
+  userId?: number
+): Promise<number> {
+  const [pendingRow] = await db
     .select({ count: sql<number>`COUNT(*)` })
     .from(reservations)
     .where(eq(reservations.status, "Pending CSR Review"));
-  return Number(row?.count ?? 0);
+
+  if (!userId) {
+    return Number(pendingRow?.count ?? 0);
+  }
+
+  const [appealedRow] = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.status, "Appealed"),
+        eq(reservations.declined_by_role, "CSR Custodian"),
+        eq(reservations.declined_by_id, userId)
+      )
+    );
+
+  return Number(pendingRow?.count ?? 0) + Number(appealedRow?.count ?? 0);
 }

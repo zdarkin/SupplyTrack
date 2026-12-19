@@ -35,7 +35,7 @@ export default async function ProtectedAdminLayout({
     );
 
   const [pendingReservationsCount, pendingReturnsCount] = await Promise.all([
-    getPendingCsrReservationsCount(),
+    getPendingCsrReservationsCount(user.id),
     getOverdueAndHoldCount(),
   ]);
 

@@ -45,9 +45,15 @@ export const RESERVATION_STATUSES = [
   "CI Declined",
   "Pending CSR Review",
   "CSR Declined",
+  "Appealed",
   "Approved",
   "Fulfilled",
   "Cancelled",
+] as const;
+
+export const DECLINED_BY_ROLES = [
+  "Clinical Instructor",
+  "CSR Custodian",
 ] as const;
 
 export const BORROWING_STATUSES = [
@@ -226,6 +232,15 @@ export const reservations = mysqlTable(
     ci_reviewed_at: datetime("ci_reviewed_at", { mode: "date" }),
     csr_remarks: text("csr_remarks"),
     csr_reviewed_at: datetime("csr_reviewed_at", { mode: "date" }),
+    decline_reason: varchar("decline_reason", { length: 64 }),
+    decline_context: text("decline_context"),
+    declined_by_id: int("declined_by_id", { unsigned: true }).references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    declined_by_role: mysqlEnum("declined_by_role", DECLINED_BY_ROLES),
+    appeal_message: text("appeal_message"),
+    appealed_at: datetime("appealed_at", { mode: "date" }),
     reserved_date: date("reserved_date", { mode: "string" }).notNull(),
     time_slot: varchar("time_slot", { length: 40 }).notNull(),
     created_at: datetime("created_at", { mode: "date" })
@@ -388,6 +403,9 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   approvedReservations: many(reservations, {
     relationName: "reservation_approver",
   }),
+  declinedReservations: many(reservations, {
+    relationName: "reservation_decliner",
+  }),
   borrowings: many(borrowingTransactions, {
     relationName: "borrowing_borrower",
   }),
@@ -451,6 +469,11 @@ export const reservationsRelations = relations(
       fields: [reservations.approved_by_id],
       references: [users.id],
       relationName: "reservation_approver",
+    }),
+    declinedBy: one(users, {
+      fields: [reservations.declined_by_id],
+      references: [users.id],
+      relationName: "reservation_decliner",
     }),
     term: one(academicTerms, {
       fields: [reservations.term_id],

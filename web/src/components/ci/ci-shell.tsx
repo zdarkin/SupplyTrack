@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   Home,
   Loader2,
-  Minus,
   Plus,
   QrCode,
   RefreshCw,
@@ -23,11 +22,19 @@ import type { AuthenticatedUser } from "@/lib/auth/server";
 import type { BorrowingTransactionRecord } from "@/lib/borrowings";
 import type { QrCyclePhase } from "@/lib/qr-protocol";
 import { formatOperatingHours } from "@/lib/format";
+import {
+  getStatusPillButtonClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
 import type {
   BorrowerCatalogResponse,
   ReservationRecord,
 } from "@/lib/reservations";
-import { RESERVATION_TIME_SLOTS } from "@/lib/reservations-shared";
+import {
+  DECLINE_REASONS,
+  RESERVATION_TIME_SLOTS,
+  formatDeclineReasonText,
+} from "@/lib/reservations-shared";
 import { HtuSeal } from "@/components/brand/seals";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
@@ -42,6 +49,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { QuantityStepperInput } from "@/components/ui/quantity-stepper-input";
 import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
@@ -62,7 +70,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type CiTab = "home" | "queue" | "qr" | "classes" | "profile";
-type QueueFilter = "pending" | "endorsed" | "declined";
+type QueueFilter = "pending" | "appealed" | "endorsed" | "declined";
 type ClassSubTab = "new" | "history";
 type ClassRequestMode = "bundle" | "items";
 type ItemSupplyFilter = "all" | "reusable" | "disposable";
@@ -105,6 +113,9 @@ export function CiShell({
   const [selectedRequest, setSelectedRequest] =
     useState<ReservationRecord | null>(null);
   const [ciRemarks, setCiRemarks] = useState("");
+  const [declineMode, setDeclineMode] = useState(false);
+  const [declineReason, setDeclineReason] = useState("");
+  const [declineContext, setDeclineContext] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [submittingDecision, setSubmittingDecision] = useState<
     "approve" | "decline" | null
@@ -241,6 +252,17 @@ export function CiShell({
     [studentQueue]
   );
 
+  const appealedStudentRequests = useMemo(
+    () =>
+      studentQueue.filter(
+        (r) =>
+          r.status === "Appealed" &&
+          r.declined_by_role === "Clinical Instructor" &&
+          (r.declined_by?.id ?? r.instructor?.id) === user.id
+      ),
+    [studentQueue, user.id]
+  );
+
   const endorsedStudentRequests = useMemo(
     () =>
       studentQueue.filter(
@@ -265,11 +287,13 @@ export function CiShell({
 
   const visibleQueueRequests = useMemo(() => {
     if (queueFilter === "pending") return pendingStudentRequests;
+    if (queueFilter === "appealed") return appealedStudentRequests;
     if (queueFilter === "endorsed") return endorsedStudentRequests;
     return declinedStudentRequests;
   }, [
     queueFilter,
     pendingStudentRequests,
+    appealedStudentRequests,
     endorsedStudentRequests,
     declinedStudentRequests,
   ]);
@@ -354,11 +378,30 @@ export function CiShell({
   function openReviewSheet(req: ReservationRecord) {
     setSelectedRequest(req);
     setCiRemarks(req.ci_remarks ?? "");
+    setDeclineMode(false);
+    setDeclineReason("");
+    setDeclineContext("");
     setReviewError(null);
   }
 
   async function handleCiDecision(decision: "approve" | "decline") {
     if (!selectedRequest) return;
+    if (decision === "decline") {
+      if (!declineMode) {
+        setDeclineMode(true);
+        setReviewError(null);
+        return;
+      }
+      if (!declineReason) {
+        setReviewError("Select a decline reason before declining.");
+        return;
+      }
+      if (declineReason === "Others" && !declineContext.trim()) {
+        setReviewError("Enter a reason when selecting Others.");
+        return;
+      }
+    }
+
     setReviewError(null);
     setSubmittingDecision(decision);
 
@@ -371,6 +414,9 @@ export function CiShell({
           body: JSON.stringify({
             decision,
             remarks: ciRemarks.trim() || null,
+            decline_reason: decision === "decline" ? declineReason : null,
+            decline_context:
+              decision === "decline" ? declineContext.trim() || null : null,
           }),
         }
       );
@@ -400,7 +446,7 @@ export function CiShell({
     }
   }
 
-  function adjustClassAdHocCart(itemId: number, delta: number) {
+  function setClassAdHocCartQty(itemId: number, nextQty: number) {
     const item = initialCatalog.inventory.find((i) => i.id === itemId);
     const maxAvail =
       item && item.condition_status === "Available"
@@ -408,11 +454,7 @@ export function CiShell({
         : 0;
 
     setAdHocCart((prev) => {
-      const current = prev[itemId] ?? 0;
-      if (delta > 0 && current >= maxAvail) {
-        return prev;
-      }
-      const next = Math.min(maxAvail, Math.max(0, current + delta));
+      const next = Math.min(maxAvail, Math.max(0, nextQty));
       if (next === 0) {
         const copy = { ...prev };
         delete copy[itemId];
@@ -576,9 +618,9 @@ export function CiShell({
                     setQueueFilter("pending");
                     setActiveTab("queue");
                   }}
-                  className="min-h-10 rounded-lg bg-[#006CA7] px-2 text-xs font-semibold text-white tabular-nums"
+                  className="min-h-10 rounded-lg bg-[#FFEDD5] px-2 text-xs font-bold text-[#C2410C] tabular-nums"
                 >
-                  Pending CI Review ({pendingStudentRequests.length})
+                  Pending ({pendingStudentRequests.length})
                 </button>
                 <button
                   type="button"
@@ -586,9 +628,9 @@ export function CiShell({
                     setClassSubTab("history");
                     setActiveTab("classes");
                   }}
-                  className="min-h-10 rounded-lg bg-[#F8FAFC] px-2 text-xs font-semibold text-[#3F4756] tabular-nums hover:bg-[#E7F2F8]"
+                  className="min-h-10 rounded-lg bg-[#E7F2F8] px-2 text-xs font-bold text-[#005C8A] tabular-nums hover:bg-[#D6EEFA]"
                 >
-                  Class Requests ({classRequests.length})
+                  Classes ({classRequests.length})
                 </button>
               </div>
 
@@ -740,7 +782,7 @@ export function CiShell({
                             onClick={() => openReviewSheet(req)}
                             className="min-h-9 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
                           >
-                            Review Request
+                            Review
                           </Button>
                         </div>
                       </CardContent>
@@ -758,7 +800,7 @@ export function CiShell({
                 className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Request Class Equipment</span>
+                <span>Reserve</span>
               </Button>
             </div>
           ) : null}
@@ -767,7 +809,7 @@ export function CiShell({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-serif text-lg font-bold text-[#18181B]">
-                  Student Endorsement Queue
+                  Queue
                 </h2>
                 <Button
                   type="button"
@@ -785,36 +827,49 @@ export function CiShell({
                 </Button>
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              <div
+                role="tablist"
+                aria-label="Filter queue by status"
+                className="inline-flex w-full gap-1 overflow-x-auto rounded-lg bg-[#F4F4F5] p-1 no-scrollbar"
+              >
                 {(
                   [
                     {
                       key: "pending",
-                      label: `Pending CI Review (${pendingStudentRequests.length})`,
+                      label: `Pending (${pendingStudentRequests.length})`,
+                      tone: "waiting" as SemanticTone,
+                    },
+                    {
+                      key: "appealed",
+                      label: `Appealed (${appealedStudentRequests.length})`,
+                      tone: "pending" as SemanticTone,
                     },
                     {
                       key: "endorsed",
                       label: `Endorsed (${endorsedStudentRequests.length})`,
+                      tone: "approved" as SemanticTone,
                     },
                     {
                       key: "declined",
                       label: `Declined (${declinedStudentRequests.length})`,
+                      tone: "danger" as SemanticTone,
                     },
                   ] as const
-                ).map((pill) => (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => setQueueFilter(pill.key)}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors ${
-                      queueFilter === pill.key
-                        ? "border-[#006CA7] bg-[#006CA7] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#3F4756]"
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
+                ).map((pill) => {
+                  const isSelected = queueFilter === pill.key;
+                  return (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setQueueFilter(pill.key)}
+                      className={`min-h-9 shrink-0 rounded-md px-3 text-xs tabular-nums transition-all ${getStatusPillButtonClass(pill.tone, isSelected)}`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
               </div>
 
               {visibleQueueRequests.length === 0 ? (
@@ -866,7 +921,18 @@ export function CiShell({
                         {formatShortDate(req.reserved_date)}, {req.time_slot}
                       </p>
 
-                      {req.ci_remarks ? (
+                      {formatDeclineReasonText(
+                        req.decline_reason,
+                        req.decline_context
+                      ) ? (
+                        <p className="rounded-lg bg-[#FEE2E2]/70 p-2 text-xs text-[#991B1B]">
+                          <strong>Decline reason:</strong>{" "}
+                          {formatDeclineReasonText(
+                            req.decline_reason,
+                            req.decline_context
+                          )}
+                        </p>
+                      ) : req.ci_remarks ? (
                         <p className="rounded-lg bg-[#F8FAFC] p-2 text-xs text-[#3F4756]">
                           <strong className="text-[#18181B]">
                             Your remarks:
@@ -875,23 +941,32 @@ export function CiShell({
                         </p>
                       ) : null}
 
+                      {req.appeal_message ? (
+                        <p className="rounded-lg bg-[#FEF9C3] p-2 text-xs text-[#854D0E]">
+                          <strong>Student appeal:</strong> {req.appeal_message}
+                        </p>
+                      ) : null}
+
                       <Button
                         type="button"
                         onClick={() => openReviewSheet(req)}
                         variant={
-                          req.status === "Pending CI Review"
+                          req.status === "Pending CI Review" ||
+                          req.status === "Appealed"
                             ? "default"
                             : "outline"
                         }
                         className={
-                          req.status === "Pending CI Review"
+                          req.status === "Pending CI Review" ||
+                          req.status === "Appealed"
                             ? "min-h-10 w-full bg-[#0070A8] text-xs font-semibold text-white hover:bg-[#005C8A]"
                             : "min-h-10 w-full border-[#CBD5E1] bg-white text-xs font-semibold text-[#005C8A]"
                         }
                       >
-                        {req.status === "Pending CI Review"
-                          ? "Review & Endorse"
-                          : "View Details"}
+                        {req.status === "Pending CI Review" ||
+                        req.status === "Appealed"
+                          ? "Review"
+                          : "View"}
                       </Button>
                     </CardContent>
                   </Card>
@@ -925,18 +1000,18 @@ export function CiShell({
                 value={classSubTab}
                 onValueChange={(v) => setClassSubTab(v as ClassSubTab)}
               >
-                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-white p-1 shadow-sm">
+                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-[#F4F4F5] p-1 shadow-sm">
                   <TabsTrigger
                     value="new"
-                    className="rounded-lg text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-lg text-xs font-semibold text-[#005C8A] data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm data-active:font-bold"
                   >
-                    New Class Request
+                    New
                   </TabsTrigger>
                   <TabsTrigger
                     value="history"
-                    className="rounded-lg text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-lg text-xs font-semibold text-[#005C8A] tabular-nums data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm data-active:font-bold"
                   >
-                    My Requests ({classRequests.length})
+                    History ({classRequests.length})
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -1057,40 +1132,14 @@ export function CiShell({
                                 {Math.max(0, maxSupportedGroupSets)} available)
                               </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                aria-label="Decrease group sets"
-                                onClick={() =>
-                                  setGroupSets((s) => Math.max(1, s - 1))
-                                }
-                                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
-                              >
-                                <Minus className="h-3.5 w-3.5" />
-                              </button>
-                              <span className="min-w-7 text-center text-sm font-bold text-[#18181B] tabular-nums">
-                                {groupSets}
-                              </span>
-                              <button
-                                type="button"
-                                aria-label="Increase group sets"
-                                disabled={
-                                  groupSets >=
-                                  Math.max(1, maxSupportedGroupSets)
-                                }
-                                onClick={() =>
-                                  setGroupSets((s) =>
-                                    Math.min(
-                                      Math.max(1, maxSupportedGroupSets),
-                                      s + 1
-                                    )
-                                  )
-                                }
-                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
+                            <QuantityStepperInput
+                              value={groupSets}
+                              min={1}
+                              max={Math.max(1, maxSupportedGroupSets)}
+                              itemLabel="group sets"
+                              plusVariant="primary"
+                              onChange={(nextSets) => setGroupSets(nextSets)}
+                            />
                           </div>
 
                           {selectedProcedure ? (
@@ -1208,37 +1257,22 @@ export function CiShell({
                                         {item.available_quantity} available
                                       </p>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-1">
-                                      <button
-                                        type="button"
-                                        aria-label={`Decrease ${item.item_name}`}
-                                        onClick={() =>
-                                          adjustClassAdHocCart(item.id, -1)
-                                        }
-                                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white"
-                                      >
-                                        <Minus className="h-3.5 w-3.5" />
-                                      </button>
-                                      <span className="min-w-6 text-center text-xs font-bold tabular-nums">
-                                        {qty}
-                                      </span>
-                                      <button
-                                        type="button"
-                                        aria-label={`Increase ${item.item_name}`}
-                                        disabled={
+                                      <QuantityStepperInput
+                                        value={qty}
+                                        min={0}
+                                        max={item.available_quantity}
+                                        itemLabel={item.item_name}
+                                        plusVariant="primary"
+                                        incrementDisabled={
                                           item.condition_status !==
                                             "Available" ||
                                           item.available_quantity <= 0 ||
                                           qty >= item.available_quantity
                                         }
-                                        onClick={() =>
-                                          adjustClassAdHocCart(item.id, 1)
+                                        onChange={(nextQty) =>
+                                          setClassAdHocCartQty(item.id, nextQty)
                                         }
-                                        className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070A8] text-white disabled:cursor-not-allowed disabled:opacity-40"
-                                      >
-                                        <Plus className="h-3.5 w-3.5" />
-                                      </button>
-                                    </div>
+                                      />
                                   </div>
                                 );
                               })
@@ -1315,7 +1349,7 @@ export function CiShell({
                             <span>Submitting Class Request...</span>
                           </>
                         ) : (
-                          "Submit Class Request"
+                          "Submit"
                         )}
                       </Button>
                     </form>
@@ -1447,9 +1481,11 @@ export function CiShell({
                 id: "queue",
                 label: "Queue",
                 icon: ClipboardCheck,
-                badge: pendingStudentRequests.length,
+                badge:
+                  pendingStudentRequests.length +
+                  appealedStudentRequests.length,
               },
-              { id: "qr", label: "My QR", icon: QrCode },
+              { id: "qr", label: "QR", icon: QrCode },
               { id: "classes", label: "Classes", icon: BookOpenCheck },
               { id: "profile", label: "Profile", icon: UserRound },
             ] as const
@@ -1591,26 +1627,139 @@ export function CiShell({
                   </ol>
                 </div>
 
-                {/* Remarks */}
-                {selectedRequest.status === "Pending CI Review" ? (
-                  <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
-                    <label
-                      htmlFor="ci-remarks"
-                      className="block text-xs font-semibold text-[#3F4756]"
-                    >
-                      Clinical Instructor Remarks (optional)
-                    </label>
-                    <textarea
-                      id="ci-remarks"
-                      name="ci_remarks"
-                      rows={3}
-                      maxLength={1000}
-                      value={ciRemarks}
-                      onChange={(e) => setCiRemarks(e.target.value)}
-                      placeholder="e.g., Approved for RLE Ward 2 practice. Please inspect IV cannula gauge before pickup."
-                      className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
-                    />
+                {/* Preserved Decline Reason & Student Appeal Details */}
+                {formatDeclineReasonText(
+                  selectedRequest.decline_reason,
+                  selectedRequest.decline_context
+                ) ? (
+                  <div className="rounded-xl border border-red-200 bg-[#FEE2E2]/70 p-4 text-xs text-[#991B1B]">
+                    <p className="font-bold">Previous Decline Reason</p>
+                    <p className="mt-1 font-medium text-[#18181B]">
+                      {selectedRequest.decline_reason ?? "Declined"}
+                    </p>
+                    {selectedRequest.decline_context ? (
+                      <p className="mt-0.5 text-[#3F4756]">
+                        {selectedRequest.decline_context}
+                      </p>
+                    ) : null}
                   </div>
+                ) : null}
+
+                {selectedRequest.appeal_message ? (
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FEF9C3] p-4 text-xs text-[#854D0E]">
+                    <p className="font-bold">
+                      Student Appeal Message
+                      {selectedRequest.appealed_at
+                        ? ` (${formatDateTimeLabel(selectedRequest.appealed_at)})`
+                        : ""}
+                    </p>
+                    <p className="mt-1 text-[#18181B]">
+                      {selectedRequest.appeal_message}
+                    </p>
+                  </div>
+                ) : null}
+
+                {/* Remarks or Structured Decline */}
+                {selectedRequest.status === "Pending CI Review" ||
+                selectedRequest.status === "Appealed" ? (
+                  declineMode ? (
+                    <div className="space-y-3 rounded-xl border border-red-200 bg-[#FEF2F2] p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold text-[#991B1B]">
+                          Decline Request
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeclineMode(false);
+                            setDeclineReason("");
+                            setDeclineContext("");
+                            setReviewError(null);
+                          }}
+                          className="text-xs font-semibold text-[#52525B] hover:underline"
+                        >
+                          Cancel decline
+                        </button>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="ci-decline-reason"
+                          className="block text-xs font-semibold text-[#3F4756]"
+                        >
+                          Decline Reason{" "}
+                          <span className="text-[#991B1B]">*</span>
+                        </label>
+                        <SearchableCombobox
+                          id="ci-decline-reason"
+                          name="decline_reason"
+                          value={declineReason}
+                          onChange={(val) => {
+                            setDeclineReason(val);
+                            setReviewError(null);
+                          }}
+                          placeholder="None (select a reason)..."
+                          searchPlaceholder="Search reason..."
+                          emptyMessage="No matching reason."
+                          options={DECLINE_REASONS.map((reason) => ({
+                            value: reason,
+                            label: reason,
+                          }))}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor="ci-decline-context"
+                          className="block text-xs font-semibold text-[#3F4756]"
+                        >
+                          Additional Context{" "}
+                          {declineReason === "Others" ? (
+                            <span className="text-[#991B1B]">*</span>
+                          ) : (
+                            "(optional)"
+                          )}
+                        </label>
+                        <textarea
+                          id="ci-decline-context"
+                          name="decline_context"
+                          rows={3}
+                          maxLength={1000}
+                          required={declineReason === "Others"}
+                          value={declineContext}
+                          onChange={(e) => {
+                            setDeclineContext(e.target.value);
+                            setReviewError(null);
+                          }}
+                          placeholder={
+                            declineReason === "Others"
+                              ? "Explain why this request is being declined..."
+                              : "Add more details or context for the student..."
+                          }
+                          className="w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                      <label
+                        htmlFor="ci-remarks"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        Clinical Instructor Remarks (optional)
+                      </label>
+                      <textarea
+                        id="ci-remarks"
+                        name="ci_remarks"
+                        rows={3}
+                        maxLength={1000}
+                        value={ciRemarks}
+                        onChange={(e) => setCiRemarks(e.target.value)}
+                        placeholder="e.g., Approved for RLE Ward 2 practice. Please inspect IV cannula gauge before pickup."
+                        className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                      />
+                    </div>
+                  )
                 ) : (
                   <div className="space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs">
                     <p className="font-semibold text-[#18181B]">
@@ -1636,7 +1785,8 @@ export function CiShell({
                 )}
               </div>
 
-              {selectedRequest.status === "Pending CI Review" ? (
+              {selectedRequest.status === "Pending CI Review" ||
+              selectedRequest.status === "Appealed" ? (
                 <SheetFooter className="border-t border-[#CBD5E1] bg-white px-5 py-4">
                   <div className="grid w-full grid-cols-2 gap-2.5">
                     <Button
@@ -1644,14 +1794,18 @@ export function CiShell({
                       variant="outline"
                       disabled={submittingDecision !== null}
                       onClick={() => void handleCiDecision("decline")}
-                      className="min-h-11 border-red-200 bg-white text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                      className={
+                        declineMode
+                          ? "min-h-11 border-[#991B1B] bg-[#991B1B] text-xs font-semibold text-white hover:bg-red-800"
+                          : "min-h-11 border-red-200 bg-white text-xs font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                      }
                     >
                       {submittingDecision === "decline" ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <XCircle className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span>Decline</span>
+                      <span>{declineMode ? "Confirm" : "Decline"}</span>
                     </Button>
                     <Button
                       type="button"
@@ -1664,7 +1818,7 @@ export function CiShell({
                       ) : (
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                       )}
-                      <span>Approve &amp; Forward</span>
+                      <span>Approve</span>
                     </Button>
                   </div>
                 </SheetFooter>

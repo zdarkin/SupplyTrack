@@ -10,8 +10,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Loader2,
-  Minus,
-  Plus,
   QrCode,
   Search,
   ShieldAlert,
@@ -46,6 +44,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { QuantityStepperInput } from "@/components/ui/quantity-stepper-input";
 import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
@@ -361,17 +360,15 @@ export function CounterCheckout({
     setCheckoutError(null);
   }
 
-  function adjustChecklistQty(itemId: number, delta: number) {
+  function setChecklistQty(itemId: number, nextQty: number) {
     setChecklist((prev) =>
       prev.map((row) => {
         if (row.item_id !== itemId) return row;
         const live = inventoryMap.get(row.item_id);
         const avail = live?.available_quantity ?? row.available_quantity;
-        if (delta > 0) {
-          if (row.quantity >= avail) return row;
-          return { ...row, quantity: Math.min(avail, row.quantity + delta) };
-        }
-        return { ...row, quantity: Math.max(1, row.quantity + delta) };
+        if (avail <= 0) return row;
+        const clamped = Math.min(avail, Math.max(1, nextQty));
+        return { ...row, quantity: clamped };
       })
     );
   }
@@ -640,9 +637,7 @@ export function CounterCheckout({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Webcam QR Scanner &amp; Counter Checkout
-          </h1>
+          <h1 className="text-2xl font-bold text-[#18181B]">Checkout</h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
             Scan a Nursing Student or Clinical Instructor QR pass, or release
             equipment to a Walk-in Borrower and update available stock
@@ -655,13 +650,13 @@ export function CounterCheckout({
             href="/admin"
             className="inline-flex h-9 items-center rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#18181B] hover:bg-[#F4F4F5]"
           >
-            Counter Logbook
+            Logbook
           </Link>
           <Link
             href="/admin/returns"
             className="inline-flex h-9 items-center rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#18181B] hover:bg-[#F4F4F5]"
           >
-            Return Inspection
+            Returns
           </Link>
         </div>
       </div>
@@ -730,15 +725,15 @@ export function CounterCheckout({
                 <TabsList className="grid h-10 w-full grid-cols-2 rounded-lg bg-[#F4F4F5] p-1">
                   <TabsTrigger
                     value="registered"
-                    className="rounded-md text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-md text-xs font-semibold data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm"
                   >
-                    Registered Borrower (QR / ID)
+                    Registered
                   </TabsTrigger>
                   <TabsTrigger
                     value="walk_in"
-                    className="rounded-md text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-md text-xs font-semibold data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm"
                   >
-                    Walk-in Borrower
+                    Walk-in
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -1403,28 +1398,19 @@ export function CounterCheckout({
                           </div>
 
                           <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={`Decrease ${row.item_name}`}
-                              onClick={() =>
-                                adjustChecklistQty(row.item_id, -1)
+                            <QuantityStepperInput
+                              size="sm"
+                              value={row.quantity}
+                              min={1}
+                              max={avail}
+                              itemLabel={row.item_name}
+                              incrementDisabled={
+                                cond !== "Available" || row.quantity >= avail
                               }
-                              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white"
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="min-w-7 text-center text-xs font-bold tabular-nums">
-                              {row.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label={`Increase ${row.item_name}`}
-                              disabled={cond !== "Available" || row.quantity >= avail}
-                              onClick={() => adjustChecklistQty(row.item_id, 1)}
-                              className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <Plus className="h-3 w-3" />
-                            </button>
+                              onChange={(nextQty) =>
+                                setChecklistQty(row.item_id, nextQty)
+                              }
+                            />
                             <button
                               type="button"
                               aria-label={`Remove ${row.item_name}`}
@@ -1501,9 +1487,9 @@ export function CounterCheckout({
                     <span>Recording Checkout &amp; Updating Stock...</span>
                   </>
                 ) : isBorrowerFrozen ? (
-                  "Checkout Blocked (Clearance Freeze)"
+                  "Blocked (Frozen)"
                 ) : (
-                  "Confirm & Release Equipment"
+                  "Release"
                 )}
               </Button>
             </CardContent>

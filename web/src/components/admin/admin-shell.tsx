@@ -76,15 +76,14 @@ function getInitials(fullName: string): string {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  "/admin": "Counter Logbook",
-  "/admin/checkout": "Scan & Checkout",
-  "/admin/returns": "Return Inspection",
-  "/admin/reservations": "Reservations Review",
-  "/admin/inventory": "Master Inventory & Condition Ledger",
-  "/admin/terms-procedures":
-    "Academic Terms, Clinical Procedures & CI Accounts",
-  "/admin/analytics": "Stock Data Analytics & Shortage Forecasting",
-  "/admin/sync": "Offline Mode & Sync Queue",
+  "/admin": "Logbook",
+  "/admin/checkout": "Checkout",
+  "/admin/returns": "Returns",
+  "/admin/reservations": "Reservations",
+  "/admin/inventory": "Inventory",
+  "/admin/terms-procedures": "Terms",
+  "/admin/analytics": "Analytics",
+  "/admin/sync": "Sync",
 };
 
 export function AdminShell(props: AdminShellProps) {
@@ -109,10 +108,10 @@ function AdminShellInner({
   const { isOnline, isSyncing, pendingCount } = useOfflineSync();
 
   const operationsNav: NavItem[] = [
-    { title: "Counter Logbook", href: "/admin", icon: LayoutDashboard },
-    { title: "Scan & Checkout", href: "/admin/checkout", icon: QrCode },
+    { title: "Logbook", href: "/admin", icon: LayoutDashboard },
+    { title: "Checkout", href: "/admin/checkout", icon: QrCode },
     {
-      title: "Return Inspection",
+      title: "Returns",
       href: "/admin/returns",
       icon: ClipboardCheck,
       badge: pendingReturnsCount > 0 ? pendingReturnsCount : undefined,
@@ -128,22 +127,22 @@ function AdminShellInner({
 
   const managementNav: NavItem[] = [
     {
-      title: "Master Inventory",
+      title: "Inventory",
       href: "/admin/inventory",
       icon: Boxes,
       badge: lowStockCount > 0 ? lowStockCount : undefined,
     },
     {
-      title: "Terms & Procedures",
+      title: "Terms",
       href: "/admin/terms-procedures",
       icon: CalendarClock,
     },
   ];
 
   const insightsNav: NavItem[] = [
-    { title: "Stock Analytics", href: "/admin/analytics", icon: BarChart3 },
+    { title: "Analytics", href: "/admin/analytics", icon: BarChart3 },
     {
-      title: "Sync Queue",
+      title: "Sync",
       href: "/admin/sync",
       icon: RefreshCw,
       badge: pendingCount > 0 ? pendingCount : undefined,

@@ -20,6 +20,11 @@ import {
   formatShortDate,
   getSafeErrorMessage,
 } from "@/lib/format";
+import {
+  getStatusTabTriggerClass,
+  getStatusTextClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
 import type { InventorySummary } from "@/lib/inventory";
 import {
   compressInventoryImage,
@@ -419,11 +424,9 @@ export function InventoryManager({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Master Inventory &amp; Condition Ledger
-          </h1>
+          <h1 className="text-2xl font-bold text-[#18181B]">Inventory</h1>
           <Badge className="border border-[#CBD5E1] bg-white text-[#3F4756] tabular-nums hover:bg-white">
-            {summary.totalSkus} SKUs Tracked
+            {summary.totalSkus} items
           </Badge>
         </div>
 
@@ -433,55 +436,57 @@ export function InventoryManager({
           className="h-9 bg-[#0070A8] text-white hover:bg-[#005C8A]"
         >
           <Plus className="h-4 w-4" />
-          <span>Add Apparatus</span>
+          <span>Add</span>
         </Button>
       </div>
 
       {/* Inline Hairline-Divided Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Total Tracked SKUs
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
-              {summary.totalSkus}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Low Stock Alerts
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                summary.lowStockCount > 0 ? "text-[#991B1B]" : "text-[#166534]"
-              }`}
-            >
-              {summary.lowStockCount}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Calibration Due (&le;30d)
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                summary.calibrationDueCount > 0
-                  ? "text-[#92400E]"
-                  : "text-[#18181B]"
-              }`}
-            >
-              {summary.calibrationDueCount}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Condition Holds
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
-              {summary.conditionHoldCount}
-            </p>
-          </div>
+          {(() => {
+            const lowTone: SemanticTone =
+              summary.lowStockCount > 0 ? "danger" : "approved";
+            const calTone: SemanticTone =
+              summary.calibrationDueCount > 0 ? "pending" : "approved";
+            const holdTone: SemanticTone =
+              summary.conditionHoldCount > 0 ? "danger" : "approved";
+            return (
+              <>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass("active")}`}>
+                    Total
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("active")}`}>
+                    {summary.totalSkus}
+                  </p>
+                </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(lowTone)}`}>
+                    Low
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(lowTone)}`}>
+                    {summary.lowStockCount}
+                  </p>
+                </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(calTone)}`}>
+                    Calibration
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(calTone)}`}>
+                    {summary.calibrationDueCount}
+                  </p>
+                </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(holdTone)}`}>
+                    Holds
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(holdTone)}`}>
+                    {summary.conditionHoldCount}
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </Card>
 
@@ -493,30 +498,30 @@ export function InventoryManager({
             value={activeTab}
             onValueChange={(value) => setActiveTab(value as FilterTab)}
           >
-            <TabsList className="h-auto flex-wrap bg-[#F4F4F5] p-1">
+            <TabsList className="h-auto flex-wrap gap-1 bg-[#F4F4F5] p-1">
               <TabsTrigger
                 value="all"
-                className="px-2.5 py-1 text-xs data-active:bg-white data-active:text-[#006CA7]"
+                className={`px-2.5 py-1 text-xs tabular-nums ${getStatusTabTriggerClass("active")}`}
               >
-                Equipment Ledger ({summary.totalSkus})
+                All ({summary.totalSkus})
               </TabsTrigger>
               <TabsTrigger
                 value="low_stock"
-                className="px-2.5 py-1 text-xs data-active:bg-white data-active:text-[#991B1B]"
+                className={`px-2.5 py-1 text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
               >
-                Low Stock ({summary.lowStockCount})
+                Low ({summary.lowStockCount})
               </TabsTrigger>
               <TabsTrigger
                 value="calibration_due"
-                className="px-2.5 py-1 text-xs data-active:bg-white data-active:text-[#92400E]"
+                className={`px-2.5 py-1 text-xs tabular-nums ${getStatusTabTriggerClass("pending")}`}
               >
-                Calibration Due ({summary.calibrationDueCount})
+                Calibration ({summary.calibrationDueCount})
               </TabsTrigger>
               <TabsTrigger
                 value="condition_holds"
-                className="px-2.5 py-1 text-xs data-active:bg-white data-active:text-[#18181B]"
+                className={`px-2.5 py-1 text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
               >
-                Condition Holds ({summary.conditionHoldCount})
+                Holds ({summary.conditionHoldCount})
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -603,7 +608,7 @@ export function InventoryManager({
                   SKU
                 </th>
                 <th scope="col" className="px-2 py-2.5">
-                  Apparatus Name
+                  Item
                 </th>
                 <th scope="col" className="px-2 py-2.5">
                   Category
@@ -612,7 +617,7 @@ export function InventoryManager({
                   Type
                 </th>
                 <th scope="col" className="px-2 py-2.5 text-right">
-                  Avail / Total
+                  Stock
                 </th>
                 <th scope="col" className="px-2 py-2.5 text-right">
                   Min

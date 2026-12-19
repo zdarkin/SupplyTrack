@@ -19,6 +19,11 @@ import {
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import {
+  getStatusTabTriggerClass,
+  getStatusTextClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
+import {
   enqueueOfflineMutation,
   lookupOfflineBorrower,
 } from "@/lib/offline-db";
@@ -631,12 +636,10 @@ export function ReturnInspection({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Return &amp; Condition Inspection
-          </h1>
+          <h1 className="text-2xl font-bold text-[#18181B]">Returns</h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
-            Inspect returned apparatus, record damaged or lost units, restock
-            usable reusable equipment, and manage borrower Clearance Freezes.
+            Inspect returned items, log damage or loss, restock usable units,
+            and manage holds.
           </p>
         </div>
 
@@ -652,7 +655,7 @@ export function ReturnInspection({
             }
           >
             <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{scannerOpen ? "Hide QR Scanner" : "Scan Borrower QR"}</span>
+            <span>{scannerOpen ? "Close" : "Scan QR"}</span>
           </Button>
           <Button
             type="button"
@@ -671,14 +674,14 @@ export function ReturnInspection({
             href="/admin"
             className="inline-flex h-9 items-center rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#18181B] hover:bg-[#F4F4F5]"
           >
-            Counter Logbook
+            Logbook
           </Link>
           <Link
             href="/admin/checkout"
             className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#0070A8] px-3.5 text-xs font-semibold text-white hover:bg-[#005C8A]"
           >
             <QrCode className="h-4 w-4" />
-            <span>Scan &amp; Checkout</span>
+            <span>Checkout</span>
           </Link>
         </div>
       </div>
@@ -696,67 +699,65 @@ export function ReturnInspection({
       {/* Inline Hairline-Divided 4-Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Awaiting Return
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
-              {pendingReturns.length}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {pluralize(metrics.active_units_out, "unit")} out
-            </p>
-          </div>
+          {(() => {
+            const overdueTone: SemanticTone =
+              metrics.overdue_returns > 0 ? "danger" : "approved";
+            const damagedTone: SemanticTone =
+              damagedHoldRows.length > 0 ? "danger" : "approved";
+            const frozenTone: SemanticTone =
+              holds.length > 0 ? "danger" : "approved";
+            return (
+              <>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass("active")}`}>
+                    Pending
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("active")}`}>
+                    {pendingReturns.length}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                    {pluralize(metrics.active_units_out, "unit")} out
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Overdue
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                metrics.overdue_returns > 0
-                  ? "text-[#991B1B]"
-                  : "text-[#166534]"
-              }`}
-            >
-              {metrics.overdue_returns}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Past scheduled return
-            </p>
-          </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(overdueTone)}`}>
+                    Overdue
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(overdueTone)}`}>
+                    {metrics.overdue_returns}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Past scheduled return
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Damaged Holds
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                damagedHoldRows.length > 0 ? "text-[#991B1B]" : "text-[#166534]"
-              }`}
-            >
-              {damagedHoldRows.length}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Unsettled equipment issues
-            </p>
-          </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(damagedTone)}`}>
+                    Damaged
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(damagedTone)}`}>
+                    {damagedHoldRows.length}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Unsettled item issues
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Clearance Freezes
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                holds.length > 0 ? "text-[#991B1B]" : "text-[#166534]"
-              }`}
-            >
-              {holds.length}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Blocked borrower accounts
-            </p>
-          </div>
+                <div className="p-4">
+                  <p className={`text-xs font-semibold ${getStatusTextClass(frozenTone)}`}>
+                    Frozen
+                  </p>
+                  <p className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(frozenTone)}`}>
+                    {holds.length}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Blocked accounts
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </Card>
 
@@ -770,27 +771,27 @@ export function ReturnInspection({
             <TabsList className="flex h-auto flex-wrap gap-1 bg-[#F4F4F5] p-1">
               <TabsTrigger
                 value="pending"
-                className="rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                className={`px-3 py-1.5 text-xs tabular-nums ${getStatusTabTriggerClass("active")}`}
               >
-                Pending Return ({pendingReturns.length})
+                Pending ({pendingReturns.length})
               </TabsTrigger>
               <TabsTrigger
                 value="holds"
-                className="rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                className={`px-3 py-1.5 text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
               >
-                Damaged / Lost Holds ({damagedHoldRows.length})
+                Damaged ({damagedHoldRows.length})
               </TabsTrigger>
               <TabsTrigger
                 value="completed"
-                className="rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                className={`px-3 py-1.5 text-xs tabular-nums ${getStatusTabTriggerClass("approved")}`}
               >
-                Completed ({completedRows.length})
+                Returned ({completedRows.length})
               </TabsTrigger>
               <TabsTrigger
                 value="clearance"
-                className="rounded-md px-3 py-1.5 text-xs font-semibold tabular-nums data-active:bg-[#006CA7] data-active:text-white"
+                className={`px-3 py-1.5 text-xs tabular-nums ${getStatusTabTriggerClass("danger")}`}
               >
-                Clearance Freezes ({holds.length})
+                Frozen ({holds.length})
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -853,8 +854,8 @@ export function ReturnInspection({
                         {hold.contact_info}
                       </p>
                     </div>
-                    <Badge className="bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]">
-                      Clearance Freeze
+                    <Badge className="bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2]">
+                      Frozen
                     </Badge>
                   </div>
 
@@ -877,7 +878,7 @@ export function ReturnInspection({
                                 }}
                                 className="font-semibold underline"
                               >
-                                Inspect Return
+                                Inspect
                               </button>
                             ) : null}
                           </div>
@@ -913,8 +914,8 @@ export function ReturnInspection({
                       <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
                         {hasOpenOverdue
-                          ? "Return Overdue Items First"
-                          : "Lift Clearance Freeze"}
+                          ? "Return First"
+                          : "Unfreeze"}
                       </span>
                     </Button>
                   </div>
@@ -941,7 +942,7 @@ export function ReturnInspection({
                     scope="col"
                     className="text-xs font-semibold text-[#3F4756]"
                   >
-                    Borrowing ID
+                    ID
                   </TableHead>
                   <TableHead
                     scope="col"
@@ -953,13 +954,13 @@ export function ReturnInspection({
                     scope="col"
                     className="text-xs font-semibold text-[#3F4756]"
                   >
-                    Borrowed Items
+                    Items
                   </TableHead>
                   <TableHead
                     scope="col"
                     className="text-xs font-semibold text-[#3F4756]"
                   >
-                    Due / Returned
+                    Schedule
                   </TableHead>
                   <TableHead
                     scope="col"
@@ -1064,7 +1065,7 @@ export function ReturnInspection({
                                 : "h-8 border-[#CBD5E1] bg-white text-xs font-semibold text-[#3F4756]"
                             }
                           >
-                            {isPending ? "Inspect Return" : "View Inspection"}
+                            {isPending ? "Inspect" : "View"}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -1406,7 +1407,7 @@ export function ReturnInspection({
                           <span>Saving Inspection &amp; Restocking...</span>
                         </>
                       ) : (
-                        "Confirm Return Inspection"
+                        "Confirm"
                       )}
                     </Button>
                   </div>

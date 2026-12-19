@@ -14,6 +14,7 @@ import {
 import type { SyncAuditLogDto } from "@/lib/sync-logs";
 import { useOfflineSync } from "@/components/admin/offline-sync-provider";
 import { formatDateTimeLabel } from "@/lib/format";
+import { getStatusTextClass, type SemanticTone } from "@/lib/status-colors";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,9 +116,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#18181B]">
-            Offline Mode &amp; Sync Queue
-          </h1>
+          <h1 className="text-2xl font-bold text-[#18181B]">Sync</h1>
           <p className="mt-0.5 text-sm text-[#52525B]">
             Review saved offline equipment data, pending counter checkouts and
             returns waiting to sync, and completed sync history.
@@ -137,7 +136,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
             ) : (
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>Refresh Offline Copy</span>
+            <span>{isRefreshingSnapshot ? "Refreshing..." : "Refresh"}</span>
           </Button>
 
           <Button
@@ -151,7 +150,7 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
             ) : (
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{isSyncing ? "Syncing..." : "Sync Now"}</span>
+            <span>{isSyncing ? "Syncing..." : "Sync"}</span>
           </Button>
         </div>
       </div>
@@ -159,66 +158,83 @@ export function SyncManager({ initialLogs, initialCounts }: SyncManagerProps) {
       {/* Inline Hairline-Divided 4-Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
         <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Connection Status
-            </p>
-            <p
-              className={`mt-1 flex items-center gap-1.5 text-xl font-bold ${
-                isOnline ? "text-[#166534]" : "text-[#92400E]"
-              }`}
-            >
-              {isOnline ? (
-                <Wifi className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <CloudOff className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{isOnline ? "Online" : "Offline Mode"}</span>
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              Last saved: {formatDateTimeLabel(counts.last_synced_at, "Not yet")}
-            </p>
-          </div>
+          {(() => {
+            const connTone: SemanticTone = isOnline ? "approved" : "pending";
+            const queueTone: SemanticTone =
+              pendingCount > 0 ? "pending" : "approved";
+            return (
+              <>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass(connTone)}`}
+                  >
+                    Status
+                  </p>
+                  <p
+                    className={`mt-1 flex items-center gap-1.5 text-xl font-bold ${getStatusTextClass(connTone)}`}
+                  >
+                    {isOnline ? (
+                      <Wifi className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <CloudOff className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{isOnline ? "Online" : "Offline"}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                    Last saved: {formatDateTimeLabel(counts.last_synced_at, "Not yet")}
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Pending Counter Actions
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold tabular-nums ${
-                pendingCount > 0 ? "text-[#92400E]" : "text-[#166534]"
-              }`}
-            >
-              {pendingCount}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Processed in chronological order
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass(queueTone)}`}
+                  >
+                    Queued
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(queueTone)}`}
+                  >
+                    {pendingCount}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Sent in order when online
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Saved Offline Items
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
-              {totalSavedItems}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B]">
-              Ready for counter lookup offline
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass("active")}`}
+                  >
+                    Saved
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("active")}`}
+                  >
+                    {totalSavedItems}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B]">
+                    Ready for offline lookup
+                  </p>
+                </div>
 
-          <div className="p-4">
-            <p className="text-xs font-medium text-[#52525B]">
-              Completed Syncs
-            </p>
-            <p className="mt-1 text-2xl font-bold text-[#18181B] tabular-nums">
-              {logCounts.synced}
-            </p>
-            <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-              {logCounts.conflict + logCounts.failed} flagged for review
-            </p>
-          </div>
+                <div className="p-4">
+                  <p
+                    className={`text-xs font-semibold ${getStatusTextClass("approved")}`}
+                  >
+                    Synced
+                  </p>
+                  <p
+                    className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("approved")}`}
+                  >
+                    {logCounts.synced}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                    {logCounts.conflict + logCounts.failed} flagged for review
+                  </p>
+                </div>
+              </>
+            );
+          })()}
         </div>
       </Card>
 

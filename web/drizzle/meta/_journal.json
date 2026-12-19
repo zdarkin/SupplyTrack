@@ -15,6 +15,13 @@
       "when": 1796595608049,
       "tag": "0001_lucky_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797684069134,
+      "tag": "0002_green_fat_cobra",
+      "breakpoints": true
     }
   ]
 }

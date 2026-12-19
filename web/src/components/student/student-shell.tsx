@@ -12,7 +12,6 @@ import {
   ClipboardList,
   Home,
   Loader2,
-  Minus,
   Package,
   Plus,
   QrCode,
@@ -32,12 +31,20 @@ import {
   formatOperatingHours,
   getSafeErrorMessage,
 } from "@/lib/format";
+import {
+  getStatusPillButtonClass,
+  getStatusTextClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
 import type {
   BorrowerCatalogResponse,
   CatalogProcedureBundle,
   ReservationRecord,
 } from "@/lib/reservations";
-import { RESERVATION_TIME_SLOTS } from "@/lib/reservations-shared";
+import {
+  RESERVATION_TIME_SLOTS,
+  formatDeclineReasonText,
+} from "@/lib/reservations-shared";
 import { HtuSeal } from "@/components/brand/seals";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import {
@@ -52,6 +59,7 @@ import {
 } from "@/components/reservations/reservation-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { QuantityStepperInput } from "@/components/ui/quantity-stepper-input";
 import { SearchableCombobox } from "@/components/ui/searchable-combobox";
 import {
   Card,
@@ -78,6 +86,7 @@ type RequestFilter =
   | "all"
   | "Pending CI Review"
   | "Pending CSR Review"
+  | "Appealed"
   | "Approved"
   | "Declined";
 
@@ -154,6 +163,22 @@ export function StudentShell({
   const [requestFilter, setRequestFilter] = useState<RequestFilter>("all");
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+  // Appeal sheet state
+  const [appealTarget, setAppealTarget] = useState<ReservationRecord | null>(
+    null
+  );
+  const [appealMessage, setAppealMessage] = useState("");
+  const [appealDate, setAppealDate] = useState(defaultTomorrowIso);
+  const [appealTimeSlot, setAppealTimeSlot] = useState<string>(
+    RESERVATION_TIME_SLOTS[0]
+  );
+  const [appealDraftItems, setAppealDraftItems] = useState<BookingDraftItem[]>(
+    []
+  );
+  const [appealExtraItemId, setAppealExtraItemId] = useState("");
+  const [appealError, setAppealError] = useState<string | null>(null);
+  const [submittingAppeal, setSubmittingAppeal] = useState(false);
 
   const studentLevel = user.year_level ?? 1;
   const activeTerm = catalog.activeTerm;
@@ -322,15 +347,17 @@ export function StudentShell({
   const reservationCounts = useMemo(() => {
     let pendingCi = 0;
     let pendingCsr = 0;
+    let appealed = 0;
     let approved = 0;
     for (const res of reservations) {
       if (res.status === "Pending CI Review") pendingCi += 1;
       else if (res.status === "Pending CSR Review") pendingCsr += 1;
+      else if (res.status === "Appealed") appealed += 1;
       else if (res.status === "Approved" || res.status === "Fulfilled") {
         approved += 1;
       }
     }
-    return { pendingCi, pendingCsr, approved };
+    return { pendingCi, pendingCsr, appealed, approved };
   }, [reservations]);
 
   const approvedPickups = useMemo(
@@ -412,18 +439,15 @@ export function StudentShell({
     setBookingOpen(true);
   }
 
-  function adjustDraftItemQty(itemId: number, delta: number) {
+  function setDraftItemQty(itemId: number, nextQty: number) {
     setDraftItems((prev) =>
       prev.map((item) => {
         if (item.item_id !== itemId) return item;
-        if (delta > 0) {
-          if (item.quantity >= item.available_quantity) return item;
-          return {
-            ...item,
-            quantity: Math.min(item.available_quantity, item.quantity + delta),
-          };
-        }
-        return { ...item, quantity: Math.max(1, item.quantity + delta) };
+        if (item.available_quantity <= 0) return item;
+        return {
+          ...item,
+          quantity: Math.min(item.available_quantity, Math.max(1, nextQty)),
+        };
       })
     );
   }
@@ -471,7 +495,7 @@ export function StudentShell({
     setExtraItemId("");
   }
 
-  function adjustAdHocCart(itemId: number, delta: number) {
+  function setAdHocCartQty(itemId: number, nextQty: number) {
     const item = catalog.inventory.find((i) => i.id === itemId);
     const maxAvail =
       item && item.condition_status === "Available"
@@ -479,17 +503,13 @@ export function StudentShell({
         : 0;
 
     setAdHocCart((prev) => {
-      const current = prev[itemId] ?? 0;
-      if (delta > 0 && current >= maxAvail) {
-        return prev;
-      }
-      const nextQty = Math.min(maxAvail, Math.max(0, current + delta));
-      if (nextQty === 0) {
+      const clamped = Math.min(maxAvail, Math.max(0, nextQty));
+      if (clamped === 0) {
         const copy = { ...prev };
         delete copy[itemId];
         return copy;
       }
-      return { ...prev, [itemId]: nextQty };
+      return { ...prev, [itemId]: clamped };
     });
   }
 
@@ -570,6 +590,161 @@ export function StudentShell({
       setCancellingId(null);
     }
   }
+
+  function openAppealSheet(res: ReservationRecord) {
+    setAppealTarget(res);
+    setAppealMessage("");
+    setAppealDate(
+      res.reserved_date >= minPickupDate
+        ? res.reserved_date
+        : clampedDefaultPickupDate
+    );
+    setAppealTimeSlot(res.time_slot);
+    setAppealDraftItems(
+      res.items.map((item) => {
+        const live = catalog.inventory.find((i) => i.id === item.item_id);
+        const avail = live?.available_quantity ?? item.available_quantity;
+        return {
+          item_id: item.item_id,
+          sku_code: item.sku_code,
+          item_name: item.item_name,
+          category: item.category,
+          is_disposable: item.is_disposable,
+          quantity: avail > 0 ? Math.min(item.quantity, avail) : item.quantity,
+          available_quantity: avail,
+        };
+      })
+    );
+    setAppealExtraItemId("");
+    setAppealError(null);
+  }
+
+  function setAppealDraftItemQty(itemId: number, nextQty: number) {
+    setAppealDraftItems((prev) =>
+      prev.map((item) => {
+        if (item.item_id !== itemId) return item;
+        if (item.available_quantity <= 0) return item;
+        return {
+          ...item,
+          quantity: Math.min(item.available_quantity, Math.max(1, nextQty)),
+        };
+      })
+    );
+  }
+
+  function removeAppealDraftItem(itemId: number) {
+    setAppealDraftItems((prev) => prev.filter((i) => i.item_id !== itemId));
+  }
+
+  function handleAddAppealExtraItem() {
+    const idNum = Number(appealExtraItemId);
+    if (!idNum) return;
+    const found = catalog.inventory.find((i) => i.id === idNum);
+    if (
+      !found ||
+      found.condition_status !== "Available" ||
+      found.available_quantity <= 0
+    ) {
+      return;
+    }
+
+    setAppealDraftItems((prev) => {
+      if (prev.some((i) => i.item_id === found.id)) {
+        return prev.map((i) =>
+          i.item_id === found.id
+            ? {
+                ...i,
+                quantity: Math.min(found.available_quantity, i.quantity + 1),
+              }
+            : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          item_id: found.id,
+          sku_code: found.sku_code,
+          item_name: found.item_name,
+          category: found.category,
+          is_disposable: found.is_disposable,
+          quantity: 1,
+          available_quantity: found.available_quantity,
+        },
+      ];
+    });
+    setAppealExtraItemId("");
+  }
+
+  async function handleSubmitAppeal(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!appealTarget) return;
+    setAppealError(null);
+
+    if (appealMessage.trim().length < 5) {
+      setAppealError(
+        "Explain your reason for appealing (at least 5 characters)."
+      );
+      return;
+    }
+
+    if (appealDraftItems.length === 0) {
+      setAppealError("Keep at least one item in your request.");
+      return;
+    }
+
+    setSubmittingAppeal(true);
+    try {
+      const response = await fetch(
+        `/api/reservations/${appealTarget.id}/appeal`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            appeal_message: appealMessage.trim(),
+            reserved_date: appealDate,
+            time_slot: appealTimeSlot,
+            items: appealDraftItems.map((i) => ({
+              item_id: i.item_id,
+              quantity: i.quantity,
+            })),
+          }),
+        }
+      );
+
+      const data = (await response.json()) as {
+        reservation?: ReservationRecord;
+        error?: string;
+      };
+
+      if (!response.ok || !data.reservation) {
+        setAppealError(data.error ?? "Unable to submit appeal.");
+        return;
+      }
+
+      toast.success(
+        `Appeal submitted for ${data.reservation.code} and sent to the original reviewer.`
+      );
+      setAppealTarget(null);
+      await refreshReservations();
+      dispatchNotificationRefresh();
+    } catch {
+      setAppealError("Network error while submitting appeal.");
+    } finally {
+      setSubmittingAppeal(false);
+    }
+  }
+
+  const availableAppealExtraItems = useMemo(() => {
+    const selectedIds = new Set(appealDraftItems.map((d) => d.item_id));
+    return catalog.inventory
+      .filter((item) => !selectedIds.has(item.id))
+      .sort((a, b) =>
+        a.item_name.localeCompare(b.item_name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
+  }, [catalog.inventory, appealDraftItems]);
 
   const availableExtraItems = useMemo(() => {
     const selectedIds = new Set(draftItems.map((d) => d.item_id));
@@ -692,26 +867,26 @@ export function StudentShell({
                 <CardContent className="pt-0">
                   <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-center">
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold text-[#52525B]">
-                        Pending CI
+                      <p className={`text-[10px] font-semibold ${getStatusTextClass("waiting")}`}>
+                        Waiting
                       </p>
-                      <p className="mt-0.5 text-lg font-bold text-[#92400E] tabular-nums">
+                      <p className={`mt-0.5 text-lg font-bold tabular-nums ${getStatusTextClass("waiting")}`}>
                         {reservationCounts.pendingCi}
                       </p>
                     </div>
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold text-[#52525B]">
-                        Pending CSR
+                      <p className={`text-[10px] font-semibold ${getStatusTextClass("pending")}`}>
+                        Pending
                       </p>
-                      <p className="mt-0.5 text-lg font-bold text-[#005C8A] tabular-nums">
+                      <p className={`mt-0.5 text-lg font-bold tabular-nums ${getStatusTextClass("pending")}`}>
                         {reservationCounts.pendingCsr}
                       </p>
                     </div>
                     <div className="px-2 py-2.5">
-                      <p className="text-[10px] font-semibold text-[#52525B]">
+                      <p className={`text-[10px] font-semibold ${getStatusTextClass("approved")}`}>
                         Approved
                       </p>
-                      <p className="mt-0.5 text-lg font-bold text-[#166534] tabular-nums">
+                      <p className={`mt-0.5 text-lg font-bold tabular-nums ${getStatusTextClass("approved")}`}>
                         {reservationCounts.approved}
                       </p>
                     </div>
@@ -723,7 +898,7 @@ export function StudentShell({
                     className="mt-3 min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Reserve Equipment or Procedure Kit</span>
+                    <span>Reserve</span>
                   </Button>
                 </CardContent>
               </Card>
@@ -914,18 +1089,18 @@ export function StudentShell({
                 onValueChange={(v) => setBrowseMode(v as BrowseMode)}
                 className="w-full"
               >
-                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-white p-1 shadow-sm">
+                <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-[#F4F4F5] p-1 shadow-sm">
                   <TabsTrigger
                     value="procedures"
-                    className="rounded-lg text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-lg text-xs font-semibold text-[#005C8A] data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm data-active:font-bold"
                   >
-                    Clinical Procedures
+                    Procedures
                   </TabsTrigger>
                   <TabsTrigger
                     value="items"
-                    className="rounded-lg text-xs font-semibold data-active:bg-[#006CA7] data-active:text-white"
+                    className="rounded-lg text-xs font-semibold text-[#005C8A] data-active:bg-white data-active:text-[#005C8A] data-active:shadow-sm data-active:font-bold"
                   >
-                    Individual Items
+                    Items
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -1208,37 +1383,26 @@ export function StudentShell({
 
                             <div className="flex shrink-0 items-center gap-1.5">
                               {qty > 0 ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    aria-label={`Decrease quantity of ${item.item_name}`}
-                                    onClick={() => adjustAdHocCart(item.id, -1)}
-                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B] hover:bg-[#F4F4F5]"
-                                  >
-                                    <Minus className="h-3.5 w-3.5" />
-                                  </button>
-                                  <span className="min-w-6 text-center text-sm font-bold text-[#18181B] tabular-nums">
-                                    {qty}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    aria-label={`Increase quantity of ${item.item_name}`}
-                                    disabled={
-                                      !available ||
-                                      qty >= item.available_quantity
-                                    }
-                                    onClick={() => adjustAdHocCart(item.id, 1)}
-                                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-[#0070A8] text-white hover:bg-[#005C8A] disabled:cursor-not-allowed disabled:opacity-40"
-                                  >
-                                    <Plus className="h-3.5 w-3.5" />
-                                  </button>
-                                </>
+                                <QuantityStepperInput
+                                  size="touch"
+                                  plusVariant="primary"
+                                  value={qty}
+                                  min={0}
+                                  max={item.available_quantity}
+                                  itemLabel={item.item_name}
+                                  incrementDisabled={
+                                    !available || qty >= item.available_quantity
+                                  }
+                                  onChange={(nextQty) =>
+                                    setAdHocCartQty(item.id, nextQty)
+                                  }
+                                />
                               ) : (
                                 <Button
                                   type="button"
                                   variant="outline"
                                   disabled={!available || !intakeOpen || isFrozen}
-                                  onClick={() => adjustAdHocCart(item.id, 1)}
+                                  onClick={() => setAdHocCartQty(item.id, 1)}
                                   className="min-h-11 border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#005C8A] hover:bg-[#E7F2F8]"
                                 >
                                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1279,7 +1443,7 @@ export function StudentShell({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-serif text-lg font-bold text-[#18181B]">
-                  My Reservations
+                  Requests
                 </h2>
                 <Button
                   type="button"
@@ -1297,38 +1461,59 @@ export function StudentShell({
                 </Button>
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              <div
+                role="tablist"
+                aria-label="Filter requests by status"
+                className="flex gap-1 overflow-x-auto rounded-lg bg-[#F4F4F5] p-1 no-scrollbar"
+              >
                 {(
                   [
-                    { key: "all", label: `All (${reservations.length})` },
+                    {
+                      key: "all",
+                      label: `All (${reservations.length})`,
+                      tone: "active" as SemanticTone,
+                    },
                     {
                       key: "Pending CI Review",
-                      label: `Pending CI (${reservationCounts.pendingCi})`,
+                      label: `Waiting (${reservationCounts.pendingCi})`,
+                      tone: "waiting" as SemanticTone,
                     },
                     {
                       key: "Pending CSR Review",
-                      label: `Pending CSR (${reservationCounts.pendingCsr})`,
+                      label: `Pending (${reservationCounts.pendingCsr})`,
+                      tone: "pending" as SemanticTone,
+                    },
+                    {
+                      key: "Appealed",
+                      label: `Appealed (${reservationCounts.appealed})`,
+                      tone: "pending" as SemanticTone,
                     },
                     {
                       key: "Approved",
                       label: `Approved (${reservationCounts.approved})`,
+                      tone: "approved" as SemanticTone,
                     },
-                    { key: "Declined", label: "Declined" },
+                    {
+                      key: "Declined",
+                      label: "Declined",
+                      tone: "danger" as SemanticTone,
+                    },
                   ] as const
-                ).map((pill) => (
-                  <button
-                    key={pill.key}
-                    type="button"
-                    onClick={() => setRequestFilter(pill.key)}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors ${
-                      requestFilter === pill.key
-                        ? "border-[#006CA7] bg-[#006CA7] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#3F4756]"
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                ))}
+                ).map((pill) => {
+                  const isSelected = requestFilter === pill.key;
+                  return (
+                    <button
+                      key={pill.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setRequestFilter(pill.key)}
+                      className={`min-h-9 shrink-0 rounded-md px-3 text-xs tabular-nums transition-all ${getStatusPillButtonClass(pill.tone, isSelected)}`}
+                    >
+                      {pill.label}
+                    </button>
+                  );
+                })}
               </div>
 
               {filteredReservations.length === 0 ? (
@@ -1408,6 +1593,42 @@ export function StudentShell({
                           </div>
                         </div>
 
+                        {formatDeclineReasonText(
+                          res.decline_reason,
+                          res.decline_context
+                        ) ? (
+                          <div className="rounded-lg border border-red-200 bg-[#FEE2E2]/80 p-2.5 text-xs text-[#991B1B]">
+                            <p className="font-semibold">
+                              Decline Reason
+                              {res.declined_by?.full_name
+                                ? ` (${res.declined_by.full_name})`
+                                : ""}
+                            </p>
+                            <p className="mt-0.5 text-[#18181B]">
+                              {res.decline_reason}
+                            </p>
+                            {res.decline_context ? (
+                              <p className="mt-0.5 text-[#3F4756]">
+                                {res.decline_context}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {res.appeal_message ? (
+                          <div className="rounded-lg border border-[#FDE68A] bg-[#FEF9C3] p-2.5 text-xs text-[#854D0E]">
+                            <p className="font-semibold">
+                              Your Appeal
+                              {res.appealed_at
+                                ? `, ${formatDateTimeLabel(res.appealed_at)}`
+                                : ""}
+                            </p>
+                            <p className="mt-0.5 text-[#18181B]">
+                              {res.appeal_message}
+                            </p>
+                          </div>
+                        ) : null}
+
                         {res.ci_remarks ? (
                           <div className="rounded-lg border border-[#FDE68A] bg-[#FEF3C7]/60 p-2.5 text-xs text-[#92400E]">
                             <p className="font-semibold">
@@ -1457,22 +1678,38 @@ export function StudentShell({
                             )}
                           </button>
 
-                          {canCancel ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={cancellingId === res.id}
-                              onClick={() =>
-                                void handleCancelReservation(res.id, res.code)
-                              }
-                              className="min-h-9 border-red-200 bg-white text-xs text-[#991B1B] hover:bg-[#FEE2E2]"
-                            >
-                              {cancellingId === res.id
-                                ? "Cancelling..."
-                                : "Cancel Request"}
-                            </Button>
-                          ) : null}
+                          <div className="flex items-center gap-2">
+                            {res.status === "CI Declined" ||
+                            res.status === "CSR Declined" ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!intakeOpen || isFrozen}
+                                onClick={() => openAppealSheet(res)}
+                                className="min-h-9 border-[#FDE68A] bg-[#FEF9C3] text-xs font-semibold text-[#854D0E] hover:bg-[#FEF08A]"
+                              >
+                                Appeal
+                              </Button>
+                            ) : null}
+
+                            {canCancel ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={cancellingId === res.id}
+                                onClick={() =>
+                                  void handleCancelReservation(res.id, res.code)
+                                }
+                                className="min-h-9 border-red-200 bg-white text-xs text-[#991B1B] hover:bg-[#FEE2E2]"
+                              >
+                                {cancellingId === res.id
+                                  ? "Cancelling..."
+                                  : "Cancel"}
+                              </Button>
+                            ) : null}
+                          </div>
                         </div>
 
                         {isExpanded ? (
@@ -1563,7 +1800,7 @@ export function StudentShell({
             [
               { id: "home", label: "Home", icon: Home },
               { id: "browse", label: "Browse", icon: Package },
-              { id: "qr", label: "My QR", icon: QrCode },
+              { id: "qr", label: "QR", icon: QrCode },
               { id: "requests", label: "Requests", icon: ClipboardList },
               { id: "profile", label: "Profile", icon: UserRound },
             ] as const
@@ -1652,26 +1889,15 @@ export function StudentShell({
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Decrease ${item.item_name}`}
-                          onClick={() => adjustDraftItemQty(item.item_id, -1)}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B]"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="min-w-6 text-center text-xs font-bold tabular-nums">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Increase ${item.item_name}`}
-                          disabled={item.quantity >= item.available_quantity}
-                          onClick={() => adjustDraftItemQty(item.item_id, 1)}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#18181B] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
+                        <QuantityStepperInput
+                          value={item.quantity}
+                          min={1}
+                          max={item.available_quantity}
+                          itemLabel={item.item_name}
+                          onChange={(nextQty) =>
+                            setDraftItemQty(item.item_id, nextQty)
+                          }
+                        />
                         <button
                           type="button"
                           aria-label={`Remove ${item.item_name}`}
@@ -1821,11 +2047,252 @@ export function StudentShell({
                     <span>Submitting Request...</span>
                   </>
                 ) : (
-                  "Submit Reservation Request"
+                  "Submit"
                 )}
               </Button>
             </SheetFooter>
           </form>
+        </SheetContent>
+      </Sheet>
+
+      {/* Appeal Declined Reservation Sheet */}
+      <Sheet
+        open={Boolean(appealTarget)}
+        onOpenChange={(open) => {
+          if (!open) setAppealTarget(null);
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col gap-0 border-l border-[#CBD5E1] bg-[#F8FAFC] p-0 sm:max-w-md"
+        >
+          {appealTarget ? (
+            <>
+              <SheetHeader className="border-b border-[#CBD5E1] bg-white px-5 py-4">
+                <SheetTitle className="font-serif text-lg font-bold text-[#18181B]">
+                  Appeal {appealTarget.code}
+                </SheetTitle>
+                <SheetDescription className="text-xs text-[#52525B]">
+                  Explain your appeal and update your reservation details before
+                  resubmitting to{" "}
+                  {appealTarget.declined_by?.full_name ??
+                    (appealTarget.status === "CI Declined"
+                      ? "the Clinical Instructor"
+                      : "the CSR Custodian")}
+                  .
+                </SheetDescription>
+              </SheetHeader>
+
+              <form
+                id="student-appeal-form"
+                onSubmit={handleSubmitAppeal}
+                className="flex flex-1 flex-col overflow-hidden"
+              >
+                <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                  {appealError ? (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-red-200 bg-[#FEE2E2] p-3 text-xs font-medium text-[#991B1B]"
+                    >
+                      <AlertCircle
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{appealError}</span>
+                    </div>
+                  ) : null}
+
+                  {/* Original Decline Reason (preserved read-only) */}
+                  <div className="rounded-xl border border-red-200 bg-[#FEE2E2]/80 p-3.5 text-xs text-[#991B1B]">
+                    <p className="font-bold">Original Decline Reason</p>
+                    <p className="mt-1 font-semibold text-[#18181B]">
+                      {appealTarget.decline_reason ?? "Declined"}
+                    </p>
+                    {appealTarget.decline_context ? (
+                      <p className="mt-0.5 text-[#3F4756]">
+                        {appealTarget.decline_context}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {/* Required Appeal Explanation */}
+                  <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                    <label
+                      htmlFor="student-appeal-message"
+                      className="block text-xs font-semibold text-[#3F4756]"
+                    >
+                      Reason for Appeal{" "}
+                      <span className="text-[#991B1B]">*</span>
+                    </label>
+                    <textarea
+                      id="student-appeal-message"
+                      name="appeal_message"
+                      required
+                      minLength={5}
+                      maxLength={1000}
+                      rows={3}
+                      value={appealMessage}
+                      onChange={(e) => {
+                        setAppealMessage(e.target.value);
+                        setAppealError(null);
+                      }}
+                      placeholder="Explain why you are appealing and what you adjusted..."
+                      className="mt-2 w-full rounded-lg border border-[#CBD5E1] bg-white p-3 text-sm text-[#18181B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006CA7]"
+                    />
+                  </div>
+
+                  {/* Editable Schedule */}
+                  <div className="space-y-3 rounded-xl border border-[#CBD5E1] bg-white p-4">
+                    <div className="st-field space-y-1.5">
+                      <label
+                        htmlFor="appeal-reserved-date"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        Pickup Date
+                      </label>
+                      <Input
+                        id="appeal-reserved-date"
+                        name="reserved_date"
+                        type="date"
+                        required
+                        min={minPickupDate}
+                        max={maxPickupDate}
+                        value={appealDate}
+                        onChange={(e) => setAppealDate(e.target.value)}
+                        className="min-h-11 rounded-lg border-[#CBD5E1] bg-white text-base text-[#18181B] tabular-nums"
+                      />
+                    </div>
+
+                    <div className="st-field space-y-1.5">
+                      <label
+                        htmlFor="appeal-time-slot"
+                        className="block text-xs font-semibold text-[#3F4756]"
+                      >
+                        Pickup Time Slot
+                      </label>
+                      <select
+                        id="appeal-time-slot"
+                        name="time_slot"
+                        required
+                        value={appealTimeSlot}
+                        onChange={(e) => setAppealTimeSlot(e.target.value)}
+                        className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-3 text-base text-[#18181B]"
+                      >
+                        {RESERVATION_TIME_SLOTS.map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Editable Equipment Checklist */}
+                  <fieldset className="min-w-0 space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-3.5">
+                    <legend className="px-1 text-xs font-bold text-[#3F4756]">
+                      Equipment Checklist ({appealDraftItems.length} items)
+                    </legend>
+                    <div className="divide-y divide-[#E2E8F0]">
+                      {appealDraftItems.map((item) => (
+                        <div
+                          key={item.item_id}
+                          className="flex items-center justify-between gap-2 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-[#18181B]">
+                              {item.item_name}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#52525B] tabular-nums">
+                              {item.available_quantity} available
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <QuantityStepperInput
+                              value={item.quantity}
+                              min={1}
+                              max={item.available_quantity}
+                              itemLabel={item.item_name}
+                              onChange={(nextQty) =>
+                                setAppealDraftItemQty(item.item_id, nextQty)
+                              }
+                            />
+                            <button
+                              type="button"
+                              aria-label={`Remove ${item.item_name}`}
+                              onClick={() => removeAppealDraftItem(item.item_id)}
+                              className="ml-0.5 flex h-10 w-10 items-center justify-center rounded-lg text-[#991B1B] hover:bg-[#FEE2E2]"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {availableAppealExtraItems.length > 0 ? (
+                      <div className="flex items-center gap-2 pt-2">
+                        <label
+                          htmlFor="appeal-add-extra-item"
+                          className="sr-only"
+                        >
+                          Add extra equipment item
+                        </label>
+                        <SearchableCombobox
+                          id="appeal-add-extra-item"
+                          value={appealExtraItemId}
+                          onChange={setAppealExtraItemId}
+                          placeholder="Add another item..."
+                          searchPlaceholder="Search equipment..."
+                          emptyMessage="No matching items."
+                          options={availableAppealExtraItems.map((item) => {
+                            const isAvail =
+                              item.condition_status === "Available" &&
+                              item.available_quantity > 0;
+                            return {
+                              value: String(item.id),
+                              label: item.item_name,
+                              meta: isAvail
+                                ? `${item.available_quantity} avail`
+                                : "Out of stock",
+                              keywords: `${item.sku_code} ${item.category}`,
+                              disabled: !isAvail,
+                            };
+                          })}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddAppealExtraItem}
+                          disabled={!appealExtraItemId}
+                          className="min-h-11 shrink-0 border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#005C8A]"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    ) : null}
+                  </fieldset>
+                </div>
+
+                <SheetFooter className="border-t border-[#CBD5E1] bg-white px-5 py-4">
+                  <Button
+                    type="submit"
+                    disabled={submittingAppeal || !intakeOpen || isFrozen}
+                    className="min-h-11 w-full rounded-xl bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
+                  >
+                    {submittingAppeal ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Submitting Appeal...</span>
+                      </>
+                    ) : (
+                      "Appeal"
+                    )}
+                  </Button>
+                </SheetFooter>
+              </form>
+            </>
+          ) : null}
         </SheetContent>
       </Sheet>
     </main>

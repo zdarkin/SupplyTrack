@@ -298,7 +298,7 @@ export function QrScannerPanel({
                 className="h-8 bg-[#991B1B] text-xs font-semibold text-white hover:bg-[#7F1D1D]"
               >
                 <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Stop Webcam</span>
+                <span>Stop</span>
               </Button>
             ) : (
               <Button
@@ -308,7 +308,7 @@ export function QrScannerPanel({
                 className="h-8 bg-[#0070A8] text-xs font-semibold text-white hover:bg-[#005C8A]"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Start Webcam Scanner</span>
+                <span>Scan QR</span>
               </Button>
             )}
 
@@ -328,7 +328,7 @@ export function QrScannerPanel({
               className="h-8 border-[#52525B] bg-[#18181B] text-xs font-medium text-[#E0F2FE] hover:bg-[#3F3F46] hover:text-white"
             >
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Upload QR Image</span>
+              <span>Upload</span>
             </Button>
           </div>
 
@@ -377,13 +377,13 @@ export function QrScannerPanel({
           <Button
             type="submit"
             disabled={searching || !manualQuery.trim()}
-            aria-label={searching ? "Looking up borrower" : "Look Up"}
+            aria-label={searching ? "Searching" : "Find"}
             className="h-10 bg-[#0070A8] px-4 text-xs font-semibold text-white hover:bg-[#005C8A]"
           >
             {searching ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : (
-              "Look Up"
+              "Find"
             )}
           </Button>
         </form>

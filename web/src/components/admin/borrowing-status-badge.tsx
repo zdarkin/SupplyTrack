@@ -8,7 +8,7 @@ export function getBorrowingStatusBadgeClass(status: BorrowingStatus): string {
       return "bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]";
     case "Overdue":
     case "Damaged Hold":
-      return "bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]";
+      return "bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2]";
     case "Returned":
     default:
       return "bg-[#DCFCE7] text-[#166534] hover:bg-[#DCFCE7]";
@@ -26,8 +26,8 @@ export function BorrowerStandingBadge({
 }) {
   if (status === "Clearance Freeze") {
     return (
-      <Badge className="bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FEE2E2]">
-        Clearance Freeze
+      <Badge className="bg-[#FEE2E2] text-[#B91C1C] hover:bg-[#FEE2E2]">
+        Frozen
       </Badge>
     );
   }

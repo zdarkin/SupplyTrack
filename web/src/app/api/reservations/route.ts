@@ -67,6 +67,13 @@ export async function GET() {
             r.status === "Approved" ||
             r.status === "Fulfilled")
       ).length;
+      const appealed = rows.filter(
+        (r) =>
+          r.request_type === "Student" &&
+          r.status === "Appealed" &&
+          r.declined_by_role === "Clinical Instructor" &&
+          (r.declined_by?.id ?? r.instructor?.id) === auth.user.id
+      ).length;
       const declined = rows.filter(
         (r) =>
           r.request_type === "Student" &&
@@ -81,7 +88,7 @@ export async function GET() {
 
       return NextResponse.json({
         reservations: rows,
-        counts: { pending_ci, endorsed, declined, class_requests },
+        counts: { pending_ci, appealed, endorsed, declined, class_requests },
       });
     }
 
@@ -89,6 +96,7 @@ export async function GET() {
     const pending_csr = rows.filter(
       (r) => r.status === "Pending CSR Review"
     ).length;
+    const appealed = rows.filter((r) => r.status === "Appealed").length;
     const approved = rows.filter(
       (r) => r.status === "Approved" || r.status === "Fulfilled"
     ).length;
@@ -104,6 +112,7 @@ export async function GET() {
       counts: {
         pending_ci,
         pending_csr,
+        appealed,
         approved,
         declined,
         total: rows.length,

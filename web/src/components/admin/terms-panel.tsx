@@ -270,9 +270,7 @@ export function TermsPanel({
       <Card className="border-[#CBD5E1] bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-[#18181B]">
-              Active Academic Term
-            </h2>
+            <h2 className="text-base font-semibold text-[#18181B]">Term</h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
               Controls default student procedure visibility across Levels I to
               IV and CSR reservation intake hours.
@@ -306,8 +304,8 @@ export function TermsPanel({
               className="h-8 border-[#CBD5E1] bg-white text-xs"
             >
               {showAllTerms
-                ? "Hide All Terms"
-                : `Manage Terms (${terms.length})`}
+                ? "Hide"
+                : `Manage (${terms.length})`}
             </Button>
           </div>
         </div>
@@ -367,8 +365,8 @@ export function TermsPanel({
                 )}
                 <span>
                   {activeTerm.reservation_intake_open
-                    ? "Close Intake"
-                    : "Open Intake"}
+                    ? "Close"
+                    : "Open"}
                 </span>
               </Button>
 
@@ -380,7 +378,7 @@ export function TermsPanel({
                 className="h-8 border-[#CBD5E1] bg-white text-xs text-[#18181B]"
               >
                 <Edit3 className="h-3.5 w-3.5" />
-                <span>Edit Term Window</span>
+                <span>Edit</span>
               </Button>
             </div>
           </div>

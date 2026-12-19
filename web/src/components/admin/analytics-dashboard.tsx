@@ -38,6 +38,11 @@ import {
   formatShortDate,
   getSafeErrorMessage,
 } from "@/lib/format";
+import {
+  getStatusTabTriggerClass,
+  getStatusTextClass,
+  type SemanticTone,
+} from "@/lib/status-colors";
 import { pluralize } from "@/lib/format";
 import { CnhsSeal, HtuSeal } from "@/components/brand/seals";
 import { Badge } from "@/components/ui/badge";
@@ -217,9 +222,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         {/* Page Header & Controls */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#18181B]">
-              Stock Data Analysis &amp; Shortage Forecasting
-            </h1>
+            <h1 className="text-2xl font-bold text-[#18181B]">Analytics</h1>
             <p className="mt-0.5 text-sm text-[#52525B] tabular-nums">
               {report.active_term_label}. Updated{" "}
               {formatDateTimeLabel(report.generated_at_iso)}
@@ -292,7 +295,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
               className="h-9 border-[#CBD5E1] bg-white text-xs font-semibold text-[#18181B]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Export CSV</span>
+              <span>Export</span>
             </Button>
 
             <Button
@@ -302,7 +305,7 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
               className="h-9 bg-[#0070A8] text-xs font-semibold text-white hover:bg-[#005C8A]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Print Dean Report</span>
+              <span>Print</span>
             </Button>
           </div>
         </div>
@@ -320,65 +323,83 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
         {/* Inline Hairline-Divided 4-Metric Strip */}
         <Card className="border-[#CBD5E1] bg-white shadow-sm">
           <div className="grid grid-cols-2 divide-y divide-[#E2E8F0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="p-4">
-              <p className="text-xs font-medium text-[#52525B]">
-                Shortage Alerts
-              </p>
-              <p
-                className={`mt-1 text-2xl font-bold tabular-nums ${
-                  report.summary.deficit_alert_count > 0
-                    ? "text-[#991B1B]"
-                    : "text-[#166534]"
-                }`}
-              >
-                {report.summary.deficit_alert_count}
-              </p>
-              <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                {report.summary.watch_count} on watch list
-              </p>
-            </div>
+            {(() => {
+              const shortageTone: SemanticTone =
+                report.summary.deficit_alert_count > 0 ? "danger" : "approved";
+              const damageTone: SemanticTone =
+                report.summary.overall_damage_rate_pct > 5
+                  ? "danger"
+                  : report.summary.overall_damage_rate_pct > 0
+                    ? "pending"
+                    : "approved";
+              return (
+                <>
+                  <div className="p-4">
+                    <p
+                      className={`text-xs font-semibold ${getStatusTextClass(shortageTone)}`}
+                    >
+                      Shortages
+                    </p>
+                    <p
+                      className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(shortageTone)}`}
+                    >
+                      {report.summary.deficit_alert_count}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                      {report.summary.watch_count} on watch list
+                    </p>
+                  </div>
 
-            <div className="p-4">
-              <p className="text-xs font-medium text-[#52525B]">
-                Units Borrowed
-              </p>
-              <p className="mt-1 text-2xl font-bold text-[#005C8A] tabular-nums">
-                {report.summary.total_units_borrowed}
-              </p>
-              <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                {report.summary.total_checkouts} counter checkouts
-              </p>
-            </div>
+                  <div className="p-4">
+                    <p
+                      className={`text-xs font-semibold ${getStatusTextClass("active")}`}
+                    >
+                      Borrowed
+                    </p>
+                    <p
+                      className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass("active")}`}
+                    >
+                      {report.summary.total_units_borrowed}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                      {report.summary.total_checkouts} checkouts
+                    </p>
+                  </div>
 
-            <div className="p-4">
-              <p className="text-xs font-medium text-[#52525B]">
-                Peak Borrowing Window
-              </p>
-              <p className="mt-1 text-xl font-bold text-[#18181B] tabular-nums">
-                {report.summary.peak_window_label}
-              </p>
-              <p className="mt-0.5 text-xs text-[#52525B]">
-                Highest counter traffic
-              </p>
-            </div>
+                  <div className="p-4">
+                    <p
+                      className={`text-xs font-semibold ${getStatusTextClass("active")}`}
+                    >
+                      Peak
+                    </p>
+                    <p
+                      className={`mt-1 text-xl font-bold tabular-nums ${getStatusTextClass("active")}`}
+                    >
+                      {report.summary.peak_window_label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#52525B]">
+                      Highest counter traffic
+                    </p>
+                  </div>
 
-            <div className="p-4">
-              <p className="text-xs font-medium text-[#52525B]">
-                Overall Damage Rate
-              </p>
-              <p
-                className={`mt-1 text-2xl font-bold tabular-nums ${
-                  report.summary.overall_damage_rate_pct > 5
-                    ? "text-[#991B1B]"
-                    : "text-[#18181B]"
-                }`}
-              >
-                {report.summary.overall_damage_rate_pct}%
-              </p>
-              <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
-                {report.summary.calibration_attention_count} calibration alerts
-              </p>
-            </div>
+                  <div className="p-4">
+                    <p
+                      className={`text-xs font-semibold ${getStatusTextClass(damageTone)}`}
+                    >
+                      Damage
+                    </p>
+                    <p
+                      className={`mt-1 text-2xl font-bold tabular-nums ${getStatusTextClass(damageTone)}`}
+                    >
+                      {report.summary.overall_damage_rate_pct}%
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#52525B] tabular-nums">
+                      {report.summary.calibration_attention_count} calibration alerts
+                    </p>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </Card>
 
@@ -387,30 +408,30 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as AnalyticsTab)}
         >
-          <TabsList className="h-auto flex-wrap gap-1 bg-white p-1 border border-[#CBD5E1]">
+          <TabsList className="h-auto flex-wrap gap-1 bg-[#F4F4F5] p-1">
             <TabsTrigger
               value="forecast"
-              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
+              className={`px-3 py-1.5 text-xs ${getStatusTabTriggerClass("danger")}`}
             >
-              Shortage Forecast
+              Forecast
             </TabsTrigger>
             <TabsTrigger
               value="demand"
-              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
+              className={`px-3 py-1.5 text-xs ${getStatusTabTriggerClass("active")}`}
             >
-              Demand &amp; Peak Hours
+              Demand
             </TabsTrigger>
             <TabsTrigger
               value="condition"
-              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
+              className={`px-3 py-1.5 text-xs ${getStatusTabTriggerClass("pending")}`}
             >
-              Damage &amp; Calibration
+              Condition
             </TabsTrigger>
             <TabsTrigger
               value="daily"
-              className="data-[state=active]:!bg-[#006CA7] data-[state=active]:!text-white data-[state=active]:shadow-none"
+              className={`px-3 py-1.5 text-xs ${getStatusTabTriggerClass("approved")}`}
             >
-              Daily Summary
+              Daily
             </TabsTrigger>
           </TabsList>
 
@@ -604,22 +625,22 @@ export function AnalyticsDashboard({ initialReport }: AnalyticsDashboardProps) {
                         SKU
                       </TableHead>
                       <TableHead className="text-xs font-semibold text-[#3F4756]">
-                        Apparatus
+                        Item
                       </TableHead>
                       <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
-                        Available
+                        Stock
                       </TableHead>
                       <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
-                        Weekly Forecast
+                        Forecast
                       </TableHead>
                       <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
-                        Reserved (7d)
+                        Reserved
                       </TableHead>
                       <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
                         Deficit
                       </TableHead>
                       <TableHead className="text-right text-xs font-semibold text-[#3F4756]">
-                        Suggested Restock
+                        Restock
                       </TableHead>
                       <TableHead className="text-xs font-semibold text-[#3F4756]">
                         Status

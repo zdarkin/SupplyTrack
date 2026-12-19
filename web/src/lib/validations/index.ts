@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DECLINE_REASONS } from "@/lib/reservations-shared";
 import {
   BORROWING_STATUSES,
   CONDITION_STATUSES,
@@ -319,9 +320,47 @@ export const createReservationSchema = z
     }
   });
 
-export const reviewReservationSchema = z.object({
-  decision: z.enum(["approve", "decline"]),
-  remarks: z.string().trim().max(1000).nullable().optional(),
+export const declineReasonSchema = z.enum(DECLINE_REASONS);
+
+export const reviewReservationSchema = z
+  .object({
+    decision: z.enum(["approve", "decline"]),
+    remarks: z.string().trim().max(1000).nullable().optional(),
+    decline_reason: declineReasonSchema.nullable().optional(),
+    decline_context: z.string().trim().max(1000).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.decision === "decline") {
+      if (!data.decline_reason) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Select a decline reason before declining.",
+          path: ["decline_reason"],
+        });
+      } else if (
+        data.decline_reason === "Others" &&
+        !data.decline_context?.trim()
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Enter a reason when selecting Others.",
+          path: ["decline_context"],
+        });
+      }
+    }
+  });
+
+export const appealReservationSchema = z.object({
+  appeal_message: z
+    .string()
+    .trim()
+    .min(5, "Explain your reason for appealing (at least 5 characters).")
+    .max(1000),
+  reserved_date: dateStringSchema,
+  time_slot: z.string().trim().min(3, "Select a pickup time slot.").max(40),
+  items: z
+    .array(reservationItemInputSchema)
+    .min(1, "Keep at least one item in your request."),
 });
 
 export const submitReservationRequestSchema = z.object({

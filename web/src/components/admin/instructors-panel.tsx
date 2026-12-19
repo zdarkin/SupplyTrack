@@ -234,7 +234,7 @@ export function InstructorsPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-[#18181B]">
-              Clinical Instructor Accounts
+              Instructors
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
               CSR-verified faculty authorized to review and endorse student

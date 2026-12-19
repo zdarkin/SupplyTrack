@@ -12,6 +12,7 @@ import {
   formatReservationCode,
   listHydratedReservations,
 } from "@/lib/reservations";
+import { formatDeclineReasonText } from "@/lib/reservations-shared";
 import {
   getFirstValidationMessage,
   reviewReservationSchema,
@@ -76,7 +77,12 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    if (existing.status !== "Pending CI Review") {
+    const isRoutedAppeal =
+      existing.status === "Appealed" &&
+      existing.declined_by_role === "Clinical Instructor" &&
+      (existing.declined_by_id ?? existing.instructor_id) === auth.user.id;
+
+    if (existing.status !== "Pending CI Review" && !isRoutedAppeal) {
       return NextResponse.json(
         {
           error: `Reservation is currently ${existing.status} and cannot be modified by CI review.`,
@@ -85,18 +91,38 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const { decision, remarks } = parsed.data;
+    const { decision, remarks, decline_reason, decline_context } = parsed.data;
     const cleanRemarks = remarks?.trim() ? remarks.trim() : null;
+    const cleanDeclineReason =
+      decision === "decline" ? decline_reason?.trim() || null : null;
+    const cleanDeclineContext =
+      decision === "decline" ? decline_context?.trim() || null : null;
+    const combinedDeclineReason =
+      decision === "decline"
+        ? formatDeclineReasonText(cleanDeclineReason, cleanDeclineContext)
+        : null;
     const nextStatus =
       decision === "approve" ? "Pending CSR Review" : "CI Declined";
 
     await db
       .update(reservations)
-      .set({
-        status: nextStatus,
-        ci_remarks: cleanRemarks,
-        ci_reviewed_at: new Date(),
-      })
+      .set(
+        decision === "approve"
+          ? {
+              status: nextStatus,
+              ci_remarks: cleanRemarks,
+              ci_reviewed_at: new Date(),
+            }
+          : {
+              status: nextStatus,
+              decline_reason: cleanDeclineReason,
+              decline_context: cleanDeclineContext,
+              declined_by_id: auth.user.id,
+              declined_by_role: "Clinical Instructor",
+              ci_remarks: combinedDeclineReason ?? cleanRemarks,
+              ci_reviewed_at: new Date(),
+            }
+      )
       .where(eq(reservations.id, reservationId));
 
     const code = formatReservationCode(reservationId);
@@ -126,13 +152,16 @@ export async function POST(request: Request, context: RouteContext) {
         );
       }
     } else {
+      const reasonDisplay = combinedDeclineReason
+        ? ` Reason: ${combinedDeclineReason}.`
+        : "";
       await createNotification({
         user_id: existing.requester_id,
         reservation_id: reservationId,
         notification_type: "RESERVATION_CI_DECLINED",
         channel: "Both",
         emailSubject: `SupplyTrack: ${code} Declined by Clinical Instructor`,
-        message: `${auth.user.full_name} declined your reservation ${code}.${remarksNote}`,
+        message: `${auth.user.full_name} declined your reservation ${code}.${reasonDisplay}`,
       });
     }
 

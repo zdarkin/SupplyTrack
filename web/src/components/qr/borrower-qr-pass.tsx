@@ -210,7 +210,7 @@ export function BorrowerQrPass({
               ) : (
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{copied ? "Copied ID" : "Copy ID Number"}</span>
+              <span>{copied ? "Copied" : "Copy"}</span>
             </Button>
 
             {onRefreshQr ? (
@@ -226,7 +226,7 @@ export function BorrowerQrPass({
                   className={`h-3.5 w-3.5 ${refreshingQr ? "animate-spin" : ""}`}
                   aria-hidden="true"
                 />
-                <span>Refresh QR</span>
+                <span>Refresh</span>
               </Button>
             ) : null}
           </div>
