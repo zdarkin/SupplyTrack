@@ -33,6 +33,7 @@ desktop/dist/
 desktop/resources/
 desktop/release/
 desktop/build/
+!desktop/scripts/prepare-standalone.mjs
 
 # OS / IDE artifacts
 .DS_Store
