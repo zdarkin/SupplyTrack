@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pluralize } from "@/lib/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -80,6 +80,7 @@ interface CounterCheckoutProps {
   procedures: CheckoutProcedureOption[];
   initialWalkIns: WalkInBorrowerOption[];
   defaultDueLocal: string;
+  initialReservationId?: number | null;
 }
 
 type BorrowerTab = "registered" | "walk_in";
@@ -104,6 +105,7 @@ export function CounterCheckout({
   procedures,
   initialWalkIns,
   defaultDueLocal,
+  initialReservationId = null,
 }: CounterCheckoutProps) {
   const router = useRouter();
   const { reloadQueue } = useOfflineSync();
@@ -257,6 +259,18 @@ export function CounterCheckout({
     },
     [applyReservationChecklist, loadedQrToken]
   );
+
+  const preloadedReservationRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (
+      initialReservationId &&
+      preloadedReservationRef.current !== initialReservationId
+    ) {
+      preloadedReservationRef.current = initialReservationId;
+      setBorrowerTab("registered");
+      void performLookup(`#RES-${initialReservationId}`);
+    }
+  }, [initialReservationId, performLookup]);
 
   function handleSelectCandidate(candidate: CounterBorrowerSummary) {
     void performLookup(candidate.id_number);

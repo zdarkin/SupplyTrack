@@ -63,8 +63,14 @@ export async function POST(request: Request) {
       } | null;
 
       if (!remote.response.ok || !data?.user) {
+        const isServerOrProtectionError =
+          !data && (remote.response.status === 429 || remote.response.status >= 500);
         return NextResponse.json(
-          { error: data?.error ?? "Invalid ID/email or password." },
+          {
+            error: isServerOrProtectionError
+              ? `Unable to reach SupplyTrack server (HTTP ${remote.response.status}). Please try again or contact IT support.`
+              : data?.error ?? "Invalid ID/email or password.",
+          },
           { status: remote.response.status || 401 }
         );
       }

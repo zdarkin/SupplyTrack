@@ -48,6 +48,8 @@ export interface SupplyTrackDesktopBridge {
   onUpdateChange?: (cb: (state: DesktopUpdateState) => void) => () => void;
   checkForUpdates?: () => Promise<DesktopUpdateState>;
   installUpdate?: () => Promise<{ ok: boolean }>;
+  getPreferences?: () => Promise<{ minimizeToTray: boolean }>;
+  setMinimizeToTray?: (enabled: boolean) => Promise<{ minimizeToTray: boolean }>;
 }
 
 declare global {

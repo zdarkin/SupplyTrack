@@ -1,18 +1,22 @@
 "use client";
 
 import React, { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
 import { pluralize } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  CloudOff,
   Loader2,
+  QrCode,
   RefreshCw,
   Search,
   ShieldAlert,
   XCircle,
 } from "lucide-react";
+import { useOfflineSync } from "@/components/admin/offline-sync-provider";
 import { toast } from "sonner";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
 import {
@@ -71,16 +75,21 @@ type RequestTypeFilter = "all" | "Student" | "Clinical Instructor";
 interface ReservationsReviewProps {
   initialReservations: ReservationRecord[];
   initialCounts: CsrReservationCounts;
+  initialOfflineMode?: boolean;
 }
 
 export function ReservationsReview({
   initialReservations,
   initialCounts,
+  initialOfflineMode = false,
 }: ReservationsReviewProps) {
   const router = useRouter();
+  const { isDesktop, isOnline } = useOfflineSync();
   const [reservations, setReservations] =
     useState<ReservationRecord[]>(initialReservations);
   const [counts, setCounts] = useState<CsrReservationCounts>(initialCounts);
+  const [offlineSnapshot, setOfflineSnapshot] = useState(initialOfflineMode);
+  const isOffline = offlineSnapshot || (isDesktop && !isOnline);
   const [dateRange, setDateRange] = useState<ReservationDateRangeKey>("all");
   const [activeTab, setActiveTab] = useState<ReviewTab>("pending_csr");
   const [searchQuery, setSearchQuery] = useState("");
@@ -109,6 +118,7 @@ export function ReservationsReview({
       const data = (await response.json()) as {
         reservations?: ReservationRecord[];
         counts?: CsrReservationCounts;
+        offline?: boolean;
         error?: string;
       };
       if (!response.ok || !data.reservations || !data.counts) {
@@ -118,6 +128,7 @@ export function ReservationsReview({
       }
       setReservations(data.reservations);
       setCounts(data.counts);
+      setOfflineSnapshot(Boolean(data.offline));
       router.refresh();
     } catch (err) {
       setLoadError(
@@ -363,6 +374,22 @@ export function ReservationsReview({
           <span>Refresh</span>
         </Button>
       </div>
+
+      {isOffline ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FDE68A] bg-[#FEF3C7] px-4 py-2.5 text-xs font-medium text-[#92400E]"
+        >
+          <div className="flex items-center gap-2">
+            <CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Offline mode: showing saved reservations from your last sync. You
+              can claim approved bookings at the counter; approving, declining,
+              or cancelling requests requires an internet connection.
+            </span>
+          </div>
+        </div>
+      ) : null}
 
       {/* Inline Hairline-Divided Metric Strip */}
       <Card className="border-[#CBD5E1] bg-white shadow-sm">
@@ -672,33 +699,48 @@ export function ReservationsReview({
                       )}
                     </TableCell>
                     <TableCell className="text-right align-top">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => openReviewSheet(res)}
-                        variant={
-                          res.status === "Pending CSR Review"
-                            ? "default"
-                            : "outline"
-                        }
-                        className={
-                          res.status === "Pending CSR Review" ||
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {res.status === "Approved" ? (
+                          <Link
+                            href={`/admin/checkout?reservation=${res.id}`}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0070A8] px-2.5 text-xs font-semibold text-white hover:bg-[#005C8A]"
+                          >
+                            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Claim</span>
+                          </Link>
+                        ) : null}
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => openReviewSheet(res)}
+                          variant={
+                            res.status === "Pending CSR Review"
+                              ? "default"
+                              : "outline"
+                          }
+                          className={
+                            res.status === "Pending CSR Review" ||
+                            res.status === "Appealed"
+                              ? "h-8 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
+                              : res.status === "Pending CI Review" ||
+                                  res.status === "CI Declined"
+                                ? "h-8 border-[#FDE68A] bg-[#FEF3C7]/60 px-3 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
+                                : "h-8 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
+                          }
+                        >
+                          {res.status === "Pending CSR Review" ||
                           res.status === "Appealed"
-                            ? "h-8 bg-[#0070A8] px-3 text-xs font-semibold text-white hover:bg-[#005C8A]"
+                            ? isOffline
+                              ? "View"
+                              : "Review"
                             : res.status === "Pending CI Review" ||
                                 res.status === "CI Declined"
-                              ? "h-8 border-[#FDE68A] bg-[#FEF3C7]/60 px-3 text-xs font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
-                              : "h-8 border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A]"
-                        }
-                      >
-                        {res.status === "Pending CSR Review" ||
-                        res.status === "Appealed"
-                          ? "Review"
-                          : res.status === "Pending CI Review" ||
-                              res.status === "CI Declined"
-                            ? "Override"
-                            : "View"}
-                      </Button>
+                              ? isOffline
+                                ? "View"
+                                : "Override"
+                              : "View"}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1099,37 +1141,52 @@ export function ReservationsReview({
 
               {selected.status === "Approved" ? (
                 <SheetFooter className="border-t border-[#CBD5E1] bg-white px-6 py-4">
-                  <div className="flex w-full items-center justify-end gap-2">
-                    {cancelApprovedMode ? (
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                    <Link
+                      href={`/admin/checkout?reservation=${selected.id}`}
+                      className="inline-flex h-10 items-center gap-2 rounded-md bg-[#0070A8] px-4 text-sm font-semibold text-white hover:bg-[#005C8A]"
+                    >
+                      <QrCode className="h-4 w-4" aria-hidden="true" />
+                      <span>Claim at Counter</span>
+                    </Link>
+
+                    <div className="flex items-center gap-2">
+                      {cancelApprovedMode ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={submitting !== null}
+                          onClick={() => {
+                            setCancelApprovedMode(false);
+                            setActionError(null);
+                          }}
+                        >
+                          Back
+                        </Button>
+                      ) : null}
                       <Button
                         type="button"
-                        variant="outline"
-                        disabled={submitting !== null}
-                        onClick={() => {
-                          setCancelApprovedMode(false);
-                          setActionError(null);
-                        }}
+                        disabled={submitting !== null || isOffline}
+                        title={
+                          isOffline
+                            ? "Reconnect to the internet to cancel approved reservations."
+                            : undefined
+                        }
+                        onClick={() => void handleCancelApproved()}
+                        className="h-10 bg-[#B91C1C] text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
                       >
-                        Back
+                        {submitting === "cancel_approved" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <XCircle className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {cancelApprovedMode
+                            ? "Confirm Cancellation"
+                            : "Cancel Approval"}
+                        </span>
                       </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      disabled={submitting !== null}
-                      onClick={() => void handleCancelApproved()}
-                      className="h-10 bg-[#B91C1C] text-sm font-semibold text-white hover:bg-red-800"
-                    >
-                      {submitting === "cancel_approved" ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <XCircle className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      <span>
-                        {cancelApprovedMode
-                          ? "Confirm Cancellation"
-                          : "Cancel Approval"}
-                      </span>
-                    </Button>
+                    </div>
                   </div>
                 </SheetFooter>
               ) : selected.status === "Pending CSR Review" ||
@@ -1137,51 +1194,66 @@ export function ReservationsReview({
               selected.status === "CI Declined" ||
               selected.status === "Appealed" ? (
                 <SheetFooter className="border-t border-[#CBD5E1] bg-white px-6 py-4">
-                  <div className="grid w-full grid-cols-2 gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={submitting !== null}
-                      onClick={() => void handleCsrDecision("decline")}
-                      className={
-                        declineMode
-                          ? "h-10 border-[#991B1B] bg-[#991B1B] text-sm font-semibold text-white hover:bg-red-800"
-                          : "h-10 border-red-200 bg-white text-sm font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
-                      }
-                    >
-                      {submitting === "decline" ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <XCircle className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      <span>
-                        {declineMode
-                          ? "Confirm"
-                          : selected.status === "Pending CSR Review" ||
-                              selected.status === "Appealed"
-                            ? "Decline"
-                            : "Override"}
-                      </span>
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={submitting !== null}
-                      onClick={() => void handleCsrDecision("approve")}
-                      className="h-10 bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
-                    >
-                      {submitting === "approve" ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                      )}
-                      <span>
-                        {selected.status === "Pending CSR Review" ||
-                        selected.status === "Appealed"
-                          ? "Approve"
-                          : "Approve"}
-                      </span>
-                    </Button>
-                  </div>
+                  {isOffline ? (
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-[#92400E]">
+                        Reconnect to approve or decline this request.
+                      </p>
+                      <Link
+                        href="/admin/checkout"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#005C8A] hover:bg-[#F8FAFC]"
+                      >
+                        <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Manual Checkout</span>
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="grid w-full grid-cols-2 gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={submitting !== null}
+                        onClick={() => void handleCsrDecision("decline")}
+                        className={
+                          declineMode
+                            ? "h-10 border-[#991B1B] bg-[#991B1B] text-sm font-semibold text-white hover:bg-red-800"
+                            : "h-10 border-red-200 bg-white text-sm font-semibold text-[#991B1B] hover:bg-[#FEE2E2]"
+                        }
+                      >
+                        {submitting === "decline" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <XCircle className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {declineMode
+                            ? "Confirm"
+                            : selected.status === "Pending CSR Review" ||
+                                selected.status === "Appealed"
+                              ? "Decline"
+                              : "Override"}
+                        </span>
+                      </Button>
+                      <Button
+                        type="button"
+                        disabled={submitting !== null}
+                        onClick={() => void handleCsrDecision("approve")}
+                        className="h-10 bg-[#0070A8] text-sm font-semibold text-white hover:bg-[#005C8A]"
+                      >
+                        {submitting === "approve" ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {selected.status === "Pending CSR Review" ||
+                          selected.status === "Appealed"
+                            ? "Approve"
+                            : "Approve"}
+                        </span>
+                      </Button>
+                    </div>
+                  )}
                 </SheetFooter>
               ) : null}
             </>

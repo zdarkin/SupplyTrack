@@ -61,12 +61,16 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
   }
 
   if (isDesktopMode()) {
-    const cached = getCachedCustodianProfile();
-    if (cached && cached.id === session.userId) {
-      return cached.status === "Inactive" ? null : cached;
-    }
     if (session.role !== "CSR Custodian") {
       return null;
+    }
+    const cached = getCachedCustodianProfile();
+    if (
+      cached &&
+      cached.id === session.userId &&
+      cached.role === "CSR Custodian"
+    ) {
+      return cached.status === "Inactive" ? null : cached;
     }
     return {
       id: session.userId,

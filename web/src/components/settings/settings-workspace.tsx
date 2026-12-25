@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Monitor,
   Moon,
   Palette,
   Save,
@@ -21,6 +22,7 @@ import {
   Sun,
   User,
 } from "lucide-react";
+import { isDesktopClient } from "@/lib/desktop-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { subscribeBrowserToPush } from "@/components/pwa/push-permission-prompt";
@@ -166,8 +168,47 @@ export function SettingsWorkspace({
   const [savingNotifKey, setSavingNotifKey] = useState<"push" | "email" | null>(
     null
   );
+  const [isDesktopApp, setIsDesktopApp] = useState(false);
+  const [minimizeToTray, setMinimizeToTray] = useState(true);
+  const [savingTrayPref, setSavingTrayPref] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDesktopClient()) return;
+    setIsDesktopApp(true);
+    void window.supplyTrackDesktop
+      ?.getPreferences?.()
+      .then((prefs) => {
+        if (prefs && typeof prefs.minimizeToTray === "boolean") {
+          setMinimizeToTray(prefs.minimizeToTray);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function handleToggleMinimizeToTray(nextValue: boolean) {
+    if (!window.supplyTrackDesktop?.setMinimizeToTray) return;
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setSavingTrayPref(true);
+    const previous = minimizeToTray;
+    setMinimizeToTray(nextValue);
+    try {
+      const updated = await window.supplyTrackDesktop.setMinimizeToTray(nextValue);
+      setMinimizeToTray(updated.minimizeToTray);
+      setSuccessMessage(
+        updated.minimizeToTray
+          ? "Closing the window will minimize SupplyTrack to the system tray."
+          : "Closing the window will exit SupplyTrack completely."
+      );
+    } catch {
+      setMinimizeToTray(previous);
+      setErrorMessage("Unable to update desktop tray preference.");
+    } finally {
+      setSavingTrayPref(false);
+    }
+  }
 
   const isStudent = profile.role === "Nursing Student";
   const statusBadgeClass = getStatusBadgeClass(
@@ -774,15 +815,17 @@ export function SettingsWorkspace({
           </div>
 
           <div className="mt-4 space-y-3">
-            <AccessibleToggle
-              id="toggle-push-notifications"
-              checked={pushEnabled}
-              disabled={savingNotifKey === "push"}
-              label="Push notifications"
-              description="Receive approval updates, pickup reminders, and due-soon warnings on this device."
-              icon={<Bell className="h-4 w-4" />}
-              onChange={(next) => handleToggleNotification("push", next)}
-            />
+            {!isDesktopApp ? (
+              <AccessibleToggle
+                id="toggle-push-notifications"
+                checked={pushEnabled}
+                disabled={savingNotifKey === "push"}
+                label="Push notifications"
+                description="Receive approval updates, pickup reminders, and due-soon warnings on this device."
+                icon={<Bell className="h-4 w-4" />}
+                onChange={(next) => handleToggleNotification("push", next)}
+              />
+            ) : null}
 
             <AccessibleToggle
               id="toggle-email-notifications"
@@ -795,6 +838,29 @@ export function SettingsWorkspace({
             />
           </div>
         </section>
+
+        {isDesktopApp ? (
+          <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+            <div className="flex items-center gap-2 border-b border-border pb-3.5">
+              <Monitor className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-bold text-foreground">
+                Desktop Workstation
+              </h2>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <AccessibleToggle
+                id="toggle-minimize-to-tray"
+                checked={minimizeToTray}
+                disabled={savingTrayPref}
+                label="Close to system tray"
+                description="Keep SupplyTrack running in the Windows system tray when you click the close button so offline syncing continues in the background."
+                icon={<Monitor className="h-4 w-4" />}
+                onChange={(next) => void handleToggleMinimizeToTray(next)}
+              />
+            </div>
+          </section>
+        ) : null}
       </main>
     </div>
   );

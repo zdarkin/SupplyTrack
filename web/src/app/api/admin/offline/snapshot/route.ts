@@ -182,13 +182,6 @@ export async function GET(request: Request) {
       })),
     ];
 
-    const approvedReservations = allReservations.filter(
-      (r) => r.status === "Approved"
-    );
-    const activeBorrowings = allBorrowings.filter(
-      (b) => b.status === "Borrowed" || b.status === "Overdue"
-    );
-
     const pendingCsrCount = allReservations.filter(
       (r) => r.status === "Pending CSR Review" || r.status === "Appealed"
     ).length;
@@ -197,8 +190,8 @@ export async function GET(request: Request) {
       inventory,
       procedures,
       users: cachedUsers,
-      reservations: approvedReservations,
-      active_borrowings: activeBorrowings,
+      reservations: allReservations,
+      active_borrowings: allBorrowings,
       synced_at_iso: new Date().toISOString(),
       active_term: activeTermRows[0] ?? null,
       pending_csr_reservations_count: pendingCsrCount,

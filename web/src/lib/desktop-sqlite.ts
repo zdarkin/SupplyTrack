@@ -574,6 +574,44 @@ export function listWalkInsFromSqlite(): WalkInBorrowerOption[] {
   }));
 }
 
+export function listReservationsFromSqlite(): ReservationRecord[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT raw_json FROM cached_reservations
+       ORDER BY id DESC`
+    )
+    .all<{ raw_json: string }>();
+
+  return rows.map((r) => JSON.parse(r.raw_json) as ReservationRecord);
+}
+
+export function saveReservationsToSqlite(rows: ReservationRecord[]): void {
+  const db = getDb();
+  const run = db.transaction(() => {
+    db.prepare("DELETE FROM cached_reservations").run();
+    const insertRes = db.prepare(`
+      INSERT INTO cached_reservations (
+        id, requester_id, status, reserved_date, raw_json
+      ) VALUES (?, ?, ?, ?, ?)
+    `);
+    let pendingCsr = 0;
+    for (const r of rows) {
+      if (r.status === "Pending CSR Review" || r.status === "Appealed") {
+        pendingCsr += 1;
+      }
+      insertRes.run(
+        r.id,
+        r.requester.id,
+        r.status,
+        r.reserved_date,
+        JSON.stringify(r)
+      );
+    }
+    setMeta(db, "pending_csr_reservations_count", pendingCsr);
+  });
+  run();
+}
+
 export function listBorrowingsFromSqlite(): BorrowingTransactionRecord[] {
   const rows = getDb()
     .prepare(
@@ -757,7 +795,13 @@ export function getLayoutSummaryFromSqlite(): {
       .get<{ cnt: number }>()?.cnt ?? 0;
 
   const pendingReservationsCount =
-    getMeta<number>("pending_csr_reservations_count") ?? 0;
+    db
+      .prepare(
+        "SELECT COUNT(*) as cnt FROM cached_reservations WHERE status IN ('Pending CSR Review', 'Appealed')"
+      )
+      .get<{ cnt: number }>()?.cnt ??
+    getMeta<number>("pending_csr_reservations_count") ??
+    0;
 
   const borrowings = listBorrowingsFromSqlite();
   const pendingReturnsCount = borrowings.filter(
@@ -1083,9 +1127,19 @@ export function enqueueCheckoutInSqlite(
     }
 
     if (input.reservation_id) {
-      db.prepare("DELETE FROM cached_reservations WHERE id = ?").run(
-        input.reservation_id
-      );
+      const existingRes = db
+        .prepare("SELECT raw_json FROM cached_reservations WHERE id = ?")
+        .get<{ raw_json: string }>(input.reservation_id);
+      if (existingRes) {
+        const parsedRes = JSON.parse(existingRes.raw_json) as ReservationRecord;
+        const fulfilledRes: ReservationRecord = {
+          ...parsedRes,
+          status: "Fulfilled",
+        };
+        db.prepare(
+          "UPDATE cached_reservations SET status = 'Fulfilled', raw_json = ? WHERE id = ?"
+        ).run(JSON.stringify(fulfilledRes), input.reservation_id);
+      }
     }
 
     if (input.borrower_id) {

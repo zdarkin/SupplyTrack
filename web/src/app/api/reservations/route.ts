@@ -10,6 +10,12 @@ import {
   users,
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
+import { remoteApiFetch } from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  listReservationsFromSqlite,
+  saveReservationsToSqlite,
+} from "@/lib/desktop-sqlite";
 import { formatShortDate } from "@/lib/format";
 import {
   createNotification,
@@ -24,6 +30,7 @@ import {
   getActiveAcademicTerm,
   getLocalTodayIso,
   listHydratedReservations,
+  type ReservationRecord,
 } from "@/lib/reservations";
 import {
   getFirstValidationMessage,
@@ -41,6 +48,32 @@ export async function GET() {
   }
 
   try {
+    if (isDesktopMode()) {
+      const remote = await remoteApiFetch("/api/reservations", {
+        timeoutMs: 4500,
+      });
+      if (remote.ok && remote.response.ok) {
+        const data = (await remote.response.json().catch(() => null)) as {
+          reservations?: ReservationRecord[];
+        } | null;
+        if (Array.isArray(data?.reservations)) {
+          saveReservationsToSqlite(data.reservations);
+          return NextResponse.json({
+            reservations: data.reservations,
+            counts: computeCsrReservationCounts(data.reservations),
+            offline: false,
+          });
+        }
+      }
+
+      const cached = listReservationsFromSqlite();
+      return NextResponse.json({
+        reservations: cached,
+        counts: computeCsrReservationCounts(cached),
+        offline: true,
+      });
+    }
+
     const rows = await listHydratedReservations({
       role: auth.user.role,
       userId: auth.user.id,
@@ -129,6 +162,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (isDesktopMode()) {
+    return NextResponse.json(
+      { error: "This desktop application is restricted to CSR Custodian use only." },
+      { status: 403 }
+    );
+  }
+
   const auth = await requireRole(["Nursing Student", "Clinical Instructor"]);
   if (auth.errorResponse) {
     return auth.errorResponse;

@@ -113,7 +113,7 @@ export function CounterLogbook({
     setLoading(true);
     setLoadError(null);
     try {
-      const response = await fetch("/api/admin/borrowings", {
+      const response = await fetch("/api/admin/borrowings?refresh=1", {
         cache: "no-store",
       });
       const data = (await response.json()) as {

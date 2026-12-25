@@ -46,7 +46,7 @@ class CheckoutError extends Error {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireRole(["CSR Custodian"]);
   if (auth.errorResponse) {
     return auth.errorResponse;
@@ -54,6 +54,15 @@ export async function GET() {
 
   try {
     if (isDesktopMode()) {
+      const { searchParams } = new URL(request.url);
+      if (
+        searchParams.get("refresh") === "1" &&
+        countPendingMutationsFromSqlite().queued === 0
+      ) {
+        await pullRemoteSnapshotIntoSqlite({ timeoutMs: 4500 }).catch(
+          () => undefined
+        );
+      }
       const borrowings = listBorrowingsFromSqlite();
       const metrics = getCounterMetricsFromSqlite(borrowings);
       const clearanceHolds = listClearanceHoldsFromSqlite(borrowings);

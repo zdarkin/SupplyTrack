@@ -58,4 +58,7 @@ contextBridge.exposeInMainWorld("supplyTrackDesktop", {
   },
   checkForUpdates: () => ipcRenderer.invoke("desktop:check-for-updates"),
   installUpdate: () => ipcRenderer.invoke("desktop:install-update"),
+  getPreferences: () => ipcRenderer.invoke("desktop:get-preferences"),
+  setMinimizeToTray: (enabled: boolean) =>
+    ipcRenderer.invoke("desktop:set-minimize-to-tray", enabled),
 });

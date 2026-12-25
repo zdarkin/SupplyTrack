@@ -4,9 +4,11 @@ import {
   dialog,
   ipcMain,
   Menu,
+  nativeImage,
   safeStorage,
   session,
   shell,
+  Tray,
 } from "electron";
 import { autoUpdater } from "electron-updater";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -21,7 +23,15 @@ const DEFAULT_REMOTE_API_BASE_URL =
 const SESSION_COOKIE_NAME = "supplytrack_session";
 const PROBE_INTERVAL_MS = 15_000;
 const PROBE_TIMEOUT_MS = 3_000;
+const SNAPSHOT_REFRESH_INTERVAL_MS = 60_000;
+const FOCUS_SNAPSHOT_MIN_AGE_MS = 30_000;
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
+
+interface DesktopConfigFile {
+  remoteApiBaseUrl?: string;
+  minimizeToTray?: boolean;
+  hasShownTrayHint?: boolean;
+}
 
 interface DesktopStatus {
   isDesktop: true;
@@ -54,6 +64,8 @@ const appDataRoot = path.join(app.getPath("appData"), "SupplyTrack");
 app.setPath("userData", appDataRoot);
 
 let mainWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
 let nextServerProc: ChildProcess | null = null;
 let bridgeServer: http.Server | null = null;
 let probeTimer: NodeJS.Timeout | null = null;
@@ -66,7 +78,10 @@ const bridgeToken = crypto.randomBytes(32).toString("hex");
 let remoteApiBaseUrl = DEFAULT_REMOTE_API_BASE_URL;
 let cachedRemoteCookie: string | null = null;
 let hasDoneInitialOnlineSnapshot = false;
+let lastSnapshotPullMs = 0;
 let probeInFlight = false;
+let minimizeToTray = true;
+let hasShownTrayHint = false;
 
 const statusState: DesktopStatus = {
   isDesktop: true,
@@ -145,6 +160,34 @@ function getOrCreateLocalSessionSecret(): string {
   return generated;
 }
 
+function readDesktopConfig(): DesktopConfigFile {
+  const configPath = getSecretPath("config.json");
+  if (!fs.existsSync(configPath)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(configPath, "utf8")) as DesktopConfigFile;
+  } catch {
+    return {};
+  }
+}
+
+function saveDesktopConfig(patch: Partial<DesktopConfigFile>): void {
+  const configPath = getSecretPath("config.json");
+  const current = readDesktopConfig();
+  const next: DesktopConfigFile = { ...current, ...patch };
+  try {
+    fs.writeFileSync(configPath, JSON.stringify(next, null, 2), "utf8");
+  } catch {
+    // Ignore config write failures
+  }
+}
+
+function loadDesktopPreferences(): void {
+  const cfg = readDesktopConfig();
+  minimizeToTray =
+    typeof cfg.minimizeToTray === "boolean" ? cfg.minimizeToTray : true;
+  hasShownTrayHint = Boolean(cfg.hasShownTrayHint);
+}
+
 function resolveRemoteApiBaseUrl(): string {
   const envOverride =
     process.env.REMOTE_API_BASE_URL?.trim() ||
@@ -153,18 +196,9 @@ function resolveRemoteApiBaseUrl(): string {
     return envOverride.replace(/\/+$/, "");
   }
 
-  const configPath = getSecretPath("config.json");
-  if (fs.existsSync(configPath)) {
-    try {
-      const cfg = JSON.parse(fs.readFileSync(configPath, "utf8")) as {
-        remoteApiBaseUrl?: string;
-      };
-      if (cfg.remoteApiBaseUrl && /^https?:\/\//i.test(cfg.remoteApiBaseUrl)) {
-        return cfg.remoteApiBaseUrl.trim().replace(/\/+$/, "");
-      }
-    } catch {
-      // Ignore malformed config.json
-    }
+  const cfg = readDesktopConfig();
+  if (cfg.remoteApiBaseUrl && /^https?:\/\//i.test(cfg.remoteApiBaseUrl)) {
+    return cfg.remoteApiBaseUrl.trim().replace(/\/+$/, "");
   }
 
   return DEFAULT_REMOTE_API_BASE_URL;
@@ -191,6 +225,7 @@ function broadcastStatus(): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("desktop:status", { ...statusState });
   }
+  updateTrayTooltip();
 }
 
 function broadcastUpdateState(): void {
@@ -403,15 +438,24 @@ async function probeRemoteAndAutoSync(forceSnapshot = false): Promise<void> {
       statusState.requiresReauth = false;
       broadcastStatus();
 
+      const nowMs = Date.now();
+      const periodicRefreshDue =
+        statusState.pendingCount === 0 &&
+        nowMs - lastSnapshotPullMs >= SNAPSHOT_REFRESH_INTERVAL_MS;
       const shouldPull =
-        forceSnapshot || !hasDoneInitialOnlineSnapshot || statusState.pendingCount > 0;
+        forceSnapshot ||
+        !hasDoneInitialOnlineSnapshot ||
+        statusState.pendingCount > 0 ||
+        periodicRefreshDue;
       if (shouldPull) {
         const result = await callNextSyncCycle({
           mode: "sync",
-          pullSnapshotEvenIfEmpty: forceSnapshot || !hasDoneInitialOnlineSnapshot,
+          pullSnapshotEvenIfEmpty:
+            forceSnapshot || !hasDoneInitialOnlineSnapshot || periodicRefreshDue,
         });
         if (result.ok) {
           hasDoneInitialOnlineSnapshot = true;
+          lastSnapshotPullMs = Date.now();
         }
       }
       return;
@@ -688,6 +732,128 @@ function stopChildServer(): void {
   }
 }
 
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createMainWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function updateTrayTooltip(): void {
+  if (!tray || tray.isDestroyed()) return;
+  let tooltip = "SupplyTrack CSR Workstation";
+  if (!statusState.isOnline) {
+    tooltip =
+      statusState.pendingCount > 0
+        ? `SupplyTrack CSR Workstation (Offline · ${statusState.pendingCount} waiting)`
+        : "SupplyTrack CSR Workstation (Offline)";
+  } else if (statusState.isSyncing) {
+    tooltip = "SupplyTrack CSR Workstation (Syncing...)";
+  } else if (statusState.pendingCount > 0) {
+    tooltip = `SupplyTrack CSR Workstation (${statusState.pendingCount} waiting to sync)`;
+  }
+  tray.setToolTip(tooltip);
+}
+
+function rebuildTrayContextMenu(): void {
+  if (!tray || tray.isDestroyed()) return;
+  const menu = Menu.buildFromTemplate([
+    {
+      label: "Open SupplyTrack",
+      click: () => {
+        showMainWindow();
+      },
+    },
+    {
+      label: "Sync Now",
+      click: () => {
+        void probeRemoteAndAutoSync(true);
+      },
+    },
+    {
+      label: "Check for Updates",
+      enabled: app.isPackaged,
+      click: () => {
+        showMainWindow();
+        void checkForAppUpdates();
+      },
+    },
+    { type: "separator" },
+    {
+      label: "Close to System Tray",
+      type: "checkbox",
+      checked: minimizeToTray,
+      click: (menuItem) => {
+        minimizeToTray = Boolean(menuItem.checked);
+        saveDesktopConfig({ minimizeToTray });
+        rebuildTrayContextMenu();
+      },
+    },
+    { type: "separator" },
+    {
+      label: "Quit SupplyTrack",
+      click: () => {
+        isQuitting = true;
+        stopChildServer();
+        app.quit();
+      },
+    },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function createSystemTray(): void {
+  if (tray && !tray.isDestroyed()) return;
+
+  const icoCandidates = app.isPackaged
+    ? [
+        path.join(process.resourcesPath, "icon.ico"),
+        path.join(
+          process.resourcesPath,
+          "standalone",
+          "public",
+          "brand",
+          "htu-seal-512.png"
+        ),
+      ]
+    : [
+        path.resolve(__dirname, "..", "build", "icon.ico"),
+        path.resolve(
+          __dirname,
+          "..",
+          "..",
+          "web",
+          "public",
+          "brand",
+          "htu-seal-512.png"
+        ),
+      ];
+
+  const iconPath = icoCandidates.find((p) => fs.existsSync(p));
+  let trayImage = iconPath
+    ? nativeImage.createFromPath(iconPath)
+    : nativeImage.createEmpty();
+  if (iconPath?.endsWith(".png") && !trayImage.isEmpty()) {
+    trayImage = trayImage.resize({ width: 16, height: 16 });
+  }
+
+  tray = new Tray(trayImage);
+  updateTrayTooltip();
+  rebuildTrayContextMenu();
+
+  tray.on("click", () => {
+    showMainWindow();
+  });
+  tray.on("double-click", () => {
+    showMainWindow();
+  });
+}
+
 function createMainWindow(): void {
   const iconCandidate = app.isPackaged
     ? path.join(process.resourcesPath, "standalone", "public", "brand", "htu-seal-512.png")
@@ -720,7 +886,29 @@ function createMainWindow(): void {
   });
 
   mainWindow.on("focus", () => {
-    void probeRemoteAndAutoSync(false);
+    const stale = Date.now() - lastSnapshotPullMs >= FOCUS_SNAPSHOT_MIN_AGE_MS;
+    void probeRemoteAndAutoSync(stale);
+  });
+
+  mainWindow.on("close", (event) => {
+    if (!isQuitting && minimizeToTray) {
+      event.preventDefault();
+      mainWindow?.hide();
+      if (!hasShownTrayHint && tray && !tray.isDestroyed()) {
+        hasShownTrayHint = true;
+        saveDesktopConfig({ hasShownTrayHint: true });
+        try {
+          tray.displayBalloon({
+            title: "SupplyTrack is still running",
+            content:
+              "SupplyTrack has been minimized to the system tray. Click the tray icon to reopen or right-click to quit.",
+            iconType: "info",
+          });
+        } catch {
+          // Ignore on platforms where displayBalloon is unsupported
+        }
+      }
+    }
   });
 
   mainWindow.on("closed", () => {
@@ -791,6 +979,7 @@ function registerIpcHandlers(): void {
     if (!app.isPackaged || updateState.status !== "downloaded") {
       return { ok: false };
     }
+    isQuitting = true;
     // Stop bundled standalone server before NSIS replaces resources/standalone
     stopChildServer();
     setImmediate(() => {
@@ -798,6 +987,20 @@ function registerIpcHandlers(): void {
     });
     return { ok: true };
   });
+
+  ipcMain.handle("desktop:get-preferences", () => {
+    return { minimizeToTray };
+  });
+
+  ipcMain.handle(
+    "desktop:set-minimize-to-tray",
+    (_event, enabled: boolean) => {
+      minimizeToTray = Boolean(enabled);
+      saveDesktopConfig({ minimizeToTray });
+      rebuildTrayContextMenu();
+      return { minimizeToTray };
+    }
+  );
 }
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -805,14 +1008,12 @@ if (!gotSingleInstanceLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-    }
+    showMainWindow();
   });
 
   app.whenReady().then(async () => {
     try {
+      loadDesktopPreferences();
       remoteApiBaseUrl = resolveRemoteApiBaseUrl();
       cachedRemoteCookie = readEncryptedSecret("remote-session.enc");
       bridgeUrl = await startLocalBridgeServer();
@@ -821,6 +1022,7 @@ if (!gotSingleInstanceLock) {
       configurePermissions();
       registerIpcHandlers();
       configureAutoUpdater();
+      createSystemTray();
       createMainWindow();
 
       void probeRemoteAndAutoSync(false);
@@ -850,11 +1052,14 @@ if (!gotSingleInstanceLock) {
   });
 
   app.on("before-quit", () => {
+    isQuitting = true;
     stopChildServer();
   });
 
   app.on("window-all-closed", () => {
-    stopChildServer();
-    app.quit();
+    if (isQuitting || !minimizeToTray) {
+      stopChildServer();
+      app.quit();
+    }
   });
 }

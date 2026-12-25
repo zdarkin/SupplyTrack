@@ -13,7 +13,7 @@ const AUTH_ENTRY_ROUTES = new Set([
   "/reset-password",
 ]);
 
-function isDesktopLocalApiRoute(pathname: string): boolean {
+function isDesktopLocalApiRoute(pathname: string, method: string): boolean {
   if (
     pathname === "/api/auth/login" ||
     pathname === "/api/auth/logout" ||
@@ -27,10 +27,45 @@ function isDesktopLocalApiRoute(pathname: string): boolean {
   ) {
     return true;
   }
+  if (pathname === "/api/reservations" && method === "GET") {
+    return true;
+  }
   if (/^\/api\/admin\/borrowings\/-?\d+\/return$/.test(pathname)) {
     return true;
   }
   return false;
+}
+
+function isDesktopBlockedApiRoute(pathname: string, method: string): boolean {
+  if (
+    pathname === "/api/auth/signup" ||
+    pathname === "/api/borrowings/my" ||
+    pathname === "/api/catalog" ||
+    pathname === "/api/push" ||
+    pathname.startsWith("/api/push/") ||
+    pathname === "/api/cron" ||
+    pathname.startsWith("/api/cron/")
+  ) {
+    return true;
+  }
+  if (pathname === "/api/reservations" && method === "POST") {
+    return true;
+  }
+  if (/^\/api\/reservations\/\d+\/(ci-review|appeal)$/.test(pathname)) {
+    return true;
+  }
+  return false;
+}
+
+function isDesktopBlockedPageRoute(pathname: string): boolean {
+  return (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/student" ||
+    pathname.startsWith("/student/") ||
+    pathname === "/ci" ||
+    pathname.startsWith("/ci/")
+  );
 }
 
 async function proxyDesktopApiRequest(
@@ -102,10 +137,24 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
 
-  // Desktop root always lands on CSR workstation
-  if (isDesktop && pathname === "/") {
+  // Desktop root and non-custodian portals always redirect to CSR workstation
+  if (isDesktop && (pathname === "/" || isDesktopBlockedPageRoute(pathname))) {
     return NextResponse.redirect(
-      new URL(session?.role === "CSR Custodian" ? "/admin" : "/admin/login", request.url)
+      new URL(
+        session?.role === "CSR Custodian" ? "/admin" : "/admin/login",
+        request.url
+      )
+    );
+  }
+
+  // Block Student/CI-only APIs in Electron desktop mode
+  if (isDesktop && isDesktopBlockedApiRoute(pathname, request.method)) {
+    return NextResponse.json(
+      {
+        error:
+          "This desktop application is restricted to CSR Custodian use only.",
+      },
+      { status: 403 }
     );
   }
 
@@ -123,14 +172,18 @@ export async function middleware(request: NextRequest) {
         { status: 403 }
       );
     }
-    if (isDesktop && !isDesktopLocalApiRoute(pathname)) {
+    if (isDesktop && !isDesktopLocalApiRoute(pathname, request.method)) {
       return proxyDesktopApiRequest(request);
     }
     return NextResponse.next();
   }
 
-  // Proxy other non-local API routes in Electron desktop mode (e.g., /api/reservations, /api/notifications, /api/account/settings)
-  if (isDesktop && pathname.startsWith("/api/") && !isDesktopLocalApiRoute(pathname)) {
+  // Proxy other non-local API routes in Electron desktop mode (e.g., /api/reservations/[id]/csr-review, /api/notifications, /api/account/settings)
+  if (
+    isDesktop &&
+    pathname.startsWith("/api/") &&
+    !isDesktopLocalApiRoute(pathname, request.method)
+  ) {
     return proxyDesktopApiRequest(request);
   }
 

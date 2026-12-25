@@ -358,7 +358,7 @@ function AdminShellInner({
 
         <div className="flex-1 space-y-4 p-4 sm:p-6 print:p-0">
           <DesktopUpdateBanner />
-          <PushPermissionPrompt />
+          {!isDesktop ? <PushPermissionPrompt /> : null}
           <NewReservationPopup />
           {children}
         </div>

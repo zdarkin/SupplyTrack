@@ -36,7 +36,25 @@ function computeDefaultDueLocal(): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-export default async function AdminCheckoutPage() {
+interface AdminCheckoutPageProps {
+  searchParams?: {
+    reservation?: string;
+  };
+}
+
+export default async function AdminCheckoutPage({
+  searchParams,
+}: AdminCheckoutPageProps) {
+  const parsedReservationId = searchParams?.reservation
+    ? Number(searchParams.reservation)
+    : null;
+  const initialReservationId =
+    parsedReservationId &&
+    Number.isInteger(parsedReservationId) &&
+    parsedReservationId > 0
+      ? parsedReservationId
+      : null;
+
   if (isDesktopMode()) {
     const inventory = listInventoryFromSqlite();
     const procedures: CheckoutProcedureOption[] = listProceduresFromSqlite().map(
@@ -56,6 +74,7 @@ export default async function AdminCheckoutPage() {
         procedures={procedures}
         initialWalkIns={walkIns}
         defaultDueLocal={computeDefaultDueLocal()}
+        initialReservationId={initialReservationId}
       />
     );
   }
@@ -103,6 +122,7 @@ export default async function AdminCheckoutPage() {
       procedures={procedures}
       initialWalkIns={walkIns}
       defaultDueLocal={computeDefaultDueLocal()}
+      initialReservationId={initialReservationId}
     />
   );
 }
