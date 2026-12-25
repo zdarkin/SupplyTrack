@@ -22,6 +22,21 @@ export interface DesktopSyncResult {
   error?: string;
 }
 
+export interface DesktopUpdateState {
+  status:
+    | "idle"
+    | "checking"
+    | "available"
+    | "downloading"
+    | "downloaded"
+    | "up-to-date"
+    | "error";
+  currentVersion: string;
+  availableVersion: string | null;
+  progressPercent: number | null;
+  errorMessage: string | null;
+}
+
 export interface SupplyTrackDesktopBridge {
   isDesktop: true;
   getStatus: () => Promise<DesktopStatus>;
@@ -29,6 +44,10 @@ export interface SupplyTrackDesktopBridge {
   triggerSync: () => Promise<DesktopSyncResult>;
   refreshSnapshot: () => Promise<{ ok: boolean; error?: string }>;
   notifyBrowserOnline: () => void;
+  getUpdateState?: () => Promise<DesktopUpdateState>;
+  onUpdateChange?: (cb: (state: DesktopUpdateState) => void) => () => void;
+  checkForUpdates?: () => Promise<DesktopUpdateState>;
+  installUpdate?: () => Promise<{ ok: boolean }>;
 }
 
 declare global {

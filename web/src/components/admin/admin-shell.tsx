@@ -28,6 +28,7 @@ import { HtuSeal } from "@/components/brand/seals";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PushPermissionPrompt } from "@/components/pwa/push-permission-prompt";
 import { NewReservationPopup } from "@/components/admin/new-reservation-popup";
+import { DesktopUpdateBanner } from "@/components/admin/desktop-update-banner";
 import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
@@ -356,6 +357,7 @@ function AdminShellInner({
         </header>
 
         <div className="flex-1 space-y-4 p-4 sm:p-6 print:p-0">
+          <DesktopUpdateBanner />
           <PushPermissionPrompt />
           <NewReservationPopup />
           {children}

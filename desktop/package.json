@@ -13,7 +13,8 @@
     "dist:win": "npm run build:main && npm run rebuild:native && npm run prepare:standalone && electron-builder --win nsis --config electron-builder.yml"
   },
   "dependencies": {
-    "better-sqlite3": "^11.9.1"
+    "better-sqlite3": "^11.9.1",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

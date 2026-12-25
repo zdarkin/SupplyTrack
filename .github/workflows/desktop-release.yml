@@ -1,0 +1,92 @@
+name: Build and Release CSR Desktop App
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (e.g. 1.0.1). Leave blank to use desktop/package.json."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+
+      - name: Determine release version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $tag = "${{ github.ref_name }}"
+            $ver = $tag.TrimStart("v")
+          } elseif ("${{ inputs.version }}" -ne "") {
+            $ver = "${{ inputs.version }}".TrimStart("v")
+            $tag = "v$ver"
+          } else {
+            $pkg = Get-Content "desktop/package.json" -Raw | ConvertFrom-Json
+            $ver = $pkg.version
+            $tag = "v$ver"
+          }
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Building SupplyTrack CSR Desktop $tag ($ver)"
+
+      - name: Sync desktop package version
+        shell: pwsh
+        run: |
+          npm --prefix desktop version "${{ steps.meta.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Install web dependencies
+        run: npm --prefix web ci
+
+      - name: Install desktop dependencies
+        shell: pwsh
+        run: |
+          npm --prefix desktop ci --ignore-scripts
+          node desktop/node_modules/electron/install.js
+          node desktop/node_modules/esbuild/install.js
+
+      - name: Typecheck desktop
+        run: npm --prefix desktop run typecheck
+
+      - name: Build Windows NSIS installer and updater metadata
+        run: npm --prefix desktop exec -- electron-builder --version; npm --prefix desktop run dist:win -- --publish never
+
+      - name: Verify installer outputs
+        shell: pwsh
+        run: |
+          Get-ChildItem desktop/release | Select-Object Name, Length
+          foreach ($f in @("SupplyTrack-CSR-Setup.exe", "SupplyTrack-CSR-Setup.exe.blockmap", "latest.yml")) {
+            if (-not (Test-Path "desktop/release/$f")) {
+              throw "Missing required release artifact: desktop/release/$f"
+            }
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: SupplyTrack CSR Workstation ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            desktop/release/SupplyTrack-CSR-Setup.exe
+            desktop/release/SupplyTrack-CSR-Setup.exe.blockmap
+            desktop/release/latest.yml

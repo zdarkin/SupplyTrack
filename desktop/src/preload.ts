@@ -11,6 +11,21 @@ interface DesktopStatus {
   lastCheckedAt: string | null;
 }
 
+interface DesktopUpdateState {
+  status:
+    | "idle"
+    | "checking"
+    | "available"
+    | "downloading"
+    | "downloaded"
+    | "up-to-date"
+    | "error";
+  currentVersion: string;
+  availableVersion: string | null;
+  progressPercent: number | null;
+  errorMessage: string | null;
+}
+
 contextBridge.exposeInMainWorld("supplyTrackDesktop", {
   isDesktop: true as const,
   getStatus: () => ipcRenderer.invoke("desktop:get-status"),
@@ -28,4 +43,19 @@ contextBridge.exposeInMainWorld("supplyTrackDesktop", {
   notifyBrowserOnline: () => {
     ipcRenderer.send("desktop:browser-online");
   },
+  getUpdateState: () => ipcRenderer.invoke("desktop:get-update-state"),
+  onUpdateChange: (cb: (state: DesktopUpdateState) => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      state: DesktopUpdateState
+    ) => {
+      cb(state);
+    };
+    ipcRenderer.on("desktop:update", listener);
+    return () => {
+      ipcRenderer.removeListener("desktop:update", listener);
+    };
+  },
+  checkForUpdates: () => ipcRenderer.invoke("desktop:check-for-updates"),
+  installUpdate: () => ipcRenderer.invoke("desktop:install-update"),
 });

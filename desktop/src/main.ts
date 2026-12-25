@@ -8,6 +8,7 @@ import {
   session,
   shell,
 } from "electron";
+import { autoUpdater } from "electron-updater";
 import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -20,6 +21,7 @@ const DEFAULT_REMOTE_API_BASE_URL =
 const SESSION_COOKIE_NAME = "supplytrack_session";
 const PROBE_INTERVAL_MS = 15_000;
 const PROBE_TIMEOUT_MS = 3_000;
+const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
 interface DesktopStatus {
   isDesktop: true;
@@ -32,6 +34,21 @@ interface DesktopStatus {
   lastCheckedAt: string | null;
 }
 
+interface DesktopUpdateState {
+  status:
+    | "idle"
+    | "checking"
+    | "available"
+    | "downloading"
+    | "downloaded"
+    | "up-to-date"
+    | "error";
+  currentVersion: string;
+  availableVersion: string | null;
+  progressPercent: number | null;
+  errorMessage: string | null;
+}
+
 // Keep all persisted desktop files cleanly in %APPDATA%\SupplyTrack
 const appDataRoot = path.join(app.getPath("appData"), "SupplyTrack");
 app.setPath("userData", appDataRoot);
@@ -40,6 +57,8 @@ let mainWindow: BrowserWindow | null = null;
 let nextServerProc: ChildProcess | null = null;
 let bridgeServer: http.Server | null = null;
 let probeTimer: NodeJS.Timeout | null = null;
+let updateTimer: NodeJS.Timeout | null = null;
+let updateCheckInFlight = false;
 
 let nextOrigin = "";
 let bridgeUrl = "";
@@ -58,6 +77,14 @@ const statusState: DesktopStatus = {
   conflictCount: 0,
   lastSyncedAt: null,
   lastCheckedAt: null,
+};
+
+const updateState: DesktopUpdateState = {
+  status: "idle",
+  currentVersion: app.getVersion(),
+  availableVersion: null,
+  progressPercent: null,
+  errorMessage: null,
 };
 
 function ensureDir(dirPath: string): void {
@@ -164,6 +191,84 @@ function broadcastStatus(): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("desktop:status", { ...statusState });
   }
+}
+
+function broadcastUpdateState(): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("desktop:update", { ...updateState });
+  }
+}
+
+function configureAutoUpdater(): void {
+  if (!app.isPackaged) {
+    return;
+  }
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("checking-for-update", () => {
+    updateState.status = "checking";
+    updateState.errorMessage = null;
+    broadcastUpdateState();
+  });
+
+  autoUpdater.on("update-available", (info) => {
+    updateState.status = "available";
+    updateState.availableVersion = info.version;
+    updateState.progressPercent = 0;
+    updateState.errorMessage = null;
+    broadcastUpdateState();
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    updateState.status = "downloading";
+    updateState.progressPercent = Math.max(
+      0,
+      Math.min(100, Math.round(progress.percent))
+    );
+    broadcastUpdateState();
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    updateState.status = "downloaded";
+    updateState.availableVersion = info.version;
+    updateState.progressPercent = 100;
+    updateState.errorMessage = null;
+    broadcastUpdateState();
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    updateState.status = "up-to-date";
+    updateState.availableVersion = null;
+    updateState.progressPercent = null;
+    updateState.errorMessage = null;
+    broadcastUpdateState();
+  });
+
+  autoUpdater.on("error", (err) => {
+    updateState.status = "error";
+    updateState.errorMessage = err?.message || "Could not check for updates.";
+    broadcastUpdateState();
+  });
+}
+
+async function checkForAppUpdates(): Promise<DesktopUpdateState> {
+  if (!app.isPackaged || updateCheckInFlight) {
+    return { ...updateState };
+  }
+  updateCheckInFlight = true;
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (err) {
+    updateState.status = "error";
+    updateState.errorMessage =
+      err instanceof Error ? err.message : "Could not check for updates.";
+    broadcastUpdateState();
+  } finally {
+    updateCheckInFlight = false;
+  }
+  return { ...updateState };
 }
 
 async function refreshHealthCounts(): Promise<void> {
@@ -561,6 +666,10 @@ function stopChildServer(): void {
     clearInterval(probeTimer);
     probeTimer = null;
   }
+  if (updateTimer) {
+    clearInterval(updateTimer);
+    updateTimer = null;
+  }
   if (nextServerProc && !nextServerProc.killed) {
     try {
       nextServerProc.kill();
@@ -669,6 +778,26 @@ function registerIpcHandlers(): void {
   ipcMain.on("desktop:browser-online", () => {
     void probeRemoteAndAutoSync(false);
   });
+
+  ipcMain.handle("desktop:get-update-state", () => {
+    return { ...updateState };
+  });
+
+  ipcMain.handle("desktop:check-for-updates", async () => {
+    return checkForAppUpdates();
+  });
+
+  ipcMain.handle("desktop:install-update", () => {
+    if (!app.isPackaged || updateState.status !== "downloaded") {
+      return { ok: false };
+    }
+    // Stop bundled standalone server before NSIS replaces resources/standalone
+    stopChildServer();
+    setImmediate(() => {
+      autoUpdater.quitAndInstall(false, true);
+    });
+    return { ok: true };
+  });
 }
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -691,12 +820,22 @@ if (!gotSingleInstanceLock) {
 
       configurePermissions();
       registerIpcHandlers();
+      configureAutoUpdater();
       createMainWindow();
 
       void probeRemoteAndAutoSync(false);
       probeTimer = setInterval(() => {
         void probeRemoteAndAutoSync(false);
       }, PROBE_INTERVAL_MS);
+
+      if (app.isPackaged) {
+        setTimeout(() => {
+          void checkForAppUpdates();
+        }, 5_000);
+        updateTimer = setInterval(() => {
+          void checkForAppUpdates();
+        }, UPDATE_CHECK_INTERVAL_MS);
+      }
     } catch (error) {
       console.error("Failed to launch SupplyTrack Desktop:", error);
       dialog.showErrorBox(
