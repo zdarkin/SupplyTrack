@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { isDesktopClient } from "@/lib/desktop-mode";
 
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
+    if (isDesktopClient()) {
+      return;
+    }
     if (
       typeof window !== "undefined" &&
       "serviceWorker" in window.navigator

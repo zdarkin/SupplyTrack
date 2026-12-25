@@ -1,4 +1,14 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const isElectronBuild = process.env.ELECTRON_BUILD === "1";
+
+const nextConfig = isElectronBuild
+  ? {
+      output: "standalone",
+      images: { unoptimized: true },
+      experimental: {
+        serverComponentsExternalPackages: ["better-sqlite3"],
+      },
+    }
+  : {};
 
 export default nextConfig;

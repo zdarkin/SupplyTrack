@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { UserFacingError, getSafeErrorMessage } from "@/lib/format";
+import { isDesktopClient } from "@/lib/desktop-mode";
 import type { NotificationItemDto } from "@/lib/notifications";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,14 @@ export function NotificationBell({
   const loadNotifications = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       return;
+    }
+    if (isDesktopClient() && window.supplyTrackDesktop) {
+      const status = await window.supplyTrackDesktop
+        .getStatus()
+        .catch(() => null);
+      if (status && !status.isOnline) {
+        return;
+      }
     }
     setLoading(true);
     setError(null);

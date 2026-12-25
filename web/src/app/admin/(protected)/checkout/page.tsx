@@ -6,6 +6,12 @@ import {
   procedureEquipment,
 } from "@/db";
 import { listWalkInBorrowers } from "@/lib/borrowings";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  listInventoryFromSqlite,
+  listProceduresFromSqlite,
+  listWalkInsFromSqlite,
+} from "@/lib/desktop-sqlite";
 import {
   CounterCheckout,
   type CheckoutProcedureOption,
@@ -31,6 +37,29 @@ function computeDefaultDueLocal(): string {
 }
 
 export default async function AdminCheckoutPage() {
+  if (isDesktopMode()) {
+    const inventory = listInventoryFromSqlite();
+    const procedures: CheckoutProcedureOption[] = listProceduresFromSqlite().map(
+      (p) => ({
+        id: p.id,
+        procedure_name: p.procedure_name,
+        target_year_level: p.target_year_level,
+        target_trimester: p.target_trimester,
+        equipment: p.equipment,
+      })
+    );
+    const walkIns = listWalkInsFromSqlite();
+
+    return (
+      <CounterCheckout
+        initialInventory={inventory}
+        procedures={procedures}
+        initialWalkIns={walkIns}
+        defaultDueLocal={computeDefaultDueLocal()}
+      />
+    );
+  }
+
   const [inventory, procRows, procEqRows, walkIns] = await Promise.all([
     db
       .select()

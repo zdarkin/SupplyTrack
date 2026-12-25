@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { db, roles, users } from "@/db";
 import { requirePageRole } from "@/lib/auth/server";
 import { getRoleHomePath } from "@/lib/auth/session";
+import { remoteApiFetch } from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
 import { SettingsWorkspace } from "@/components/settings/settings-workspace";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,51 @@ export default async function SettingsPage() {
     "Clinical Instructor",
     "Nursing Student",
   ]);
+
+  if (isDesktopMode()) {
+    const remote = await remoteApiFetch("/api/account/settings", {
+      timeoutMs: 3500,
+    });
+    if (remote.ok && remote.response.ok) {
+      const data = (await remote.response.json().catch(() => null)) as {
+        profile?: {
+          id: number;
+          role: "CSR Custodian" | "Clinical Instructor" | "Nursing Student";
+          id_number: string;
+          full_name: string;
+          email: string;
+          year_level: number | null;
+          department: string | null;
+          status: "Active" | "Clearance Freeze" | "Inactive";
+          theme_preference: "classic" | "dark" | "modern";
+          push_notifications_enabled: boolean;
+          email_notifications_enabled: boolean;
+          permissions_summary: string;
+        };
+      } | null;
+      if (data?.profile) {
+        return (
+          <SettingsWorkspace
+            initialProfile={data.profile}
+            backHref={getRoleHomePath(data.profile.role)}
+          />
+        );
+      }
+    }
+
+    return (
+      <SettingsWorkspace
+        initialProfile={{
+          ...authUser,
+          theme_preference: "classic",
+          push_notifications_enabled: false,
+          email_notifications_enabled: true,
+          permissions_summary: getPermissionsSummary(authUser.role),
+        }}
+        backHref={getRoleHomePath(authUser.role)}
+      />
+    );
+  }
 
   const [row] = await db
     .select({

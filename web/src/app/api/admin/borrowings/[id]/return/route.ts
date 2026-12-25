@@ -10,6 +10,17 @@ import {
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { formatBorrowingCode, listHydratedBorrowings } from "@/lib/borrowings";
+import {
+  notifyDesktopQueueUpdated,
+  remoteApiFetch,
+} from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  DesktopSqliteError,
+  countPendingMutationsFromSqlite,
+  enqueueReturnInSqlite,
+} from "@/lib/desktop-sqlite";
+import { pullRemoteSnapshotIntoSqlite } from "@/lib/desktop-sync";
 import { createNotification } from "@/lib/notifications";
 import {
   getFirstValidationMessage,
@@ -35,7 +46,11 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const borrowingId = Number(context.params.id);
-  if (!Number.isInteger(borrowingId) || borrowingId <= 0) {
+  if (
+    !Number.isInteger(borrowingId) ||
+    borrowingId === 0 ||
+    (!isDesktopMode() && borrowingId < 0)
+  ) {
     return NextResponse.json(
       { error: "Invalid borrowing transaction ID." },
       { status: 400 }
@@ -59,6 +74,93 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const input = parsed.data;
+
+    if (isDesktopMode()) {
+      if (borrowingId < 0) {
+        return NextResponse.json(
+          {
+            error:
+              "This checkout was recorded offline and has not synced yet. Connect to the internet to sync before recording its return.",
+          },
+          { status: 409 }
+        );
+      }
+
+      const pending = countPendingMutationsFromSqlite();
+      const returnPayload = {
+        items: input.items.map((item) => ({
+          borrowing_item_id: item.borrowing_item_id,
+          return_condition: item.return_condition,
+          damaged_quantity: item.damaged_quantity,
+          condition_notes: item.condition_notes ?? null,
+        })),
+        flag_overdue_freeze: input.flag_overdue_freeze,
+      };
+
+      if (pending.queued === 0) {
+        const remote = await remoteApiFetch(
+          `/api/admin/borrowings/${borrowingId}/return`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(returnPayload),
+            timeoutMs: 4000,
+          }
+        );
+
+        if (remote.ok) {
+          const remoteData = (await remote.response
+            .json()
+            .catch(() => null)) as {
+            borrowing?: unknown;
+            freezeApplied?: boolean;
+            restockedTotal?: number;
+            error?: string;
+          } | null;
+
+          if (remote.response.ok && remoteData?.borrowing) {
+            void pullRemoteSnapshotIntoSqlite().catch(() => undefined);
+            return NextResponse.json({
+              borrowing: remoteData.borrowing,
+              freezeApplied: remoteData.freezeApplied ?? false,
+              restockedTotal: remoteData.restockedTotal ?? 0,
+              queuedOffline: false,
+            });
+          }
+
+          if (
+            remote.response.status >= 400 &&
+            remote.response.status < 500 &&
+            remote.response.status !== 401
+          ) {
+            return NextResponse.json(
+              {
+                error:
+                  remoteData?.error ?? "Unable to record return inspection.",
+              },
+              { status: remote.response.status }
+            );
+          }
+        }
+      }
+
+      try {
+        const queued = enqueueReturnInSqlite(borrowingId, returnPayload);
+        void notifyDesktopQueueUpdated();
+        return NextResponse.json({
+          borrowing: queued.borrowing,
+          freezeApplied: queued.freezeApplied,
+          restockedTotal: queued.restockedTotal,
+          queuedOffline: true,
+        });
+      } catch (err) {
+        if (err instanceof DesktopSqliteError) {
+          return NextResponse.json({ error: err.message }, { status: err.status });
+        }
+        throw err;
+      }
+    }
+
     const inspectionMap = new Map(
       input.items.map((item) => [item.borrowing_item_id, item])
     );

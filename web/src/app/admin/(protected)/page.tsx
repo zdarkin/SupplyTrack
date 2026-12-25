@@ -5,11 +5,39 @@ import {
   listClearanceHoldRecords,
   listHydratedBorrowings,
 } from "@/lib/borrowings";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  getCounterMetricsFromSqlite,
+  getLayoutSummaryFromSqlite,
+  listBorrowingsFromSqlite,
+  listClearanceHoldsFromSqlite,
+} from "@/lib/desktop-sqlite";
 import { CounterLogbook } from "@/components/admin/counter-logbook";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCounterOverviewPage() {
+  if (isDesktopMode()) {
+    const borrowings = listBorrowingsFromSqlite();
+    const metrics = getCounterMetricsFromSqlite(borrowings);
+    const clearanceHolds = listClearanceHoldsFromSqlite(borrowings);
+    const layoutSummary = getLayoutSummaryFromSqlite();
+    const activeTermLabel = layoutSummary.activeTerm
+      ? `AY ${layoutSummary.activeTerm.school_year} · Trimester ${layoutSummary.activeTerm.trimester}`
+      : null;
+
+    return (
+      <CounterLogbook
+        initialBorrowings={borrowings}
+        initialMetrics={metrics}
+        initialClearanceHolds={clearanceHolds}
+        lowStockCount={layoutSummary.lowStockCount}
+        pendingReservationsCount={layoutSummary.pendingReservationsCount}
+        activeTermLabel={activeTermLabel}
+      />
+    );
+  }
+
   const borrowings = await listHydratedBorrowings();
   const [
     metrics,

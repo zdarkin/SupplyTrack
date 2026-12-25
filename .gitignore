@@ -28,6 +28,12 @@ out/
 .env*.local
 *.log
 
+# Electron desktop build & packaging artifacts
+desktop/dist/
+desktop/resources/
+desktop/release/
+desktop/build/
+
 # OS / IDE artifacts
 .DS_Store
 Thumbs.db

@@ -111,7 +111,7 @@ function AdminShellInner({
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = React.useState(false);
-  const { isOnline, isSyncing, pendingCount } = useOfflineSync();
+  const { isDesktop, isOnline, isSyncing, pendingCount } = useOfflineSync();
 
   const operationsNav: NavItem[] = [
     { title: "Logbook", href: "/admin", icon: LayoutDashboard },
@@ -318,37 +318,39 @@ function AdminShellInner({
                 </Badge>
               </Link>
             )}
-            {!isOnline ? (
-              <Link href="/admin/sync">
-                <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]">
-                  <CloudOff className="h-3 w-3" />
-                  <span>
-                    {pendingCount > 0
-                      ? `Offline, ${pendingCount} queued`
-                      : "Offline Mode"}
-                  </span>
+            {isDesktop ? (
+              !isOnline ? (
+                <Link href="/admin/sync">
+                  <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] hover:bg-[#FEF3C7]">
+                    <CloudOff className="h-3 w-3" />
+                    <span>
+                      {pendingCount > 0
+                        ? `Offline · ${pendingCount} waiting`
+                        : "Offline"}
+                    </span>
+                  </Badge>
+                </Link>
+              ) : isSyncing ? (
+                <Link href="/admin/sync">
+                  <Badge className="inline-flex items-center gap-1 border border-[#BAE6FD] bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span>Syncing...</span>
+                  </Badge>
+                </Link>
+              ) : pendingCount > 0 ? (
+                <Link href="/admin/sync">
+                  <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] tabular-nums hover:bg-[#FEF3C7]">
+                    <RefreshCw className="h-3 w-3" />
+                    <span>{pendingCount} waiting to sync</span>
+                  </Badge>
+                </Link>
+              ) : (
+                <Badge className="hidden items-center gap-1 border border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756] sm:inline-flex">
+                  <Activity className="h-3 w-3 text-[#166534]" />
+                  <span>Online</span>
                 </Badge>
-              </Link>
-            ) : isSyncing ? (
-              <Link href="/admin/sync">
-                <Badge className="inline-flex items-center gap-1 border border-[#BAE6FD] bg-[#E7F2F8] text-[#005C8A] hover:bg-[#E7F2F8]">
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  <span>Syncing...</span>
-                </Badge>
-              </Link>
-            ) : pendingCount > 0 ? (
-              <Link href="/admin/sync">
-                <Badge className="inline-flex items-center gap-1 border border-[#FDE68A] bg-[#FEF3C7] text-[#92400E] tabular-nums hover:bg-[#FEF3C7]">
-                  <RefreshCw className="h-3 w-3" />
-                  <span>{pendingCount} Queued for Sync</span>
-                </Badge>
-              </Link>
-            ) : (
-              <Badge className="hidden items-center gap-1 border border-[#CBD5E1] bg-[#F8FAFC] text-[#3F4756] sm:inline-flex">
-                <Activity className="h-3 w-3 text-[#166534]" />
-                <span>Online</span>
-              </Badge>
-            )}
+              )
+            ) : null}
             <NotificationBell variant="on-white" />
           </div>
         </header>

@@ -13,10 +13,101 @@ const AUTH_ENTRY_ROUTES = new Set([
   "/reset-password",
 ]);
 
+function isDesktopLocalApiRoute(pathname: string): boolean {
+  if (
+    pathname === "/api/auth/login" ||
+    pathname === "/api/auth/logout" ||
+    pathname === "/api/auth/clear-session" ||
+    pathname === "/api/auth/me" ||
+    pathname === "/api/admin/borrowers/lookup" ||
+    pathname === "/api/admin/borrowings" ||
+    pathname === "/api/admin/sync" ||
+    pathname === "/api/admin/offline/snapshot" ||
+    pathname.startsWith("/api/desktop/")
+  ) {
+    return true;
+  }
+  if (/^\/api\/admin\/borrowings\/-?\d+\/return$/.test(pathname)) {
+    return true;
+  }
+  return false;
+}
+
+async function proxyDesktopApiRequest(
+  request: NextRequest
+): Promise<NextResponse> {
+  const bridgeUrl = process.env.SUPPLYTRACK_BRIDGE_URL?.trim();
+  const bridgeToken = process.env.SUPPLYTRACK_BRIDGE_TOKEN?.trim();
+  if (!bridgeUrl || !bridgeToken) {
+    return NextResponse.json(
+      {
+        error: "This feature requires an internet connection.",
+        offline: true,
+      },
+      { status: 503 }
+    );
+  }
+
+  const target = `${bridgeUrl.replace(/\/+$/, "")}/proxy${request.nextUrl.pathname}${request.nextUrl.search}`;
+  const forwardHeaders = new Headers();
+  forwardHeaders.set("Authorization", `Bearer ${bridgeToken}`);
+  const contentType = request.headers.get("content-type");
+  if (contentType) forwardHeaders.set("Content-Type", contentType);
+  const accept = request.headers.get("accept");
+  if (accept) forwardHeaders.set("Accept", accept);
+
+  try {
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
+    const bodyBuffer = hasBody ? await request.arrayBuffer() : undefined;
+
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers: forwardHeaders,
+      body: bodyBuffer,
+      cache: "no-store",
+    });
+
+    const responseHeaders = new Headers();
+    const resContentType = upstream.headers.get("content-type");
+    if (resContentType) responseHeaders.set("Content-Type", resContentType);
+    const contentDisposition = upstream.headers.get("content-disposition");
+    if (contentDisposition) {
+      responseHeaders.set("Content-Disposition", contentDisposition);
+    }
+
+    return new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        error: "You are offline. Connect to the internet to use this feature.",
+        offline: true,
+      },
+      { status: 503 }
+    );
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const isDesktop = process.env.SUPPLYTRACK_DESKTOP === "1";
+
+  // Internal desktop bridge routes validate their own Bearer token
+  if (isDesktop && pathname.startsWith("/api/desktop/")) {
+    return NextResponse.next();
+  }
+
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifySessionToken(token);
+
+  // Desktop root always lands on CSR workstation
+  if (isDesktop && pathname === "/") {
+    return NextResponse.redirect(
+      new URL(session?.role === "CSR Custodian" ? "/admin" : "/admin/login", request.url)
+    );
+  }
 
   // Protect CSR Admin APIs
   if (pathname.startsWith("/api/admin")) {
@@ -32,7 +123,15 @@ export async function middleware(request: NextRequest) {
         { status: 403 }
       );
     }
+    if (isDesktop && !isDesktopLocalApiRoute(pathname)) {
+      return proxyDesktopApiRequest(request);
+    }
     return NextResponse.next();
+  }
+
+  // Proxy other non-local API routes in Electron desktop mode (e.g., /api/reservations, /api/notifications, /api/account/settings)
+  if (isDesktop && pathname.startsWith("/api/") && !isDesktopLocalApiRoute(pathname)) {
+    return proxyDesktopApiRequest(request);
   }
 
   // Redirect already authenticated users away from auth screens
@@ -93,7 +192,7 @@ export async function middleware(request: NextRequest) {
   // Protect /settings (all 3 authenticated roles)
   if (pathname === "/settings" || pathname.startsWith("/settings/")) {
     if (!session) {
-      const loginUrl = new URL("/login", request.url);
+      const loginUrl = new URL(isDesktop ? "/admin/login" : "/login", request.url);
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -114,6 +213,6 @@ export const config = {
     "/admin/:path*",
     "/ci/:path*",
     "/student/:path*",
-    "/api/admin/:path*",
+    "/api/:path*",
   ],
 };

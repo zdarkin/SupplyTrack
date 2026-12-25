@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bell, X } from "lucide-react";
+import { isDesktopClient } from "@/lib/desktop-mode";
 import { Button } from "@/components/ui/button";
 
 const DISMISS_KEY = "supplytrack_push_prompt_dismissed";
@@ -64,6 +65,9 @@ export function PushPermissionPrompt() {
     let active = true;
 
     async function checkEligibility() {
+      if (isDesktopClient()) {
+        return;
+      }
       if (
         typeof window === "undefined" ||
         !("Notification" in window) ||

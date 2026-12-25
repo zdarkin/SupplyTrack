@@ -1,0 +1,30 @@
+appId: ph.edu.htu.cnhs.supplytrack
+productName: SupplyTrack CSR Workstation
+copyright: Copyright © 2026 Holy Trinity University CNHS
+afterPack: scripts/after-pack.mjs
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: resources/standalone
+    to: standalone
+    filter:
+      - "**/*"
+      - "!node_modules/**"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: SupplyTrack-CSR-Setup.exe
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: SupplyTrack CSR Workstation
+  uninstallDisplayName: SupplyTrack CSR Workstation

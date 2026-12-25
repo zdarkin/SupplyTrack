@@ -1,0 +1,31 @@
+import { contextBridge, ipcRenderer } from "electron";
+
+interface DesktopStatus {
+  isDesktop: true;
+  isOnline: boolean;
+  isSyncing: boolean;
+  requiresReauth: boolean;
+  pendingCount: number;
+  conflictCount: number;
+  lastSyncedAt: string | null;
+  lastCheckedAt: string | null;
+}
+
+contextBridge.exposeInMainWorld("supplyTrackDesktop", {
+  isDesktop: true as const,
+  getStatus: () => ipcRenderer.invoke("desktop:get-status"),
+  onStatusChange: (cb: (status: DesktopStatus) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, status: DesktopStatus) => {
+      cb(status);
+    };
+    ipcRenderer.on("desktop:status", listener);
+    return () => {
+      ipcRenderer.removeListener("desktop:status", listener);
+    };
+  },
+  triggerSync: () => ipcRenderer.invoke("desktop:trigger-sync"),
+  refreshSnapshot: () => ipcRenderer.invoke("desktop:refresh-snapshot"),
+  notifyBrowserOnline: () => {
+    ipcRenderer.send("desktop:browser-online");
+  },
+});

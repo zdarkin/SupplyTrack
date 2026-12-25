@@ -23,11 +23,8 @@ import {
   getStatusTextClass,
   type SemanticTone,
 } from "@/lib/status-colors";
-import {
-  enqueueOfflineMutation,
-  lookupOfflineBorrower,
-} from "@/lib/offline-db";
 import { parseBorrowerQrPayload } from "@/lib/qr-protocol";
+import { useOfflineSync } from "@/components/admin/offline-sync-provider";
 import type {
   BorrowingTransactionRecord,
   ClearanceHoldRecord,
@@ -148,6 +145,7 @@ export function ReturnInspection({
   initialOpenBorrowingId = null,
 }: ReturnInspectionProps) {
   const router = useRouter();
+  const { reloadQueue } = useOfflineSync();
   const [borrowings, setBorrowings] =
     useState<BorrowingTransactionRecord[]>(initialBorrowings);
   const [metrics, setMetrics] = useState<CounterLogbookMetrics>(initialMetrics);
@@ -207,28 +205,17 @@ export function ReturnInspection({
 
       setScanningBorrower(true);
       try {
-        let data: (CounterLookupResult & { error?: string }) | null = null;
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          data = await lookupOfflineBorrower(trimmed);
-        } else {
-          try {
-            const response = await fetch(
-              `/api/admin/borrowers/lookup?q=${encodeURIComponent(trimmed)}`,
-              { cache: "no-store" }
-            );
-            const json = (await response.json()) as CounterLookupResult & {
-              error?: string;
-            };
-            if (!response.ok) {
-              throw new UserFacingError(
-                json.error ?? "Unable to look up borrower QR pass."
-              );
-            }
-            data = json;
-          } catch (err) {
-            if (err instanceof UserFacingError) throw err;
-            data = await lookupOfflineBorrower(trimmed);
-          }
+        const response = await fetch(
+          `/api/admin/borrowers/lookup?q=${encodeURIComponent(trimmed)}`,
+          { cache: "no-store" }
+        );
+        const data = (await response.json()) as CounterLookupResult & {
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new UserFacingError(
+            data.error ?? "Unable to look up borrower QR pass."
+          );
         }
 
         if (data.qrError) {
@@ -509,42 +496,7 @@ export function ReturnInspection({
         };
       });
 
-    const queueReturnOffline = async () => {
-      await enqueueOfflineMutation({
-        action_type: "RETURN_INSPECTION",
-        summary: `Return inspection for ${inspectingTx.code} (${inspectingTx.borrower_name})`,
-        data: {
-          borrowing_id: inspectingTx.id,
-          items: payloadItems,
-          flag_overdue_freeze: flagOverdueFreeze,
-        },
-      });
-      setBorrowings((prev) =>
-        prev.map((b) =>
-          b.id === inspectingTx.id
-            ? {
-                ...b,
-                status: inspectionSummary.hasDamageOrLoss
-                  ? "Damaged Hold"
-                  : "Returned",
-                returned_at: new Date().toISOString(),
-              }
-            : b
-        )
-      );
-      toast.success(
-        "Saved offline. This return inspection will sync automatically when you reconnect."
-      );
-      setInspectingTx(null);
-      setLoadedReturnQrToken(null);
-    };
-
     try {
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        await queueReturnOffline();
-        return;
-      }
-
       const response = await fetch(
         `/api/admin/borrowings/${inspectingTx.id}/return`,
         {
@@ -561,6 +513,7 @@ export function ReturnInspection({
         borrowing?: BorrowingTransactionRecord;
         freezeApplied?: boolean;
         restockedTotal?: number;
+        queuedOffline?: boolean;
         error?: string;
       };
 
@@ -571,20 +524,25 @@ export function ReturnInspection({
         return;
       }
 
-      toast.success(
-        data.freezeApplied
-          ? `${data.borrowing.code} recorded (${data.restockedTotal ?? 0} ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked). Clearance Freeze applied.`
-          : `${data.borrowing.code} returned (${data.restockedTotal ?? 0} usable ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked).`
-      );
+      if (data.queuedOffline) {
+        toast.success(
+          "Saved on this computer. This return inspection will sync automatically once connected."
+        );
+        void reloadQueue();
+      } else {
+        toast.success(
+          data.freezeApplied
+            ? `${data.borrowing.code} recorded (${data.restockedTotal ?? 0} ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked). Clearance Freeze applied.`
+            : `${data.borrowing.code} returned (${data.restockedTotal ?? 0} usable ${(data.restockedTotal ?? 0) === 1 ? "unit" : "units"} restocked).`
+        );
+      }
       setInspectingTx(null);
       setLoadedReturnQrToken(null);
       await refreshData();
     } catch {
-      try {
-        await queueReturnOffline();
-      } catch {
-        setInspectError("Unable to save return inspection right now.");
-      }
+      setInspectError(
+        "Unable to save return inspection right now. Check your connection and try again."
+      );
     } finally {
       setSubmittingInspection(false);
     }
@@ -629,6 +587,7 @@ export function ReturnInspection({
 
   const canSubmitInspection =
     inspectingTx !== null &&
+    inspectingTx.id > 0 &&
     (inspectingTx.status === "Borrowed" || inspectingTx.status === "Overdue");
 
   return (

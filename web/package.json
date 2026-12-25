@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:electron": "node -e \"process.env.ELECTRON_BUILD='1'; require('child_process').execSync('npx next build', { stdio: 'inherit', env: process.env })\"",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",

@@ -3,6 +3,8 @@ import { eq, lte, sql } from "drizzle-orm";
 import { db, academicTerms, inventoryItems } from "@/db";
 import { requirePageRole } from "@/lib/auth/server";
 import { getOverdueAndHoldCount } from "@/lib/borrowings";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import { getLayoutSummaryFromSqlite } from "@/lib/desktop-sqlite";
 import { getPendingCsrReservationsCount } from "@/lib/reservations";
 import { AdminShell } from "@/components/admin/admin-shell";
 
@@ -14,6 +16,21 @@ export default async function ProtectedAdminLayout({
   children: React.ReactNode;
 }) {
   const user = await requirePageRole(["CSR Custodian"]);
+
+  if (isDesktopMode()) {
+    const summary = getLayoutSummaryFromSqlite();
+    return (
+      <AdminShell
+        user={user}
+        activeTerm={summary.activeTerm}
+        lowStockCount={summary.lowStockCount}
+        pendingReservationsCount={summary.pendingReservationsCount}
+        pendingReturnsCount={summary.pendingReturnsCount}
+      >
+        {children}
+      </AdminShell>
+    );
+  }
 
   const [activeTermRow] = await db
     .select({

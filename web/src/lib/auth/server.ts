@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, roles, users } from "@/db";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import { getCachedCustodianProfile } from "@/lib/desktop-sqlite";
 import {
   getRoleHomePath,
   RoleName,
@@ -31,7 +33,7 @@ export async function setSessionCookie(
   cookies().set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" && !isDesktopMode(),
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
@@ -41,7 +43,7 @@ export function clearSessionCookie(): void {
   cookies().set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" && !isDesktopMode(),
     path: "/",
     maxAge: 0,
   });
@@ -56,6 +58,26 @@ export async function getAuthenticatedUser(): Promise<AuthenticatedUser | null> 
   const session = await getSession();
   if (!session) {
     return null;
+  }
+
+  if (isDesktopMode()) {
+    const cached = getCachedCustodianProfile();
+    if (cached && cached.id === session.userId) {
+      return cached.status === "Inactive" ? null : cached;
+    }
+    if (session.role !== "CSR Custodian") {
+      return null;
+    }
+    return {
+      id: session.userId,
+      role: session.role,
+      id_number: session.idNumber,
+      full_name: session.fullName,
+      email: session.email,
+      year_level: session.yearLevel,
+      department: "College of Nursing and Health Sciences",
+      status: "Active",
+    };
   }
 
   const [row] = await db

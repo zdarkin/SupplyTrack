@@ -1,0 +1,26 @@
+{
+  "name": "supplytrack-csr-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SupplyTrack CSR Custodian Desktop Workstation (HTU CNHS)",
+  "main": "dist/main.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:main": "node scripts/build-main.mjs",
+    "rebuild:native": "node scripts/fetch-sqlite-prebuild.mjs",
+    "prepare:standalone": "node scripts/prepare-standalone.mjs",
+    "start": "npm run build:main && electron .",
+    "dist:win": "npm run build:main && npm run rebuild:native && npm run prepare:standalone && electron-builder --win nsis --config electron-builder.yml"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.2",
+    "png-to-ico": "^2.1.8",
+    "typescript": "^5.8.3"
+  }
+}

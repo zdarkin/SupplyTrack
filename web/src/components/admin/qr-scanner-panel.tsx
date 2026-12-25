@@ -113,10 +113,27 @@ export function QrScannerPanel({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false,
+        });
+      } catch (envErr) {
+        if (
+          envErr instanceof Error &&
+          (envErr.name === "OverconstrainedError" ||
+            envErr.name === "NotFoundError" ||
+            envErr.name === "ConstraintNotSatisfiedError")
+        ) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false,
+          });
+        } else {
+          throw envErr;
+        }
+      }
       streamRef.current = stream;
       setCameraActive(true);
 

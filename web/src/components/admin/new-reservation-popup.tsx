@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellRing } from "lucide-react";
+import { useOfflineSync } from "@/components/admin/offline-sync-provider";
 import type { ReservationRecord } from "@/lib/reservations";
 import { formatShortDate } from "@/lib/format";
 import { formatTime12Hour } from "@/lib/reservations-shared";
@@ -20,6 +21,7 @@ const SEEN_KEY = "supplytrack_seen_csr_reservation_ids";
 
 export function NewReservationPopup() {
   const router = useRouter();
+  const { isDesktop, isOnline } = useOfflineSync();
   const initializedRef = useRef(false);
   const seenIdsRef = useRef<Set<number>>(new Set());
   const [incoming, setIncoming] = useState<ReservationRecord | null>(null);
@@ -51,6 +53,7 @@ export function NewReservationPopup() {
     async function checkIncoming() {
       if (
         document.visibilityState !== "visible" ||
+        (isDesktop && !isOnline) ||
         (typeof navigator !== "undefined" && !navigator.onLine)
       ) {
         return;
@@ -99,7 +102,7 @@ export function NewReservationPopup() {
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [isDesktop, isOnline]);
 
   if (!incoming) return null;
 

@@ -20,99 +20,35 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  OFFLINE_QUEUE_CHANGED_EVENT,
-  type OfflineMutationEntry,
-  type OfflineSnapshotDto,
-  type OfflineStoreCounts,
-  getOfflineStoreCounts,
-  isIndexedDbAvailable,
-  listQueuedMutations,
-  markQueuedMutationIssue,
-  removeQueuedMutation,
-  saveOfflineSnapshot,
-} from "@/lib/offline-db";
+import { isDesktopClient, type DesktopStatus } from "@/lib/desktop-mode";
+import type { OfflineMutationEntry } from "@/lib/offline-db";
 
 interface OfflineSyncContextValue {
+  isDesktop: boolean;
   isOnline: boolean;
   isSyncing: boolean;
   isRefreshingSnapshot: boolean;
   pendingCount: number;
-  counts: OfflineStoreCounts;
+  lastSyncedAt: string | null;
   queuedItems: OfflineMutationEntry[];
   refreshSnapshot: (options?: { silent?: boolean }) => Promise<boolean>;
   triggerSync: (options?: { silent?: boolean }) => Promise<void>;
   removeQueuedItem: (clientMutationId: string) => Promise<void>;
-}
-
-const DEFAULT_COUNTS: OfflineStoreCounts = {
-  inventory: 0,
-  procedures: 0,
-  users: 0,
-  reservations: 0,
-  active_borrowings: 0,
-  queued_mutations: 0,
-  last_synced_at: null,
-};
-
-const CORE_OFFLINE_ADMIN_ROUTES = [
-  "/admin",
-  "/admin/checkout",
-  "/admin/returns",
-  "/admin/sync",
-  "/admin/reservations",
-  "/admin/inventory",
-  "/admin/terms-procedures",
-  "/admin/analytics",
-];
-
-async function triggerServiceWorkerShellWarm(): Promise<void> {
-  if (
-    typeof window === "undefined" ||
-    !("serviceWorker" in window.navigator) ||
-    !window.navigator.onLine
-  ) {
-    return;
-  }
-  try {
-    const registration = await window.navigator.serviceWorker.ready;
-    const worker =
-      registration.active ?? window.navigator.serviceWorker.controller;
-    if (!worker) return;
-
-    const loadedAssets =
-      typeof window.performance?.getEntriesByType === "function"
-        ? window.performance
-            .getEntriesByType("resource")
-            .map((entry) => entry.name)
-            .filter(
-              (name) =>
-                name.includes("/_next/static/") ||
-                name.includes("/brand/") ||
-                name.includes("/icons/")
-            )
-        : [];
-
-    worker.postMessage({
-      type: "WARM_OFFLINE_SHELL",
-      routes: CORE_OFFLINE_ADMIN_ROUTES,
-      assets: loadedAssets,
-    });
-  } catch (err) {
-    console.error("Failed to warm offline PWA shell:", err);
-  }
+  reloadQueue: () => Promise<void>;
 }
 
 const OfflineSyncContext = createContext<OfflineSyncContextValue>({
+  isDesktop: false,
   isOnline: true,
   isSyncing: false,
   isRefreshingSnapshot: false,
   pendingCount: 0,
-  counts: DEFAULT_COUNTS,
+  lastSyncedAt: null,
   queuedItems: [],
   refreshSnapshot: async () => false,
   triggerSync: async () => undefined,
   removeQueuedItem: async () => undefined,
+  reloadQueue: async () => undefined,
 });
 
 export function useOfflineSync(): OfflineSyncContextValue {
@@ -124,260 +60,192 @@ export function OfflineSyncProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const [isDesktop, setIsDesktop] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isRefreshingSnapshot, setIsRefreshingSnapshot] = useState(false);
-  const [counts, setCounts] = useState<OfflineStoreCounts>(DEFAULT_COUNTS);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [queuedItems, setQueuedItems] = useState<OfflineMutationEntry[]>([]);
+
   const [reauthOpen, setReauthOpen] = useState(false);
   const [reauthIdentifier, setReauthIdentifier] = useState("");
   const [reauthPassword, setReauthPassword] = useState("");
   const [reauthError, setReauthError] = useState<string | null>(null);
   const [reauthSubmitting, setReauthSubmitting] = useState(false);
 
-  const syncInFlightRef = useRef(false);
-  const snapshotInFlightRef = useRef(false);
+  const reauthPromptedRef = useRef(false);
 
-  const reloadLocalState = useCallback(async () => {
-    if (!isIndexedDbAvailable()) return;
+  const reloadQueue = useCallback(async () => {
+    if (!isDesktopClient()) return;
     try {
-      const [nextCounts, nextQueue] = await Promise.all([
-        getOfflineStoreCounts(),
-        listQueuedMutations(),
-      ]);
-      setCounts(nextCounts);
-      setQueuedItems(nextQueue);
-    } catch (error) {
-      console.error("Failed to read offline storage:", error);
+      const response = await fetch("/api/admin/sync", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        queuedItems?: OfflineMutationEntry[];
+        lastSyncedAt?: string | null;
+      };
+      if (Array.isArray(data.queuedItems)) {
+        setQueuedItems(data.queuedItems);
+        setPendingCount(data.queuedItems.length);
+      }
+      if (data.lastSyncedAt !== undefined) {
+        setLastSyncedAt(data.lastSyncedAt);
+      }
+    } catch {
+      // Ignore transient loopback errors
     }
   }, []);
 
-  const refreshSnapshot = useCallback(
-    async (options?: { silent?: boolean }): Promise<boolean> => {
-      if (snapshotInFlightRef.current) return false;
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (!options?.silent) {
-          toast.error("You are offline. Reconnect to update offline data.");
-        }
-        return false;
+  const applyDesktopStatus = useCallback(
+    (status: DesktopStatus) => {
+      setIsDesktop(true);
+      setIsOnline(status.isOnline);
+      setIsSyncing(status.isSyncing);
+      setPendingCount(status.pendingCount);
+      setLastSyncedAt(status.lastSyncedAt);
+
+      if (status.requiresReauth && !reauthPromptedRef.current) {
+        reauthPromptedRef.current = true;
+        setReauthError(null);
+        setReauthOpen(true);
+      } else if (!status.requiresReauth) {
+        reauthPromptedRef.current = false;
       }
 
-      snapshotInFlightRef.current = true;
+      void reloadQueue();
+    },
+    [reloadQueue]
+  );
+
+  useEffect(() => {
+    if (!isDesktopClient() || !window.supplyTrackDesktop) {
+      setIsDesktop(false);
+      return;
+    }
+
+    setIsDesktop(true);
+    const bridge = window.supplyTrackDesktop;
+
+    void bridge.getStatus().then(applyDesktopStatus).catch(() => undefined);
+    const unsubscribe = bridge.onStatusChange(applyDesktopStatus);
+
+    const handleWindowOnline = () => {
+      bridge.notifyBrowserOnline();
+    };
+    window.addEventListener("online", handleWindowOnline);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener("online", handleWindowOnline);
+    };
+  }, [applyDesktopStatus]);
+
+  const refreshSnapshot = useCallback(
+    async (options?: { silent?: boolean }): Promise<boolean> => {
+      if (!isDesktopClient() || !window.supplyTrackDesktop) {
+        return false;
+      }
       setIsRefreshingSnapshot(true);
       try {
-        const response = await fetch("/api/admin/offline/snapshot", {
-          cache: "no-store",
-        });
-        setIsOnline(true);
-        if (response.status === 401) {
-          setReauthError(null);
-          setReauthOpen(true);
-          toast.warning(
-            "Your CSR Custodian session expired. Sign in to resume syncing queued actions."
-          );
+        const res = await window.supplyTrackDesktop.refreshSnapshot();
+        if (!res.ok) {
+          if (!options?.silent) {
+            toast.error(
+              res.error ?? "Unable to refresh workstation data right now."
+            );
+          }
           return false;
         }
-
-        const data = (await response.json()) as {
-          snapshot?: OfflineSnapshotDto;
-          error?: string;
-        };
-        if (!response.ok || !data.snapshot) {
-          throw new Error(data.error ?? "Unable to update offline data copy.");
-        }
-        const updatedCounts = await saveOfflineSnapshot(data.snapshot);
-        setCounts(updatedCounts);
-        void triggerServiceWorkerShellWarm();
+        await reloadQueue();
         if (!options?.silent) {
-          toast.success("Offline data copy updated for counter use.");
+          toast.success("Workstation data updated.");
         }
         return true;
-      } catch (error) {
-        if (error instanceof TypeError) {
-          setIsOnline(false);
-        }
-        console.error("Offline snapshot refresh failed:", error);
+      } catch {
         if (!options?.silent) {
-          toast.error("Unable to refresh offline data copy right now.");
+          toast.error("Unable to refresh workstation data right now.");
         }
         return false;
       } finally {
-        snapshotInFlightRef.current = false;
         setIsRefreshingSnapshot(false);
       }
     },
-    []
+    [reloadQueue]
   );
 
   const triggerSync = useCallback(
     async (options?: { silent?: boolean }) => {
-      if (syncInFlightRef.current) return;
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        if (!options?.silent) {
-          toast.error("Cannot sync while offline.");
-        }
+      if (!isDesktopClient() || !window.supplyTrackDesktop) {
         return;
       }
-
-      const pending = await listQueuedMutations();
-      const readyToSync = pending.filter((m) => m.sync_status === "Queued");
-      if (readyToSync.length === 0) {
-        if (!options?.silent) {
-          toast.info("No pending offline actions to sync.");
-        }
-        return;
-      }
-
-      syncInFlightRef.current = true;
       setIsSyncing(true);
       try {
-        const response = await fetch("/api/admin/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mutations: readyToSync.map((m) => ({
-              client_mutation_id: m.client_mutation_id,
-              action_type: m.action_type,
-              created_at: m.created_at,
-              data: m.data,
-            })),
-          }),
-        });
-
-        if (response.status === 401) {
+        const result = await window.supplyTrackDesktop.triggerSync();
+        if (result.requiresReauth) {
           setReauthError(null);
           setReauthOpen(true);
-          toast.warning(
-            "Your CSR Custodian session expired. Sign in to resume syncing queued actions."
-          );
+          toast.warning("Session expired. Sign in again to resume syncing.");
           return;
         }
-
-        const data = (await response.json()) as {
-          results?: Array<{
-            client_mutation_id: string;
-            sync_status: "Synced" | "Conflict Flagged" | "Failed";
-            note: string;
-          }>;
-          syncedCount?: number;
-          conflictCount?: number;
-          failedCount?: number;
-          error?: string;
-        };
-
-        if (!response.ok || !data.results) {
+        if (!result.ok && result.offline) {
           if (!options?.silent) {
-            toast.error(
-              data.error ?? "Unable to sync offline actions right now."
-            );
+            toast.error("Cannot sync while offline.");
+          }
+          return;
+        }
+        if (!result.ok) {
+          if (!options?.silent) {
+            toast.error(result.error ?? "Unable to sync right now.");
           }
           return;
         }
 
-        for (const res of data.results) {
-          if (res.sync_status === "Synced") {
-            await removeQueuedMutation(res.client_mutation_id);
-          } else {
-            await markQueuedMutationIssue(
-              res.client_mutation_id,
-              res.sync_status,
-              res.note
-            );
-          }
-        }
+        await reloadQueue();
 
-        await reloadLocalState();
-        await refreshSnapshot({ silent: true });
-
-        const synced = data.syncedCount ?? 0;
-        const conflicts = data.conflictCount ?? 0;
-        const failed = data.failedCount ?? 0;
-
-        if (synced > 0) {
+        if (result.syncedCount > 0) {
           toast.success(
-            `Synced ${synced} offline counter action${synced === 1 ? "" : "s"}.`
+            `Synced ${result.syncedCount} offline counter action${
+              result.syncedCount === 1 ? "" : "s"
+            }.`
           );
+        } else if (!options?.silent && result.conflictCount === 0 && result.failedCount === 0) {
+          toast.info("Everything is already up to date.");
         }
-        if (conflicts > 0 || failed > 0) {
+
+        if (result.conflictCount > 0 || result.failedCount > 0) {
+          const flagged = result.conflictCount + result.failedCount;
           toast.warning(
-            `${conflicts + failed} offline action${
-              conflicts + failed === 1 ? "" : "s"
-            } need review in Offline Mode & Sync Queue.`
+            `${flagged} offline action${
+              flagged === 1 ? "" : "s"
+            } need review on the Sync page.`
           );
         }
-      } catch (error) {
-        if (error instanceof TypeError) {
-          setIsOnline(false);
-        }
-        console.error("Offline sync failed:", error);
+      } catch {
         if (!options?.silent) {
-          toast.error("Connection issue while syncing. Actions remain safely queued.");
+          toast.error("Unable to sync right now. Actions remain safely saved.");
         }
       } finally {
-        syncInFlightRef.current = false;
         setIsSyncing(false);
       }
     },
-    [refreshSnapshot, reloadLocalState]
+    [reloadQueue]
   );
 
   const removeQueuedItem = useCallback(
     async (clientMutationId: string) => {
-      await removeQueuedMutation(clientMutationId);
-      await reloadLocalState();
-      toast.success("Removed queued action.");
-    },
-    [reloadLocalState]
-  );
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    setIsOnline(window.navigator.onLine);
-
-    if ("serviceWorker" in window.navigator) {
-      window.navigator.serviceWorker
-        .register("/sw.js")
-        .then(() => {
-          if (window.navigator.onLine) {
-            void triggerServiceWorkerShellWarm();
-          }
-        })
-        .catch((err) => console.error("Service worker registration failed:", err));
-    }
-
-    void reloadLocalState().then(() => {
-      if (window.navigator.onLine) {
-        void refreshSnapshot({ silent: true });
-        void triggerSync({ silent: true });
+      if (!isDesktopClient()) return;
+      const res = await fetch(
+        `/api/admin/sync?id=${encodeURIComponent(clientMutationId)}`,
+        { method: "DELETE" }
+      );
+      if (res.ok) {
+        await reloadQueue();
+        toast.success("Removed queued action.");
       }
-    });
-
-    const handleOnline = () => {
-      setIsOnline(true);
-      void triggerSync({ silent: true }).then(() => {
-        void refreshSnapshot({ silent: true });
-      });
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
-
-    const handleQueueChanged = () => {
-      void reloadLocalState();
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-    window.addEventListener(OFFLINE_QUEUE_CHANGED_EVENT, handleQueueChanged);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-      window.removeEventListener(OFFLINE_QUEUE_CHANGED_EVENT, handleQueueChanged);
-    };
-  }, [refreshSnapshot, reloadLocalState, triggerSync]);
+    },
+    [reloadQueue]
+  );
 
   const handleReauthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -402,32 +270,35 @@ export function OfflineSyncProvider({
         );
         return;
       }
+      reauthPromptedRef.current = false;
       setReauthOpen(false);
       setReauthPassword("");
       setReauthError(null);
-      toast.success("Session refreshed. Resuming offline sync...");
+      toast.success("Signed in. Resuming sync...");
       void triggerSync({ silent: false });
     } catch {
-      setReauthError("Unable to verify credentials right now. Check your connection.");
+      setReauthError(
+        "Unable to verify credentials right now. Check your connection."
+      );
     } finally {
       setReauthSubmitting(false);
     }
   };
 
-  const pendingCount = queuedItems.length;
-
   return (
     <OfflineSyncContext.Provider
       value={{
+        isDesktop,
         isOnline,
         isSyncing,
         isRefreshingSnapshot,
         pendingCount,
-        counts,
+        lastSyncedAt,
         queuedItems,
         refreshSnapshot,
         triggerSync,
         removeQueuedItem,
+        reloadQueue,
       }}
     >
       {children}
@@ -442,16 +313,21 @@ export function OfflineSyncProvider({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold text-[#18181B]">
               <ShieldCheck className="h-5 w-5 text-[#006CA7]" />
-              <span>Re-Authenticate CSR Custodian</span>
+              <span>Sign In to Resume Sync</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-[#52525B]">
-              Your session expired while offline. Sign in below to refresh your
-              session and flush {pendingCount} queued counter action
-              {pendingCount === 1 ? "" : "s"}.
+              Your session expired. Sign in below to sync{" "}
+              {pendingCount > 0
+                ? `${pendingCount} saved counter action${pendingCount === 1 ? "" : "s"}`
+                : "your workstation"}
+              .
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={(e) => void handleReauthSubmit(e)} className="space-y-3">
+          <form
+            onSubmit={(e) => void handleReauthSubmit(e)}
+            className="space-y-3"
+          >
             {reauthError ? (
               <p
                 role="alert"
@@ -507,7 +383,7 @@ export function OfflineSyncProvider({
                 onClick={() => setReauthOpen(false)}
                 className="border-[#CBD5E1]"
               >
-                Pause Sync
+                Later
               </Button>
               <Button
                 type="submit"

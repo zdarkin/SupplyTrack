@@ -1,6 +1,9 @@
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { borrowingTransactions, db, roles, users } from "@/db";
 import { requirePageRole } from "@/lib/auth/server";
+import { remoteApiFetch } from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import { DesktopOfflineNotice } from "@/components/admin/desktop-offline-notice";
 import {
   UsersWorkspace,
   type ManagedUserRow,
@@ -10,6 +13,22 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
   const user = await requirePageRole(["CSR Custodian"]);
+
+  if (isDesktopMode()) {
+    const remote = await remoteApiFetch("/api/admin/users", {
+      timeoutMs: 5000,
+    });
+    if (!remote.ok || !remote.response.ok) {
+      return <DesktopOfflineNotice sectionName="Users" />;
+    }
+    const data = (await remote.response.json().catch(() => null)) as {
+      users?: ManagedUserRow[];
+    } | null;
+    if (!Array.isArray(data?.users)) {
+      return <DesktopOfflineNotice sectionName="Users" />;
+    }
+    return <UsersWorkspace initialUsers={data.users} currentUserId={user.id} />;
+  }
 
   const rows = await db
     .select({

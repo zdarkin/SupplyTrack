@@ -15,6 +15,13 @@ import {
 } from "@/db";
 import { requireRole } from "@/lib/auth/server";
 import { formatBorrowingCode } from "@/lib/borrowings";
+import { notifyDesktopQueueUpdated } from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  getSyncPageDataFromSqlite,
+  removeQueuedMutationFromSqlite,
+} from "@/lib/desktop-sqlite";
+import { runDesktopSyncCycle } from "@/lib/desktop-sync";
 import { createNotification } from "@/lib/notifications";
 import { listSyncAuditLogDtos } from "@/lib/sync-logs";
 import { INSPECT_RETURN_GRADES } from "@/lib/validations";
@@ -111,6 +118,9 @@ export async function GET() {
   }
 
   try {
+    if (isDesktopMode()) {
+      return NextResponse.json(getSyncPageDataFromSqlite());
+    }
     const result = await listSyncAuditLogDtos();
     return NextResponse.json(result);
   } catch (error) {
@@ -126,6 +136,26 @@ export async function POST(request: Request) {
   const auth = await requireRole(["CSR Custodian"]);
   if (auth.errorResponse) {
     return auth.errorResponse;
+  }
+
+  if (isDesktopMode()) {
+    const outcome = await runDesktopSyncCycle({
+      pullSnapshotEvenIfEmpty: false,
+    });
+    void notifyDesktopQueueUpdated();
+    if (outcome.requiresReauth) {
+      return NextResponse.json(
+        { error: "Session expired. Sign in again." },
+        { status: 401 }
+      );
+    }
+    if (!outcome.ok && outcome.offline) {
+      return NextResponse.json(
+        { error: "Cannot sync while offline." },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(outcome);
   }
 
   try {
@@ -737,4 +767,28 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await requireRole(["CSR Custodian"]);
+  if (auth.errorResponse) {
+    return auth.errorResponse;
+  }
+
+  if (!isDesktopMode()) {
+    return NextResponse.json({ error: "Not available in browser mode." }, { status: 400 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json(
+      { error: "Select a queued action to remove." },
+      { status: 400 }
+    );
+  }
+
+  removeQueuedMutationFromSqlite(id);
+  void notifyDesktopQueueUpdated();
+  return NextResponse.json({ ok: true });
 }

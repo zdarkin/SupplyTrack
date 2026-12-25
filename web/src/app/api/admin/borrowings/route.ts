@@ -18,6 +18,20 @@ import {
   listClearanceHoldRecords,
   listHydratedBorrowings,
 } from "@/lib/borrowings";
+import {
+  notifyDesktopQueueUpdated,
+  remoteApiFetch,
+} from "@/lib/desktop-bridge";
+import { isDesktopMode } from "@/lib/desktop-mode";
+import {
+  DesktopSqliteError,
+  countPendingMutationsFromSqlite,
+  enqueueCheckoutInSqlite,
+  getCounterMetricsFromSqlite,
+  listBorrowingsFromSqlite,
+  listClearanceHoldsFromSqlite,
+} from "@/lib/desktop-sqlite";
+import { pullRemoteSnapshotIntoSqlite } from "@/lib/desktop-sync";
 import { createNotification } from "@/lib/notifications";
 import {
   counterCheckoutSchema,
@@ -39,6 +53,17 @@ export async function GET() {
   }
 
   try {
+    if (isDesktopMode()) {
+      const borrowings = listBorrowingsFromSqlite();
+      const metrics = getCounterMetricsFromSqlite(borrowings);
+      const clearanceHolds = listClearanceHoldsFromSqlite(borrowings);
+      return NextResponse.json({
+        borrowings,
+        metrics,
+        clearanceHolds,
+      });
+    }
+
     const borrowings = await listHydratedBorrowings();
     const [metrics, clearanceHolds] = await Promise.all([
       getCounterLogbookMetrics(borrowings),
@@ -82,6 +107,73 @@ export async function POST(request: Request) {
     }
 
     const input = parsed.data;
+
+    if (isDesktopMode()) {
+      const pending = countPendingMutationsFromSqlite();
+      const checkoutPayload = {
+        reservation_id: input.reservation_id ?? null,
+        borrower_id: input.borrower_id ?? null,
+        walk_in_borrower_id: input.walk_in_borrower_id ?? null,
+        procedure_id: input.procedure_id ?? null,
+        due_at: input.due_at.toISOString(),
+        items: input.items.map((i) => ({
+          item_id: i.item_id,
+          quantity: i.quantity,
+        })),
+      };
+
+      // If no pending FIFO items exist, try online submission first for real #BR-xxxx receipts
+      if (pending.queued === 0) {
+        const remote = await remoteApiFetch("/api/admin/borrowings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(checkoutPayload),
+          timeoutMs: 4000,
+        });
+
+        if (remote.ok) {
+          const remoteData = (await remote.response
+            .json()
+            .catch(() => null)) as {
+            borrowing?: unknown;
+            error?: string;
+          } | null;
+
+          if (remote.response.ok && remoteData?.borrowing) {
+            void pullRemoteSnapshotIntoSqlite().catch(() => undefined);
+            return NextResponse.json(
+              { borrowing: remoteData.borrowing, queuedOffline: false },
+              { status: 201 }
+            );
+          }
+
+          // Relay genuine 4xx validation/conflict errors rather than queueing invalid checkouts
+          if (remote.response.status >= 400 && remote.response.status < 500 && remote.response.status !== 401) {
+            return NextResponse.json(
+              {
+                error:
+                  remoteData?.error ?? "Unable to complete counter checkout.",
+              },
+              { status: remote.response.status }
+            );
+          }
+        }
+      }
+
+      try {
+        const queued = enqueueCheckoutInSqlite(checkoutPayload, auth.user);
+        void notifyDesktopQueueUpdated();
+        return NextResponse.json(
+          { borrowing: queued.borrowing, queuedOffline: true },
+          { status: 201 }
+        );
+      } catch (err) {
+        if (err instanceof DesktopSqliteError) {
+          return NextResponse.json({ error: err.message }, { status: err.status });
+        }
+        throw err;
+      }
+    }
 
     // Aggregate quantities per item_id
     const qtyByItem = new Map<number, number>();

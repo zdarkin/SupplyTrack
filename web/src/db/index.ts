@@ -1,19 +1,25 @@
-import { drizzle } from "drizzle-orm/mysql2";
+import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import mysql, { type Pool } from "mysql2/promise";
 import * as schema from "./schema";
 
+type SupplyTrackDb = MySql2Database<typeof schema>;
+
 const globalForDb = globalThis as unknown as {
   mysqlPool?: Pool;
+  drizzleDb?: SupplyTrackDb;
 };
 
-function createPool(): Pool {
+function getPool(): Pool {
+  if (globalForDb.mysqlPool) {
+    return globalForDb.mysqlPool;
+  }
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error(
       "DATABASE_URL is not defined. Check web/.env.local before connecting to MySQL."
     );
   }
-  return mysql.createPool({
+  const created = mysql.createPool({
     uri: databaseUrl,
     waitForConnections: true,
     connectionLimit: 10,
@@ -23,14 +29,31 @@ function createPool(): Pool {
     idleTimeout: 20000,
     connectTimeout: 15000,
   });
+  globalForDb.mysqlPool = created;
+  return created;
 }
 
-export const pool = globalForDb.mysqlPool ?? createPool();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.mysqlPool = pool;
+function getDb(): SupplyTrackDb {
+  if (!globalForDb.drizzleDb) {
+    globalForDb.drizzleDb = drizzle(getPool(), { schema, mode: "default" });
+  }
+  return globalForDb.drizzleDb;
 }
 
-export const db = drizzle(pool, { schema, mode: "default" });
+export const pool = new Proxy({} as Pool, {
+  get(_target, prop, receiver) {
+    const instance = getPool();
+    const value = Reflect.get(instance, prop, receiver);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
+
+export const db = new Proxy({} as SupplyTrackDb, {
+  get(_target, prop, receiver) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, receiver);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});
 
 export * from "./schema";
